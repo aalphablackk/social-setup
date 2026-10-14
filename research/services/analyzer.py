@@ -1,7 +1,7 @@
 import json
 
 from django.conf import settings
-from openai import OpenAI
+from ai_providers.factory import get_ai_provider
 
 from research.models import ResearchFinding
 
@@ -37,17 +37,9 @@ class ResearchAnalyzer:
         for choice in ResearchFinding.Confidence.choices
     }
 
-    def __init__(self):
-        api_key = settings.OPENAI_API_KEY
 
-        if not api_key:
-            raise ValueError(
-                "OPENAI_API_KEY is not configured."
-            )
-
-        self.client = OpenAI(
-            api_key=api_key
-        )
+    def __init__(self, provider_name=None):
+        self.client = get_ai_provider(provider_name)
 
     def analyze(self, session, items):
         """
@@ -298,20 +290,35 @@ Research evidence:
 {evidence_text}
 """
 
-        response = self.client.responses.create(
-            model=self.MODEL,
-            input=prompt,
-        )
 
-        output = response.output_text.strip()
+        output = self.client.generate_text(prompt)
+
+        if not output or not output.strip():
+            raise ValueError("The AI returned an empty response.")
 
         try:
             result = json.loads(output)
 
         except json.JSONDecodeError as exc:
+            # Log only diagnostic metadata, not the research content.
+            import logging
+
+            logger = logging.getLogger(__name__)
+            logger.warning(
+                "AI returned invalid JSON: length=%s, "
+                "starts_with=%r, error_line=%s, error_column=%s",
+                len(output),
+                output[:40],
+                exc.lineno,
+                exc.colno,
+            )
+
+
             raise ValueError(
-                "The AI returned invalid JSON."
+                "The AI returned an invalid response format. "
+                "Please try again."
             ) from exc
+
         allowed_item_ids = {
             entry["item_id"]
             for entry in evidence
@@ -325,7 +332,8 @@ Research evidence:
 
         return result
 
-    
+
+
     def _validate_result(self, result, finding_limit, allowed_item_ids=None):
         if not isinstance(result, dict):
             raise ValueError(

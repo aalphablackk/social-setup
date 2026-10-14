@@ -10,3 +10,4 @@ templates.zip
 # Python
 __pycache__/
 *.pyc
+logs/

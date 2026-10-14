@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ session.title }} · Research{% endblock %}
+{% block title %}{{ session.title }} Â· Research{% endblock %}
 
 {% block content %}
 
@@ -227,6 +227,36 @@
                 >
 
                     {% csrf_token %}
+
+                    {% if show_provider_selector %}
+                        <div class="mb-3">
+                            <label for="researchProvider" class="form-label">
+                                AI provider
+                            </label>
+
+                            <select
+                                name="provider"
+                                id="researchProvider"
+                                class="form-select"
+                                {% if session.status == "researching" %}disabled{% endif %}
+                            >
+                                {% for provider_key, provider_label in enabled_providers.items %}
+                                    <option
+                                        value="{{ provider_key }}"
+                                        {% if provider_key == default_provider %}selected{% endif %}
+                                    >
+                                        {{ provider_label }}
+                                        {% if provider_key == default_provider %}(Default){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+
+                            <div class="form-text">
+                                Choose which AI model analyzes your research evidence.
+                            </div>
+                        </div>
+                    {% endif %}
+
 
                     <button
                         id="researchRunButton"
@@ -476,7 +506,7 @@
 
                         </div>
 
-                                                
+
                         <button
                             type="button"
                             class="btn btn-sm btn-outline-secondary research-source-remove"
@@ -621,7 +651,7 @@
 
                     {% with finding=ranked.finding %}
                     <div class="accordion-item research-key-finding">
-                        
+
                             <h2
                                 class="accordion-header"
                                 id="whatMattersHeading{{ forloop.counter }}"
@@ -644,7 +674,7 @@
                                     <div class="research-key-finding-content">
 
                                         <div class="research-finding-meta">
-                                            
+
                                             <span>
                                                 {{ finding.get_finding_type_display }}
                                             </span>
@@ -665,8 +695,8 @@
                                                 {% endif %}
 
                                         </div>
-                                        
-                                        
+
+
                                         {% if finding.topic %}
 
                                             <h3>
@@ -674,7 +704,7 @@
                                             </h3>
 
                                         {% endif %}
-                                        
+
 
                                         <p>
                                             {{ finding.finding }}
@@ -687,15 +717,15 @@
                                                 Priority
                                                 {{ ranked.score|floatformat:0 }}%
                                             </span>
-                                            
+
                                         </div>
 
                                     </div>
-                                    
+
                                 </button>
-                                
+
                             </h2>
-                            
+
 
                             <div
                                 id="whatMatters{{ forloop.counter }}"
@@ -703,9 +733,9 @@
                                 aria-labelledby="whatMattersHeading{{ forloop.counter }}"
                                 data-bs-parent="#whatMattersNowAccordion"
                             >
-                            
+
                                 <div class="accordion-body">
-                                    
+
                                     <!-- WHY IT MATTERS -->
 
                                     {% if finding.why_it_matters %}
@@ -723,10 +753,10 @@
                                         </div>
 
                                     {% endif %}
-                                    
+
 
                                     <!-- AUDIENCE -->
-                                    
+
                                     {% if finding.audience %}
 
                                         <div class="research-finding-detail">
@@ -743,7 +773,7 @@
 
                                     {% endif %}
 
-                                    
+
                                     <!-- SCORE BREAKDOWN -->
 
                                     <div class="research-finding-detail">
@@ -755,7 +785,7 @@
                                         <div class="row g-2 mt-1">
 
                                             <div class="col-md-4">
-                                                
+
                                                 <div class="p-3 bg-light rounded">
 
                                                     <small class="text-muted d-block">
@@ -770,7 +800,7 @@
 
                                             </div>
 
-                                            
+
                                             <div class="col-md-4">
 
                                                 <div class="p-3 bg-light rounded">
@@ -801,7 +831,7 @@
                                                         </strong>
 
                                                 </div>
-                                                
+
                                             </div>
 
 
@@ -816,7 +846,7 @@
                                                     <strong>
                                                         {{ ranked.repetition_score|floatformat:0 }}%
                                                     </strong>
-                                                    
+
                                                 </div>
 
                                             </div>
@@ -825,7 +855,7 @@
                                             <div class="col-md-4">
 
                                                 <div class="p-3 bg-light rounded">
-                                                    
+
                                                     <small class="text-muted d-block">
                                                         Actionability
                                                     </small>
@@ -846,13 +876,13 @@
                                     <!-- LIMITATIONS -->
 
                                     {% if finding.limitations %}
-                                    
+
                                         <div class="research-finding-detail">
 
                                             <span class="research-finding-detail-label">
                                                 Limitations
                                             </span>
-                                            
+
                                             <p>
                                                 {{ finding.limitations }}
                                             </p>
@@ -861,7 +891,7 @@
 
                                     {% endif %}
 
-                                    
+
                                     <!-- RELATED QUESTIONS -->
 
                                     {% if finding.related_questions %}
@@ -873,13 +903,13 @@
                                             </span>
 
                                             <ul class="research-finding-list">
-                                                
+
                                                 {% for question in finding.related_questions %}
 
                                                 <li>
                                                         {{ question }}
                                                     </li>
-                                                    
+
                                                     {% endfor %}
 
                                             </ul>
@@ -887,7 +917,7 @@
                                         </div>
 
                                     {% endif %}
-                                    
+
 
                                     <!-- CONTENT OPPORTUNITIES -->
 
@@ -910,7 +940,7 @@
                                                 {% endfor %}
 
                                             </ul>
-                                            
+
                                         </div>
 
                                     {% endif %}
@@ -919,33 +949,33 @@
                                     <!-- EVIDENCE -->
 
                                     {% if finding.evidence %}
-                                    
+
                                         <div class="research-finding-detail">
 
                                             <span class="research-finding-detail-label">
                                                 Evidence
                                             </span>
-                                            
+
                                             <p>
                                                 {{ finding.evidence }}
                                             </p>
 
                                         </div>
-                                        
+
                                     {% endif %}
 
                                     {% include "research/includes/finding_evidence.html" with finding=finding %}
 
                                 </div>
-                                
+
                             </div>
 
                         </div>
-                        
+
                     {% endwith %}
 
                 {% endfor %}
-                
+
             </div>
 
         </div>
@@ -954,7 +984,7 @@
         <!-- =================================================
              ALL REMAINING FINDINGS
         ================================================== -->
-        
+
         {% if all_findings %}
 
             <div class="research-all-findings mt-4">
@@ -999,7 +1029,7 @@
                     >
 
                         {% for finding in all_findings %}
-                        
+
                         <div class="accordion-item research-secondary-finding">
 
                             <h2
@@ -1015,15 +1045,15 @@
                                         aria-expanded="false"
                                         aria-controls="secondaryFinding{{ forloop.counter }}"
                                     >
-                                    
+
                                         <div>
-                                            
+
                                             <div class="research-finding-meta">
-                                                
+
                                                 <span>
                                                     {{ finding.get_finding_type_display }}
                                                 </span>
-                                                
+
                                                 <span>
                                                     {{ finding.get_confidence_display }}
                                                     confidence
@@ -1037,10 +1067,10 @@
                                                 {% if finding.run %}
                                                     <span>Run #{{ finding.run.pk }}</span>
                                                 {% endif %}
-                                                
+
                                             </div>
 
-                                            
+
                                             {% if finding.topic %}
 
                                                 <strong>
@@ -1048,7 +1078,7 @@
                                                 </strong>
 
                                             {% else %}
-                                            
+
                                                 <strong>
                                                     Research finding
                                                 </strong>
@@ -1058,7 +1088,7 @@
                                         </div>
 
                                     </button>
-                                    
+
                                 </h2>
 
 
@@ -1079,19 +1109,19 @@
                                         {% if finding.why_it_matters %}
 
                                             <div class="research-finding-detail">
-                                                
+
                                                 <span class="research-finding-detail-label">
                                                     Why it matters
                                                 </span>
-                                                
+
                                                 <p>
                                                     {{ finding.why_it_matters }}
                                                 </p>
-                                                
+
                                             </div>
 
                                         {% endif %}
-                                        
+
 
                                         {% if finding.audience %}
 
@@ -1109,11 +1139,11 @@
 
                                         {% endif %}
 
-                                        
+
                                         {% if finding.limitations %}
 
                                             <div class="research-finding-detail">
-                                                
+
                                                 <span class="research-finding-detail-label">
                                                     Limitations
                                                 </span>
@@ -1121,7 +1151,7 @@
                                                 <p>
                                                     {{ finding.limitations }}
                                                 </p>
-                                                
+
                                             </div>
 
                                             {% endif %}
@@ -1134,7 +1164,7 @@
                                                 <span class="research-finding-detail-label">
                                                     Related questions
                                                 </span>
-                                                
+
                                                 <ul class="research-finding-list">
 
                                                     {% for question in finding.related_questions %}
@@ -1144,16 +1174,16 @@
                                                         </li>
 
                                                     {% endfor %}
-                                                    
+
                                                 </ul>
-                                                
+
                                             </div>
 
                                         {% endif %}
 
 
                                         {% if finding.content_opportunities %}
-                                        
+
                                             <div class="research-finding-detail">
 
                                                 <span class="research-finding-detail-label">
@@ -1176,21 +1206,21 @@
 
                                         {% endif %}
 
-                                        
+
                                         {% if finding.evidence %}
 
                                             <div class="research-finding-detail">
-                                                
+
                                                 <span class="research-finding-detail-label">
                                                     Evidence
                                                 </span>
-                                                
+
                                                 <p>
                                                     {{ finding.evidence }}
                                                 </p>
 
                                             </div>
-                                            
+
                                         {% endif %}
 
                                         {% include "research/includes/finding_evidence.html" with finding=finding %}
@@ -1198,11 +1228,11 @@
                                     </div>
 
                                 </div>
-                                
+
                             </div>
-                            
+
                         {% endfor %}
-                        
+
                     </div>
 
                 </div>
@@ -1228,14 +1258,14 @@
             >
 
                 {% for finding in key_findings %}
-                
+
                 <div class="accordion-item research-key-finding">
-                    
+
                         <h2
                             class="accordion-header"
                             id="majorFindingHeading{{ forloop.counter }}"
                         >
-                        
+
                             <button
                             class="accordion-button collapsed"
                             type="button"
@@ -1248,16 +1278,16 @@
                                 <div class="research-key-finding-number">
                                     {{ forloop.counter|stringformat:"02d" }}
                                 </div>
-                                
+
 
                                 <div class="research-key-finding-content">
-                                    
+
                                     <div class="research-finding-meta">
-                                        
+
                                         <span>
                                             {{ finding.get_finding_type_display }}
                                         </span>
-                                        
+
                                         <span>
                                             {{ finding.get_confidence_display }}
                                             confidence
@@ -1288,9 +1318,9 @@
                                 </div>
 
                             </button>
-                            
+
                         </h2>
-                        
+
 
                         <div
                             id="majorFinding{{ forloop.counter }}"
@@ -1300,9 +1330,9 @@
                             >
 
                             <div class="accordion-body">
-                                
+
                                 {% if finding.why_it_matters %}
-                                
+
                                 <div class="research-finding-detail">
 
                                     <span class="research-finding-detail-label">
@@ -1312,16 +1342,16 @@
                                         <p>
                                             {{ finding.why_it_matters }}
                                         </p>
-                                        
+
                                     </div>
-                                    
+
                                 {% endif %}
-                                
+
 
                                 {% if finding.audience %}
 
                                     <div class="research-finding-detail">
-                                        
+
                                         <span class="research-finding-detail-label">
                                             Relevant audience
                                         </span>
@@ -1331,12 +1361,12 @@
                                         </p>
 
                                     </div>
-                                    
+
                                 {% endif %}
 
 
                                 {% if finding.limitations %}
-                                
+
                                     <div class="research-finding-detail">
 
                                         <span class="research-finding-detail-label">
@@ -1392,9 +1422,9 @@
                                                 <li>
                                                     {{ opportunity }}
                                                 </li>
-                                                
+
                                             {% endfor %}
-                                            
+
                                         </ul>
 
                                     </div>
@@ -1415,7 +1445,7 @@
                                         </p>
 
                                     </div>
-                                    
+
                                 {% endif %}
 
                                 {% include "research/includes/finding_evidence.html" with finding=finding %}
@@ -1587,7 +1617,7 @@
                 id="researchEvidenceAccordion"
             >
 
-                
+
                 {% for item in items %}
 
                     <div class="accordion-item research-evidence-card{% if forloop.counter > 5 %} research-evidence-hidden d-none{% endif %}">
@@ -1743,7 +1773,7 @@ document.addEventListener("DOMContentLoaded", function () {
         "analyzing",
         "building",
     ];
-    
+
     const evidenceToggle = document.getElementById("researchEvidenceToggle");
 
     if (evidenceToggle) {
@@ -1783,32 +1813,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
 
+
         if (status === "failed") {
-
             progressCard.classList.remove("d-none");
-
+            progressCard.classList.add("research-progress-error");
 
             document.getElementById(
                 "researchProgressTitle"
             ).textContent = "Research failed";
 
-
-            progressCard.classList.add(
-                "research-progress-error"
-            );
-
-
-            if (data.error) {
-
-                document.getElementById(
-                    "researchProgressTitle"
-                ).textContent = data.error;
-
-            }
-
+            document.getElementById(
+                "researchProgressTitle"
+            ).textContent =
+                data.error ||
+                "Research could not be completed. Please try again.";
 
             return;
         }
+
 
 
         if (status === "completed") {
@@ -1992,7 +2014,7 @@ document.addEventListener("DOMContentLoaded", function () {
         checkStatus();
 
     {% endif %}
-    
+
 
     /*
      * When the user starts a new research run,

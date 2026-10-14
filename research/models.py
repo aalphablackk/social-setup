@@ -299,6 +299,16 @@ class ResearchRun(models.Model):
         choices=Status.choices,
         default=Status.PENDING,
     )
+    provider = models.CharField(
+        max_length=20,
+        choices=[
+            ("gemini", "Google Gemini"),
+            ("openai", "OpenAI"),
+        ],
+        default="gemini",
+        help_text="AI provider used for this research run.",
+    )
+
     queries = models.JSONField(default=list, blank=True)
 
     search_count = models.PositiveIntegerField(default=0)

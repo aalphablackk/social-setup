@@ -7,6 +7,10 @@ from .models import ResearchSession, ResearchSource, ResearchItem
 from .services.run import ResearchRunService
 from research.services.intelligence import ResearchIntelligenceService
 from django.http import JsonResponse
+from ai_providers.factory import (
+    get_enabled_providers,
+    get_provider_settings,
+)
 
 # Create your views here.
 
@@ -178,6 +182,8 @@ def research_detail(request, pk):
 
     key_findings = ordered_findings[:5]
     all_findings = ordered_findings[5:]
+    provider_settings = get_provider_settings()
+    enabled_providers = get_enabled_providers()
 
     return render(
         request,
@@ -192,6 +198,9 @@ def research_detail(request, pk):
             "all_findings": all_findings,
             "latest_run": latest_run,
             "what_matters_now": what_matters_now,
+            "enabled_providers": enabled_providers,
+            "default_provider": provider_settings.default_provider,
+            "show_provider_selector": len(enabled_providers) > 1,
         },
     )
 
@@ -259,6 +268,24 @@ def research_run(request, pk):
 
     if request.method != "POST":
         return redirect("research:detail", pk=session.pk)
+    provider_settings = get_provider_settings()
+    enabled_providers = get_enabled_providers()
+
+    provider_name = request.POST.get(
+        "provider",
+        provider_settings.default_provider,
+    )
+
+    if provider_name not in enabled_providers:
+        return JsonResponse(
+            {
+                "error": (
+                    "The selected AI provider is disabled "
+                    "or unavailable."
+                )
+            },
+            status=400,
+        )
 
     if session.status == ResearchSession.Status.RESEARCHING:
         return redirect("research:detail", pk=session.pk)
@@ -271,7 +298,10 @@ def research_run(request, pk):
 
     def run_research():
         try:
-            ResearchRunService().execute(session)
+            ResearchRunService().execute(
+                session,
+                provider_name=provider_name,
+            )
         except Exception:
             # The service records the failure on ResearchRun.
             pass

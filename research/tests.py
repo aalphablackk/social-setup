@@ -218,7 +218,8 @@ class ResearchRunServiceTests(TestCase):
         self.assertEqual(run.status, ResearchRun.Status.FAILED)
         self.assertEqual(
             run.error_message,
-            "Simulated collection failure",
+            "Research could not be completed due to an unexpected error. "
+            "Please try again.",
         )
         self.assertEqual(self.session.status, ResearchSession.Status.FAILED)
         self.assertIsNotNone(run.completed_at)
@@ -290,7 +291,8 @@ class ResearchRunServiceTests(TestCase):
         )
         self.assertEqual(
             run.error_message,
-            "Simulated analyzer failure",
+            "Research could not be completed due to an unexpected error. "
+            "Please try again.",
         )
         self.assertEqual(
             self.session.status,
@@ -443,6 +445,33 @@ class ResearchRunServiceTests(TestCase):
         )
         self.assertEqual(finding.research_item, item_one)
 
+    @patch("research.services.run.ResearchAnalyzer")
+    @patch("research.services.run.WebResearchService")
+    def test_gemini_503_marks_run_failed_with_friendly_message(
+        self, web_service_class, analyzer_class
+    ):
+        from google.genai import errors
+
+        web_service_class.return_value.collect_for_session.return_value = []
+
+        analyzer_class.return_value.analyze.side_effect = errors.ServerError(
+            503,
+            {"error": {"message": "Temporarily unavailable"}},
+        )
+
+        with self.assertRaises(errors.ServerError):
+            ResearchRunService().execute(self.session)
+
+        self.session.refresh_from_db()
+        run = ResearchRun.objects.get(session=self.session)
+
+        self.assertEqual(run.status, ResearchRun.Status.FAILED)
+        self.assertEqual(run.stage, ResearchRun.Stage.FAILED)
+        self.assertIn("temporarily unavailable", run.error_message.lower())
+        self.assertEqual(self.session.status, ResearchSession.Status.FAILED)
+        self.assertIsNotNone(run.completed_at)
+
+
 class ResearchAnalyzerValidationTests(TestCase):
     def setUp(self):
         self.analyzer = ResearchAnalyzer()
@@ -498,3 +527,41 @@ class ResearchAnalyzerValidationTests(TestCase):
                 finding_limit=12,
                 allowed_item_ids={1, 2},
             )
+
+    @patch("research.services.analyzer.get_ai_provider")
+    def test_analyze_returns_validated_result(self, provider_factory):
+        from types import SimpleNamespace
+        import json
+
+        item = SimpleNamespace(
+            pk=1,
+            metadata={"score": 10},
+            raw_content="Evidence about small business productivity.",
+            title="Research evidence",
+            url="https://example.com/research",
+        )
+
+        session = SimpleNamespace(
+            depth="standard",
+            title="Small Business Productivity Research",
+            research_brief=(
+                "Identify evidence-backed productivity challenges "
+                "facing small businesses."
+            ),
+        )
+
+        expected_result = {
+            "summary": "Test summary",
+            "findings": [
+                self.valid_finding(),
+            ],
+        }
+
+        provider = provider_factory.return_value
+        provider.generate_text.return_value = json.dumps(expected_result)
+
+        analyzer = ResearchAnalyzer()
+        result = analyzer.analyze(session=session, items=[item])
+
+        self.assertEqual(result, expected_result)
+        provider.generate_text.assert_called_once()
