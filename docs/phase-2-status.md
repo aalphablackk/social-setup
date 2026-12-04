@@ -4,7 +4,7 @@
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest verified commit:** `11c14ba3a38ea12aa6794e6a11d4516c2d64ae94`  
+**Latest code-validation commit:** `11c14ba3a38ea12aa6794e6a11d4516c2d64ae94` (documentation and CI commits follow this baseline)  
 **Overall status:** Implementation substantially complete; final acceptance gates remain open. PR is open, draft and unmerged.
 
 ## Phase tracker
@@ -23,7 +23,7 @@
 | 2.9 | Research quality acceptance | Pending | Manually score representative Quick/Standard/Deep results for relevance, evidence support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Partially implemented | Token accounting exists; cost estimates intentionally remain blank until verified model-specific rates are configured. |
 | 2.11 | Production worker acceptance | Pending | Deploy the daemon against the actual Prisma Postgres environment; prove queue-table permissions, enqueue/consume, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | Pending | Latest commit had no reported Actions runs or commit statuses. Add/verify CI, review results and complete final PR review. |
+| 2.12 | Remote CI and final PR acceptance | In progress | Added `.github/workflows/django-ci.yml` for PRs to `main` and pushes to the Phase 2 branch. The first remote run is not yet visible; inspect its result before marking this gate complete. |
 
 ## Verified local validation
 
@@ -92,4 +92,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (commit `11c14ba`); recorded the absence of reported Actions runs/status checks; separated implemented functionality from outstanding quality, pricing and production operations gates.
+- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Remote execution, quality review, verified pricing and production worker smoke test remain open.
