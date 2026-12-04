@@ -30,34 +30,39 @@ CREATE DATABASE workbeam CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 Copy `.env.example` to `.env` in the repository root and replace the example values with your local database credentials and API keys. Do not commit `.env` or share its contents.
 
-Then initialize and run the application:
+Then initialize the database and run all local processes from one terminal:
 
 ```cmd
 python manage.py migrate
 python manage.py check
-python manage.py runserver
+python manage.py run_local
 ```
 
-Open http://127.0.0.1:8000/.
+Open http://127.0.0.1:8000/. The `run_local` command starts both Django and the Huey research worker, displays both processes' logs in the same terminal, and stops both when you press Ctrl+C. It uses `runserver --noreload`; restart the command after Python or template changes.
 
-### Research background worker
+If you prefer separate terminals, use `python manage.py runserver` in one and `python manage.py run_research_worker` in the other. On local MySQL development, Huey stores queued work in the ignored file `logs/research-queue.db`. Set `RESEARCH_WORKER_COUNT` to change the number of worker threads; the default is 2.
 
-Research runs outside the web request, so start the worker in a second terminal:
+### Production: Vercel + Prisma Postgres
 
-```cmd
-python manage.py run_research_worker
-```
+Workbeam uses Django's ORM; Prisma ORM is not required. Configure these Vercel environment variables from the Prisma Postgres integration:
 
-Keep this worker running while using Research. On local MySQL development, Huey stores queued work in the ignored file `logs/research-queue.db`. When the application is configured to use PostgreSQL, the queue uses the same PostgreSQL service. Set `RESEARCH_WORKER_COUNT` to change the number of worker threads; the default is 2.
+- `DATABASE_URL`: Prisma Postgres direct connection string. Use it for migrations and database administration.
+- `DATABASE_URL_POOLED`: Prisma Postgres pooled connection string. Use it for Django application traffic and the Huey queue.
+- `WORKBEAM_USE_DIRECT_DATABASE_URL`: leave unset/false for normal web and worker runtime. Set to `true` only for a one-off migration command that must use the direct URL.
 
-For deployment, run the web application and `python manage.py run_research_worker` as separate processes against the same database. The PostgreSQL database role must be able to create Huey queue tables when the application or worker starts for the first time.
+The application selects `DATABASE_URL_POOLED` first and falls back to `DATABASE_URL`. It keeps local MySQL settings when neither PostgreSQL URL is present. Huey uses PostgreSQL for production queue storage and polling mode because transaction poolers do not support its `LISTEN`/`NOTIFY` mode. The worker and web application must use the same PostgreSQL database and queue configuration.
+
+The research worker is packaged separately for Vercel Daemons. Enable Daemons for the Vercel project and configure the daemon region close to the Prisma Postgres database. Set the same Django secret, AI provider keys, Tavily key, database URLs, and worker count for the daemon as for the web application. Deploy the daemon only to production. Confirm that the Prisma database role can create the Huey queue tables on first startup.
 
 ## Environment variables
 
 See [`.env.example`](.env.example) for the supported variable names and safe development defaults.
 
 - `SECRET_KEY`: required Django secret. Use a unique, private value.
-- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`: MySQL connection settings.
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`: local MySQL connection settings.
+- `DATABASE_URL`: direct Prisma Postgres connection string for migrations/admin tasks.
+- `DATABASE_URL_POOLED`: pooled Prisma Postgres connection string for runtime traffic.
+- `WORKBEAM_USE_DIRECT_DATABASE_URL`: temporary switch for one-off direct-URL migration commands.
 - `TAVILY_API_KEY`, `OPENAI_API_KEY`: required by the current settings module.
 - `GEMINI_API_KEY`: optional; needed when using the Gemini provider.
 - `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `OPENAI_MODEL`: optional model selection.
