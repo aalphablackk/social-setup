@@ -1519,23 +1519,43 @@
         </div>
 
 
-        <div class="research-signal-grid">
+        <div class="research-findings-overview">
 
-            {% for signal in signal_counts %}
-
-                <div class="research-signal-card">
-
-                    <span class="research-signal-value">
-                        {{ signal.count }}
-                    </span>
-
-                    <span class="research-signal-label">
-                        {{ signal.label }}
-                    </span>
-
+            <div class="research-findings-summary">
+                <div class="research-findings-total">
+                    <span class="research-findings-total-value">{{ findings|length }}</span>
+                    <span class="research-findings-total-label">total findings</span>
                 </div>
 
-            {% endfor %}
+                <div class="research-findings-summary-copy">
+                    <strong>Research breakdown</strong>
+                    <span>{{ signal_counts|length }} categories identified across your research.</span>
+                </div>
+
+                <button
+                    class="research-findings-toggle"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#researchFindingsBreakdown"
+                    aria-expanded="false"
+                    aria-controls="researchFindingsBreakdown"
+                >
+                    <span class="research-findings-toggle-show">View breakdown</span>
+                    <span class="research-findings-toggle-hide">Hide breakdown</span>
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="collapse" id="researchFindingsBreakdown">
+                <div class="research-findings-breakdown">
+                    {% for signal in signal_counts %}
+                        <div class="research-findings-category">
+                            <span class="research-findings-category-name">{{ signal.label }}</span>
+                            <span class="research-findings-category-count">{{ signal.count }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
 
         </div>
 
