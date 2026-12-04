@@ -72,3 +72,18 @@ Expected migration check: `No changes detected`. No migration should be necessar
 - Team/shared brand access.
 
 These capabilities should be planned in their respective later phases rather than added to this foundational workflow.
+
+## Test-suite performance
+
+The initial local run showed unusually high test time: 21 Brand Brain tests took 191.225 seconds and the 57-test suite took 466.275 seconds. The test fixtures create users repeatedly, and Django's production-strength password hasher is intentionally computationally expensive.
+
+The test classes that create or authenticate users now override `PASSWORD_HASHERS` with Django's fast MD5 test hasher. This is scoped strictly to those test classes; normal application settings and real account password storage remain unchanged. This is a standard test-only optimization and does not weaken production password security.
+
+After pulling the performance update, verify with:
+
+```cmd
+python manage.py test brands
+python manage.py test
+```
+
+Record the new runtimes and confirm all 21 Brand Brain tests and all 57 project tests still pass. The code update has not yet been executed in the project owner's local environment.
