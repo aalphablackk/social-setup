@@ -354,6 +354,21 @@ def research_run_status(request, pk):
 
     run = session.runs.first()
 
+    # A rerun is claimed before its worker creates the new run row. Do not
+    # report the previous run's completed/failed state during that short gap.
+    if (
+        session.status == ResearchSession.Status.RESEARCHING
+        and (not run or run.status != ResearchRun.Status.RUNNING)
+    ):
+        return JsonResponse({
+            "status": "pending",
+            "stage": "pending",
+            "message": "Your research is starting.",
+            "search_count": 0,
+            "result_count": 0,
+            "error": None,
+        })
+
     if not run:
         return JsonResponse({
             "status": "idle",
