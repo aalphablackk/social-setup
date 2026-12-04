@@ -16,14 +16,14 @@
 | 2.2 | Research planning | Implemented | Provider-consistent planner, distinct angles, validated JSON and query deduplication. |
 | 2.3 | Evidence collection | Implemented | General web research, optional website focus, provenance and publication-date normalization. |
 | 2.4 | Analysis and intelligence | Implemented | Finding validation, evidence-reference validation and publication-date-aware freshness ranking. |
-| 2.5 | Background execution | Implemented; production verification pending | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. |
+| 2.5 | Background execution | Implemented; CI integration verified | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. PostgreSQL schema provisioning is explicit; runtime roles do not need CREATE. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
 | 2.8 | Automated regression and CI validation | Passed | 117 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. Earlier local baseline: 113 tests. |
 | 2.9 | Research quality acceptance | Partially addressed; manual review pending | Analyzer now filters empty documents before applying the depth evidence cap, with two regression tests. Still manually score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
-| 2.11 | Production worker acceptance | Pending | Deploy the daemon against the actual Prisma Postgres environment; prove queue-table permissions, enqueue/consume, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #36](https://github.com/aalphablackk/social-setup/actions/runs/47450197283) passed on head `1ba769c`; final PR review and external acceptance remain. |
+| 2.11 | Production worker acceptance | Partially verified; deployment smoke pending | PostgreSQL 16 CI job provisioned the schema with an admin role and passed queue/schedule/result/counter CRUD as a runtime role without CREATE. Still deploy the Vercel Daemon against the actual Prisma database and verify worker startup, task consumption, retry and recovery. |
+| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #55](https://github.com/aalphablackk/social-setup/actions/runs/47450806090) passed both MySQL 8.4 and PostgreSQL 16 jobs on head `7104880`; final PR review and production acceptance remain. |
 
 ## Verified local validation
 
@@ -41,13 +41,14 @@ Some tests deliberately log simulated provider, analyzer and evidence failures w
 
 ## Latest remote CI verification
 
-GitHub Actions run [#36](https://github.com/aalphablackk/social-setup/actions/runs/47450197283), head `1ba769c0f699fd19a5cd6533798e65113e154fda`, completed successfully on 5 December 2026 using MySQL 8.4:
+GitHub Actions run [#55](https://github.com/aalphablackk/social-setup/actions/runs/47450806090), head `7104880d9158ea6fdc9ad2af914665a4d2034e10`, completed successfully on 5 December 2026:
 
 - `python manage.py check` — passed.
 - `python manage.py makemigrations --check --dry-run` — passed.
 - `python manage.py migrate --noinput` — passed, including `ai_providers.0003_aiusage_cached_input_tokens`.
-- `python manage.py test --verbosity 2` — 117 tests passed in 4.867 seconds.
-- Includes two new analyzer evidence-selection tests covering empty high-ranked results and all-empty collections.
+- MySQL 8.4 job: `python manage.py test --verbosity 2` — 117 tests passed in 4.877 seconds.
+- PostgreSQL 16 job: queue schema provisioned with the admin connection, then queue/schedule/result/counter CRUD passed with a runtime role that had no schema `CREATE` privilege.
+- Includes two analyzer evidence-selection tests covering empty high-ranked results and all-empty collections.
 
 The first CI attempt used MySQL 8.0, which Django 6.1 rejects; the workflow was corrected to MySQL 8.4. The next run exposed that analyzer validation tests instantiate the provider, so CI now supplies non-production placeholder API keys. The final run passed. These placeholders are test-only and do not enable external API calls.
 
@@ -74,14 +75,15 @@ These are workload measurements, not a research-quality or cost-efficiency verdi
 
 ### B. Production PostgreSQL/Huey smoke test
 1. Confirm the Prisma Postgres region and align the Vercel Daemon region with it (the current documented default is `lhr1`).
-2. Configure the daemon with the same production Django secret, provider keys, Tavily key and database URLs as the web application.
-3. Use the pooled PostgreSQL URL for runtime web and worker traffic; reserve the direct URL for migration/admin operations.
-4. Confirm the database role can create Huey queue tables on first startup.
-5. Start the daemon and verify it remains healthy.
-6. Submit a real research run from the production web app; verify the worker consumes it and persists progress, results and completion.
-7. Exercise a controlled transient failure and verify bounded retry without repeating completed searches.
-8. Verify stale-run recovery and ensure the web app and daemon use the same queue database/configuration.
-9. Record deployment URL, region, timestamps, run ID and sanitized logs. Never record secrets.
+2. Configure the daemon with the same production Django secret, provider keys, Tavily key and database URLs as the web application; set `DATABASE_SSL_REQUIRE=True` in production.
+3. Run `python manage.py initialize_research_queue` once with `WORKBEAM_USE_DIRECT_DATABASE_URL=True` and the direct/admin URL. The web and worker processes now use `create_tables=False` and do not perform DDL at startup.
+4. Grant the runtime role schema USAGE, table SELECT/INSERT/UPDATE/DELETE and sequence USAGE/SELECT on the `workbeam_research_*` objects; do not grant schema CREATE.
+5. Run `python manage.py check_research_queue` with the pooled runtime URL to verify the deployed database role.
+6. Start the Vercel Daemon and verify it remains healthy.
+7. Submit a real research run from the production web app; verify the worker consumes it and persists progress, results and completion.
+8. Exercise a controlled transient failure and verify bounded retry without repeating completed searches.
+9. Verify stale-run recovery and ensure the web app and daemon use the same queue database/configuration.
+10. Record deployment URL, region, timestamps, run ID and sanitized logs. Never record secrets.
 
 This gate cannot be truthfully marked complete until run against the actual deployment environment.
 
@@ -120,4 +122,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL-backed GitHub Actions workflow; implemented cached-input-aware usage accounting and migration; fixed CI environment compatibility; improved analyzer evidence selection to exclude empty content before applying depth limits; CI run #36 passed all 117 tests on MySQL 8.4. Manual research quality review and production worker smoke test remain open.
+- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL/PostgreSQL GitHub Actions jobs; implemented cached-input-aware usage accounting and migration; improved analyzer evidence selection; introduced explicit Huey schema provisioning and runtime least-privilege checks. CI run #55 passed 117 tests on MySQL 8.4 and PostgreSQL queue CRUD on a restricted runtime role. Manual research quality review and Vercel/Prisma production worker smoke test remain open.
