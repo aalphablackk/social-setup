@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils import timezone
 
 from research.models import ResearchFinding, ResearchRun
@@ -174,89 +175,90 @@ class ResearchRunService:
             )
 
 
-            session.summary = analysis["summary"]
-
-            item_by_id = {
-                item.pk: item
-                for item in items
-            }
-
-            for finding in analysis["findings"]:
-                evidence_item_ids = finding.get(
-                    "evidence_item_ids",
-                    [],
-                )
-
-                supporting_items = [
-                    item_by_id[item_id]
-                    for item_id in evidence_item_ids
-                    if item_id in item_by_id
-                ]
-
-                saved_finding = ResearchFinding.objects.create(
-                    session=session,
-                    run=run,
-                    research_item=(
-                        supporting_items[0]
-                        if supporting_items
-                        else None
-                    ),
-                    finding_type=finding["finding_type"],
-                    topic=finding.get("topic", ""),
-                    finding=finding["finding"],
-                    audience=finding.get("audience", ""),
-                    why_it_matters=finding.get("why_it_matters", ""),
-                    limitations=finding.get("limitations", ""),
-                    related_questions=finding.get(
-                        "related_questions",
+            with transaction.atomic():
+                session.summary = analysis["summary"]
+    
+                item_by_id = {
+                    item.pk: item
+                    for item in items
+                }
+    
+                for finding in analysis["findings"]:
+                    evidence_item_ids = finding.get(
+                        "evidence_item_ids",
                         [],
-                    ),
-                    content_opportunities=finding.get(
-                        "content_opportunities",
-                        [],
-                    ),
-                    evidence=finding.get("evidence", ""),
-                    confidence=finding["confidence"],
-                    importance=finding["importance"],
+                    )
+    
+                    supporting_items = [
+                        item_by_id[item_id]
+                        for item_id in evidence_item_ids
+                        if item_id in item_by_id
+                    ]
+    
+                    saved_finding = ResearchFinding.objects.create(
+                        session=session,
+                        run=run,
+                        research_item=(
+                            supporting_items[0]
+                            if supporting_items
+                            else None
+                        ),
+                        finding_type=finding["finding_type"],
+                        topic=finding.get("topic", ""),
+                        finding=finding["finding"],
+                        audience=finding.get("audience", ""),
+                        why_it_matters=finding.get("why_it_matters", ""),
+                        limitations=finding.get("limitations", ""),
+                        related_questions=finding.get(
+                            "related_questions",
+                            [],
+                        ),
+                        content_opportunities=finding.get(
+                            "content_opportunities",
+                            [],
+                        ),
+                        evidence=finding.get("evidence", ""),
+                        confidence=finding["confidence"],
+                        importance=finding["importance"],
+                    )
+    
+                    saved_finding.supporting_items.set(supporting_items)
+    
+    
+                # -------------------------------------------------
+                # 5. COMPLETE
+                # -------------------------------------------------
+    
+                run.status = ResearchRun.Status.COMPLETED
+    
+                run.stage = ResearchRun.Stage.COMPLETED
+    
+                run.stage_message = "Research complete."
+    
+                run.completed_at = timezone.now()
+    
+                run.save(
+                    update_fields=[
+                        "search_count",
+                        "result_count",
+                        "status",
+                        "stage",
+                        "stage_message",
+                        "completed_at",
+                    ]
                 )
-
-                saved_finding.supporting_items.set(supporting_items)
-
-
-            # -------------------------------------------------
-            # 5. COMPLETE
-            # -------------------------------------------------
-
-            run.status = ResearchRun.Status.COMPLETED
-
-            run.stage = ResearchRun.Stage.COMPLETED
-
-            run.stage_message = "Research complete."
-
-            run.completed_at = timezone.now()
-
-            run.save(
-                update_fields=[
-                    "search_count",
-                    "result_count",
-                    "status",
-                    "stage",
-                    "stage_message",
-                    "completed_at",
-                ]
-            )
-
-
-            session.status = session.Status.COMPLETED
-
-            session.save(
-                update_fields=[
-                    "summary",
-                    "status",
-                    "updated_at",
-                ]
-            )
-
+    
+    
+                session.status = session.Status.COMPLETED
+    
+                session.save(
+                    update_fields=[
+                        "summary",
+                        "status",
+                        "updated_at",
+                    ]
+                )
+    
 
             return run
 
