@@ -296,6 +296,11 @@ TAVILY_API_KEY = config("TAVILY_API_KEY")
 
 OPENAI_API_KEY = config("OPENAI_API_KEY")
 
+OPENAI_MODEL = config(
+    "OPENAI_MODEL",
+    default="gpt-5.6",
+)
+
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
 GEMINI_MODEL = config(
