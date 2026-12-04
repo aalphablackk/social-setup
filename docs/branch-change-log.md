@@ -245,7 +245,7 @@ Branch: `feature/public-landing-page-tour`
 
 ### Validation status
 - The project owner previously confirmed 67 tests passing before this final audit.
-- The audit adds 21 test methods; the updated suite is expected to contain 88 tests. Confirm the actual result on the updated branch with:
+- The audit adds 23 test methods; the updated suite is expected to contain 90 tests. Confirm the actual result on the updated branch with:
   ```cmd
   python manage.py check
   python manage.py makemigrations --check --dry-run
@@ -258,3 +258,11 @@ Branch: `feature/public-landing-page-tour`
   ```
 - No migration is intended.
 - No merge to `main` has been performed.
+
+
+### Website source behavior follow-up
+- Research now uses the website URLs users add. When all active sources have website addresses, Tavily searches are restricted to those domains using its explicit `include_domains_mode="restrict"` setting.
+- Results are stored under the matching website source rather than being grouped under the first source in the session.
+- A single source without a website address represents a general web search. The UI explains this behavior, and duplicate domains or multiple general sources are rejected.
+- Source creation locks the research session while checking duplicates and saving, preventing simultaneous requests from adding the same domain.
+- Added tests for strict domain filtering, correct result-to-source mapping, duplicate domains and the single general source rule.
