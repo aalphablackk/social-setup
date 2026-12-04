@@ -181,7 +181,7 @@ def research_detail(request, pk):
             finding.created_at,
         ),
     )
-    
+
 
     key_findings = ordered_findings[:5]
     all_findings = ordered_findings[5:]
