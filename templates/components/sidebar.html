@@ -10,7 +10,7 @@
 
     <nav class="nav nav-pills flex-column gap-1">
 
-        <a href="{% url "home" %}" class="nav-link active">
+        <a href="{% url "home" %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
             <i class="bi bi-grid me-2"></i>
             Dashboard
         </a>
@@ -39,7 +39,7 @@
 
     <nav class="nav nav-pills flex-column gap-1">
 
-        <a href="{% url "research:home" %}" class="nav-link ">
+        <a href="{% url "research:home" %}" class="nav-link {% if request.resolver_match.app_name == 'research' %}active{% endif %}" {% if request.resolver_match.app_name == 'research' %}aria-current="page"{% endif %}>
             <i class="bi bi-search me-2"></i>
             Research
         </a>
@@ -125,8 +125,8 @@
 
             <a
                 href="{% url "home" %}"
-                class="nav-link active"
-                aria-current="page"
+                class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+                {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}
                 
             >
                 <i class="bi bi-grid me-2"></i>
@@ -171,8 +171,8 @@
 
             <a
                 href="{% url "research:home" %}"
-                class="nav-link {% if request.resolver_match.app_name == 'brands' %}active{% endif %}"
-                
+                class="nav-link {% if request.resolver_match.app_name == 'research' %}active{% endif %}"
+                {% if request.resolver_match.app_name == 'research' %}aria-current="page"{% endif %}
             >
                 <i class="bi bi-search me-2"></i>
                 Research
