@@ -9,7 +9,7 @@ import threading
 from brands.models import Brand
 
 from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
-from .services.run import ResearchRunService
+from .services.run import ResearchRunService, get_user_friendly_error
 from research.services.intelligence import ResearchIntelligenceService
 from django.http import JsonResponse
 from ai_providers.factory import (
@@ -325,9 +325,27 @@ def research_run(request, pk):
                 session,
                 provider_name=provider_name,
             )
-        except Exception:
+        except Exception as exc:
             # The service records normal run failures. This fallback also
-            # prevents a session being left in "researching" if setup fails.
+            # records failures that happen before its main execution block.
+            run = session.runs.first()
+            if run and run.status in (
+                ResearchRun.Status.PENDING,
+                ResearchRun.Status.RUNNING,
+            ):
+                run.status = ResearchRun.Status.FAILED
+                run.stage = ResearchRun.Stage.FAILED
+                run.stage_message = "Research failed."
+                run.error_message = get_user_friendly_error(exc)
+                run.completed_at = timezone.now()
+                run.save(update_fields=[
+                    "status",
+                    "stage",
+                    "stage_message",
+                    "error_message",
+                    "completed_at",
+                ])
+
             ResearchSession.objects.filter(
                 pk=session.pk,
                 status=ResearchSession.Status.RESEARCHING,
@@ -339,7 +357,15 @@ def research_run(request, pk):
         target=run_research,
         daemon=True,
     )
-    thread.start()
+    try:
+        thread.start()
+    except Exception:
+        session.status = ResearchSession.Status.FAILED
+        session.save(update_fields=["status", "updated_at"])
+        messages.error(
+            request,
+            "Research could not be started. Please try again.",
+        )
 
     return redirect("research:detail", pk=session.pk)
 
