@@ -225,14 +225,14 @@ class ResearchViewTests(TestCase):
             "Your research is starting.",
         )
 
-    @patch("research.views.threading.Thread")
+    @patch("research.views.enqueue_research_run")
     @patch("research.views.get_enabled_providers", return_value=["gemini"])
     @patch("research.views.get_provider_settings")
     def test_repeated_run_requests_start_only_one_worker(
         self,
         provider_settings_mock,
         enabled_providers_mock,
-        thread_mock,
+        queue_mock,
     ):
         provider_settings_mock.return_value.default_provider = "gemini"
         session = ResearchSession.objects.create(
@@ -242,26 +242,28 @@ class ResearchViewTests(TestCase):
         )
         url = reverse("research:run", args=[session.pk])
 
-        first_response = self.client.post(url, {"provider": "gemini"})
-        second_response = self.client.post(url, {"provider": "gemini"})
+        queue_mock.return_value.id = "research-task-1"
+        with self.captureOnCommitCallbacks(execute=True):
+            first_response = self.client.post(url, {"provider": "gemini"})
+            second_response = self.client.post(url, {"provider": "gemini"})
 
         session.refresh_from_db()
         self.assertEqual(first_response.status_code, 302)
         self.assertEqual(second_response.status_code, 302)
-        self.assertEqual(thread_mock.call_count, 1)
+        self.assertEqual(queue_mock.call_count, 1)
         self.assertEqual(
             session.status,
             ResearchSession.Status.RESEARCHING,
         )
 
-    @patch("research.views.threading.Thread")
+    @patch("research.views.enqueue_research_run")
     @patch("research.views.get_enabled_providers", return_value=["gemini"])
     @patch("research.views.get_provider_settings")
     def test_unavailable_provider_does_not_start_a_run(
         self,
         provider_settings_mock,
         enabled_providers_mock,
-        thread_mock,
+        queue_mock,
     ):
         provider_settings_mock.return_value.default_provider = "gemini"
         session = ResearchSession.objects.create(
@@ -278,7 +280,7 @@ class ResearchViewTests(TestCase):
         session.refresh_from_db()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(session.status, ResearchSession.Status.DRAFT)
-        thread_mock.assert_not_called()
+        queue_mock.assert_not_called()
 
     def test_source_removal_rejects_get_requests(self):
         session = ResearchSession.objects.create(
