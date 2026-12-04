@@ -1,4 +1,5 @@
 from django.conf import settings
+from urllib.parse import urlparse
 from tavily import TavilyClient
 
 from research.models import ResearchItem, ResearchRunItem
@@ -38,18 +39,22 @@ class WebResearchService:
 
         self.client = TavilyClient(api_key=api_key)
 
-    def search(self, query, max_results=5):
+    def search(self, query, max_results=5, include_domains=None):
         """
         Search the web and return normalized research results.
         """
 
-        response = self.client.search(
-            query=query,
-            search_depth="advanced",
-            max_results=max_results,
-            include_answer=False,
-            include_raw_content=True,
-        )
+        search_options = {
+            "query": query,
+            "search_depth": "advanced",
+            "max_results": max_results,
+            "include_answer": False,
+            "include_raw_content": True,
+        }
+        if include_domains:
+            search_options["include_domains"] = include_domains
+
+        response = self.client.search(**search_options)
 
         results = []
 
@@ -71,16 +76,40 @@ class WebResearchService:
 
         return results
 
-    def collect_for_session(self, session, run):
-        source = session.sources.filter(
-            source_type="web",
-            is_active=True,
-        ).first()
+    @staticmethod
+    def _domain_from_url(url):
+        hostname = urlparse(url).hostname
+        if not hostname:
+            return None
+        return hostname.lower().removeprefix("www.")
 
-        if not source:
+    def collect_for_session(self, session, run):
+        sources = list(
+            session.sources.filter(
+                source_type="web",
+                is_active=True,
+            )
+        )
+
+        if not sources:
             raise ValueError(
                 "No Web research source has been added to this session."
             )
+
+        source_by_domain = {}
+        for source in sources:
+            if source.url:
+                domain = self._domain_from_url(source.url)
+                if domain:
+                    source_by_domain[domain] = source
+
+        # A source without a URL represents a general web search. If the
+        # user added only website sources, restrict Tavily to those domains.
+        general_source = next(
+            (source for source in sources if not source.url),
+            None,
+        )
+        include_domains = list(source_by_domain)
 
         depth_settings = self.DEPTH_SETTINGS.get(
             session.depth,
@@ -109,10 +138,17 @@ class WebResearchService:
         seen_urls = set()
 
         for query in queries:
-            results = self.search(
-                query,
-                max_results=results_per_query,
-            )
+            if include_domains and not general_source:
+                results = self.search(
+                    query,
+                    max_results=results_per_query,
+                    include_domains=include_domains,
+                )
+            else:
+                results = self.search(
+                    query,
+                    max_results=results_per_query,
+                )
 
             for result in results:
                 url = result.get("url")
@@ -125,14 +161,21 @@ class WebResearchService:
 
                 seen_urls.add(url)
 
+                result_domain = self._domain_from_url(url)
+                result_source = (
+                    source_by_domain.get(result_domain)
+                    or general_source
+                    or sources[0]
+                )
+
                 item = ResearchItem.objects.filter(
-                    source=source,
+                    source=result_source,
                     url=url,
                 ).first()
 
                 if not item:
                     item = ResearchItem.objects.create(
-                        source=source,
+                        source=result_source,
                         title=result.get("title", ""),
                         url=url,
                         raw_content=result.get("raw_content", ""),
