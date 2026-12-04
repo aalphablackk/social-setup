@@ -147,7 +147,7 @@ The first implementation work is on `feature/research-engine-phase-2`.
 - **2.3 Evidence collection:** general web research now works without adding a source. Website sources are optional and focus future searches. Publication dates are normalized; unrecognized date text is preserved instead of failing the run. The analyzer receives publication and collection dates separately.
 - **2.4 Research intelligence:** freshness ranking now uses source publication dates rather than the date Workbeam created a finding. Unknown publication dates do not receive a freshness boost.
 - **2.5 Background execution:** Huey queue configuration, a worker command, bounded retries for temporary errors, queue tracking and periodic recovery have been added. Local MySQL uses a persistent SQLite queue file; PostgreSQL uses the PostgreSQL queue backend.
-- **2.6 User experience:** the research run action is available without added sources, website instructions are clearer, and failed runs show their error and a retry action.
+- **2.6 User experience:** the research run action is available without added sources, website instructions are clearer, failed runs show their error and a retry action, the progress screen explains when a run is waiting for a worker, source dates are labelled as published versus collected, and previous runs are listed in the workspace.
 
 Automated tests have been added for planner behaviour, optional sources, date handling, freshness ranking, queue retries and stale-run recovery. **The tests and migrations still need to be run in the local Windows/MySQL environment before these changes can be treated as verified.** The branch is not ready to merge yet.
 
