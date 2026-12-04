@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 MAX_RESEARCH_ATTEMPTS = 3
 STALE_RUN_AFTER = timedelta(minutes=60)
+STALE_PENDING_AFTER = timedelta(minutes=15)
 
 
 def is_retryable_research_error(exc):
@@ -169,20 +170,33 @@ def enqueue_research_run(run_id):
 @huey.periodic_task(crontab(minute="*/5"))
 def recover_stale_research_runs():
     """
-    Restart runs that have stopped reporting activity for over an hour.
-    A worker interruption should not leave the user seeing 'Researching'
-    forever.
+    Recover runs that were interrupted or never reached a worker.
+
+    A pending run with no recent activity may have been saved just before
+    the web process stopped, before it could add the task to the queue.
+    A running run with no recent activity may have been interrupted by a
+    worker restart.
     """
-    cutoff = timezone.now() - STALE_RUN_AFTER
-    stale_filter = (
-        Q(last_activity_at__lt=cutoff)
-        | Q(last_activity_at__isnull=True, started_at__lt=cutoff)
+    now = timezone.now()
+    running_cutoff = now - STALE_RUN_AFTER
+    pending_cutoff = now - STALE_PENDING_AFTER
+
+    stale_running = (
+        Q(status=ResearchRun.Status.RUNNING)
+        & (
+            Q(last_activity_at__lt=running_cutoff)
+            | Q(last_activity_at__isnull=True, started_at__lt=running_cutoff)
+        )
+    )
+    stale_pending = (
+        Q(status=ResearchRun.Status.PENDING)
+        & (
+            Q(last_activity_at__lt=pending_cutoff)
+            | Q(last_activity_at__isnull=True, created_at__lt=pending_cutoff)
+        )
     )
     run_ids = list(
-        ResearchRun.objects.filter(
-            status=ResearchRun.Status.RUNNING,
-        )
-        .filter(stale_filter)
+        ResearchRun.objects.filter(stale_running | stale_pending)
         .values_list("pk", flat=True)
     )
 
@@ -193,14 +207,37 @@ def recover_stale_research_runs():
                 ResearchRun.objects
                 .select_for_update()
                 .select_related("session")
-                .filter(pk=run_id, status=ResearchRun.Status.RUNNING)
+                .filter(pk=run_id)
                 .first()
             )
             if run is None:
                 continue
 
+            if run.status == ResearchRun.Status.PENDING:
+                last_activity = run.last_activity_at or run.created_at
+                if last_activity >= pending_cutoff:
+                    continue
+
+                run.stage_message = (
+                    "Research is waiting. Workbeam is sending it to the worker again."
+                )
+                run.last_activity_at = now
+                run.save(
+                    update_fields=["stage_message", "last_activity_at"]
+                )
+                transaction.on_commit(
+                    lambda queued_run_id=run.pk: enqueue_research_run(
+                        queued_run_id
+                    )
+                )
+                recovered += 1
+                continue
+
+            if run.status != ResearchRun.Status.RUNNING:
+                continue
+
             last_activity = run.last_activity_at or run.started_at
-            if last_activity and last_activity >= cutoff:
+            if last_activity and last_activity >= running_cutoff:
                 continue
 
             if run.attempt_count < MAX_RESEARCH_ATTEMPTS:
@@ -210,7 +247,7 @@ def recover_stale_research_runs():
                     "Research stopped unexpectedly. Workbeam is restarting it."
                 )
                 run.error_message = ""
-                run.last_activity_at = timezone.now()
+                run.last_activity_at = now
                 run.save(
                     update_fields=[
                         "status",
@@ -252,5 +289,5 @@ def recover_stale_research_runs():
                 run.session.save(update_fields=["status", "updated_at"])
 
     if recovered:
-        logger.info("Restarted %s interrupted research run(s).", recovered)
+        logger.info("Recovered %s interrupted research run(s).", recovered)
     return recovered
