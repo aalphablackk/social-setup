@@ -161,7 +161,7 @@ Return this exact shape:
         query_lower = query.lower()
         if (
             any(
-                re.search(rf"\\b{re.escape(term)}\\b", query_lower)
+                re.search(rf"\b{re.escape(term)}\b", query_lower)
                 for term in current_terms
             )
             and str(current_year) not in query
