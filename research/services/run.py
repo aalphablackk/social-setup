@@ -49,6 +49,24 @@ def get_user_friendly_error(exc):
             "Please check the provider configuration."
         )
 
+    if (
+        "no research evidence" in message
+        or "does not contain usable content" in message
+    ):
+        return (
+            "Workbeam could not find enough useful information. "
+            "Try a broader topic or add a website to focus the search."
+        )
+
+    if (
+        "invalid response format" in message
+        or "invalid research plan json" in message
+    ):
+        return (
+            "Workbeam could not prepare a valid research plan. "
+            "Please try again."
+        )
+
     if "tavily_api_key" in message and (
         "not configured" in message or "missing" in message
     ):
