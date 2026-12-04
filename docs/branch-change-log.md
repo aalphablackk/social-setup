@@ -141,3 +141,19 @@ Branch: `feature/phase-1-brand-brain`
 - The optimization is committed to `feature/phase-1-brand-brain`.
 - Local execution after pulling is pending. Re-run `python manage.py test brands` and `python manage.py test`, record the runtimes, and verify that all tests pass.
 - Do not merge until the optimized suite and manual Brand Brain review are confirmed.
+
+
+## Dashboard getting-started stepper — 2026-12-04
+
+### Changes
+- Added a dashboard journey guide covering brand profile setup, Brand Brain context, audience/niche research, and the upcoming Content Engine destination.
+- Derived completion from persisted records: active brand, at least one active knowledge entry, and a completed research session connected to that brand and owned by the signed-in user.
+- Added CTAs to the existing brand create/edit, Brand Brain, and research workspace routes.
+- Marked content creation as upcoming until a real Content Engine route exists; no dead `#` destination was introduced in the stepper.
+- Added responsive styling using existing Workbeam design tokens and dark-mode-compatible surfaces.
+- Added dashboard tests for progress, completion rules, inactive knowledge, user-scoped research, and the upcoming content destination.
+- No model changes or migrations are required.
+
+### Validation
+- Automated tests are added but have not been run in the project owner's local environment. Pull this branch and run `python manage.py test dashboard` followed by `python manage.py test`.
+- No merge to `main` has been performed.

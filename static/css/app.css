@@ -4939,3 +4939,161 @@ footer {
 .research-finding-source-link i {
     flex-shrink: 0;
 }
+
+/* =========================================================
+   DASHBOARD ONBOARDING STEPPER
+   ========================================================= */
+
+.wb-onboarding {
+    padding: 1.5rem;
+    background: var(--wb-surface);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-lg);
+    box-shadow: var(--wb-shadow-sm);
+}
+
+.wb-onboarding-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+}
+
+.wb-eyebrow {
+    color: var(--wb-primary);
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .1em;
+}
+
+.wb-onboarding-progress {
+    display: grid;
+    gap: .15rem;
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.wb-onboarding-progress strong {
+    color: var(--wb-text);
+    font-size: 1.15rem;
+}
+
+.wb-onboarding-progress span {
+    color: var(--wb-text-muted);
+    font-size: .7rem;
+}
+
+.wb-onboarding-progress-bar {
+    height: .42rem;
+    margin-bottom: 1.4rem;
+    overflow: hidden;
+    background: var(--wb-surface-muted);
+    border-radius: var(--wb-radius-pill);
+}
+
+.wb-onboarding-progress-bar .progress-bar {
+    background: linear-gradient(90deg, var(--wb-primary), var(--wb-secondary));
+    border-radius: var(--wb-radius-pill);
+    transition: width var(--wb-transition-slow);
+}
+
+.wb-onboarding-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+}
+
+.wb-onboarding-step {
+    display: flex;
+    align-items: flex-start;
+    gap: .85rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-md);
+    background: var(--wb-surface);
+}
+
+.wb-onboarding-step.is-current {
+    border-color: color-mix(in srgb, var(--wb-primary) 55%, var(--wb-border));
+    background: color-mix(in srgb, var(--wb-primary-soft) 38%, var(--wb-surface));
+}
+
+.wb-onboarding-step.is-complete {
+    border-color: color-mix(in srgb, var(--wb-success) 35%, var(--wb-border));
+}
+
+.wb-onboarding-step.is-upcoming {
+    background: var(--wb-surface-muted);
+}
+
+.wb-onboarding-marker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 2rem;
+    width: 2rem;
+    height: 2rem;
+    color: var(--wb-primary);
+    background: var(--wb-primary-soft);
+    border-radius: 50%;
+    font-size: .8rem;
+    font-weight: 750;
+}
+
+.wb-onboarding-step.is-complete .wb-onboarding-marker {
+    color: var(--wb-success);
+    background: var(--wb-success-soft);
+}
+
+.wb-onboarding-step.is-upcoming .wb-onboarding-marker {
+    color: var(--wb-text-muted);
+    background: var(--wb-surface);
+}
+
+.wb-onboarding-step-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.wb-onboarding-step-content p {
+    line-height: 1.55;
+}
+
+.wb-onboarding-state {
+    padding: .18rem .48rem;
+    color: var(--wb-text-muted);
+    background: var(--wb-surface-muted);
+    border-radius: var(--wb-radius-pill);
+    font-size: .64rem;
+    font-weight: 700;
+}
+
+.wb-onboarding-state.is-current {
+    color: var(--wb-primary);
+    background: var(--wb-primary-soft);
+}
+
+.wb-onboarding-state.is-complete {
+    color: var(--wb-success);
+    background: var(--wb-success-soft);
+}
+
+@media (max-width: 767.98px) {
+    .wb-onboarding {
+        padding: 1rem;
+    }
+
+    .wb-onboarding-header {
+        flex-direction: column;
+    }
+
+    .wb-onboarding-progress {
+        text-align: left;
+    }
+
+    .wb-onboarding-steps {
+        grid-template-columns: 1fr;
+    }
+}

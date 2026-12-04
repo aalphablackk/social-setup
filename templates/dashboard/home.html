@@ -49,6 +49,81 @@
 
 
     <!-- =====================================================
+         GETTING STARTED STEPPER
+         ===================================================== -->
+
+    <section class="wb-onboarding mb-4" aria-labelledby="journey-title">
+        <div class="wb-onboarding-header">
+            <div>
+                <span class="wb-eyebrow">YOUR GETTING-STARTED GUIDE</span>
+                <h2 id="journey-title" class="h4 fw-bold mt-2 mb-1">
+                    Your Workbeam Journey
+                </h2>
+                <p class="wb-muted mb-0">
+                    A few useful steps to help Workbeam understand your brand before you create content.
+                </p>
+            </div>
+            <div class="wb-onboarding-progress">
+                <strong>{{ completed_steps }} of {{ total_preparation_steps }}</strong>
+                <span>preparation steps complete</span>
+            </div>
+        </div>
+
+        <div class="progress wb-onboarding-progress-bar" role="progressbar"
+             aria-label="Getting started progress"
+             aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
+        </div>
+
+        <div class="wb-onboarding-steps">
+            {% for step in onboarding_steps %}
+                <article class="wb-onboarding-step {% if step.complete %}is-complete{% elif next_step and next_step.key == step.key %}is-current{% endif %}">
+                    <div class="wb-onboarding-marker" aria-hidden="true">
+                        {% if step.complete %}
+                            <i class="bi bi-check-lg"></i>
+                        {% else %}
+                            {{ step.number }}
+                        {% endif %}
+                    </div>
+                    <div class="wb-onboarding-step-content">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <h3 class="h6 fw-semibold mb-0">{{ step.title }}</h3>
+                            {% if step.complete %}
+                                <span class="wb-onboarding-state is-complete">Completed</span>
+                            {% elif next_step and next_step.key == step.key %}
+                                <span class="wb-onboarding-state is-current">Next step</span>
+                            {% else %}
+                                <span class="wb-onboarding-state">To do</span>
+                            {% endif %}
+                        </div>
+                        <p class="wb-muted small mb-3">{{ step.description }}</p>
+                        <a href="{{ step.url }}" class="btn btn-sm {% if step.complete %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">
+                            {{ step.cta }}
+                            <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+
+            <article class="wb-onboarding-step is-upcoming">
+                <div class="wb-onboarding-marker" aria-hidden="true">
+                    <i class="bi bi-stars"></i>
+                </div>
+                <div class="wb-onboarding-step-content">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h6 fw-semibold mb-0">{{ content_step.title }}</h3>
+                        <span class="wb-onboarding-state">Coming soon</span>
+                    </div>
+                    <p class="wb-muted small mb-3">{{ content_step.description }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                        {{ content_step.cta }}
+                    </button>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- =====================================================
          QUICK ACTIONS
          ===================================================== -->
 

@@ -87,3 +87,23 @@ python manage.py test
 ```
 
 Record the new runtimes and confirm all 21 Brand Brain tests and all 57 project tests still pass. The code update has not yet been executed in the project owner's local environment.
+
+
+## Dashboard getting-started stepper
+
+The dashboard includes a persistent, data-driven guide from brand setup to the future Content Engine.
+
+### Steps and completion rules
+- **Set up your brand:** complete when the signed-in user has an active brand. Its CTA opens that brand's edit page, or the create-brand page when no active brand exists.
+- **Build your Brand Brain:** complete when the active brand has at least one active BrandKnowledge entry. Its CTA opens that brand's knowledge workspace, or routes the user to brand creation first.
+- **Research your audience and niche:** complete when the signed-in user has a completed ResearchSession connected to the active brand. Its CTA opens the existing research workspace.
+- **Create your first content:** displayed as the destination step, but marked upcoming until the Content Engine and its route are implemented. No fake or dead link is rendered.
+
+Progress counts the three preparation steps only. A click does not mark a step complete; the dashboard derives completion from saved records. Research completion is scoped to both the authenticated user and their active brand. No schema migration is required.
+
+### Verification
+Run:
+```cmd
+python manage.py test dashboard
+python manage.py test
+```
