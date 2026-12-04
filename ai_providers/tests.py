@@ -69,6 +69,25 @@ class GeminiProviderTests(TestCase):
         self.assertIsNone(usage.cached_input_tokens)
         self.assertIsNone(usage.estimated_cost_usd)
 
+    @override_settings(GEMINI_CACHED_INPUT_COST_PER_MILLION=None)
+    @patch("ai_providers.services.genai.Client")
+    def test_cost_is_not_estimated_when_cached_rate_is_missing(self, client_class):
+        client = client_class.return_value
+        client.models.generate_content.return_value = Mock(
+            text="Generated response",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=100,
+                cached_content_token_count=25,
+                candidates_token_count=50,
+                total_token_count=150,
+            ),
+        )
+
+        GeminiProvider().generate_text("Test prompt")
+
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.cached_input_tokens, 25)
+        self.assertIsNone(usage.estimated_cost_usd)
     @patch("ai_providers.services.genai.Client")
     def test_server_error_is_not_retried_inside_provider(self, client_class):
         client = client_class.return_value
