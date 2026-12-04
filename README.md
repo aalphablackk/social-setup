@@ -40,6 +40,18 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/.
 
+### Research background worker
+
+Research runs outside the web request, so start the worker in a second terminal:
+
+```cmd
+python manage.py run_research_worker
+```
+
+Keep this worker running while using Research. On local MySQL development, Huey stores queued work in the ignored file `logs/research-queue.db`. When the application is configured to use PostgreSQL, the queue uses the same PostgreSQL service. Set `RESEARCH_WORKER_COUNT` to change the number of worker threads; the default is 2.
+
+For deployment, run the web application and `python manage.py run_research_worker` as separate processes against the same database. The PostgreSQL database role must be able to create Huey queue tables the first time the worker starts.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) for the supported variable names and safe development defaults.
@@ -61,6 +73,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py migrate --plan
 python manage.py test accounts
 python manage.py test
+python manage.py run_research_worker
 python manage.py findstatic css/app.css js/app.js --verbosity 2
 python manage.py collectstatic
 ```
