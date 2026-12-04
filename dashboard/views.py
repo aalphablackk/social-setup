@@ -84,7 +84,7 @@ def home(request):
             "description": "Explore audience needs, competitors, trends and evidence-backed content opportunities.",
             "complete": research_complete,
             "url": reverse("research:home"),
-            "cta": "Open research workspace",
+            "cta": "Open research",
         },
     ]
 
@@ -101,7 +101,7 @@ def home(request):
         "description": "Use your brand context and research to create useful captions and carousel content.",
         "complete": False,
         "available": False,
-        "cta": "Coming in the Content Engine phase",
+        "cta": "Not available yet",
     }
 
     context = {
