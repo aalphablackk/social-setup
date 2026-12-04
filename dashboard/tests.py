@@ -163,6 +163,8 @@ class LandingPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "landing.html")
         self.assertEqual(response.context["primary_url"], reverse("accounts:register"))
+        self.assertEqual(response.context["brand_url"], reverse("accounts:register"))
+        self.assertEqual(response.context["research_url"], reverse("accounts:register"))
         self.assertContains(response, "Good content starts with")
         self.assertContains(response, "THE WORKFLOW")
 
@@ -177,6 +179,8 @@ class LandingPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["primary_url"], reverse("home"))
+        self.assertEqual(response.context["brand_url"], reverse("brands:list"))
+        self.assertEqual(response.context["research_url"], reverse("research:home"))
         self.assertContains(response, "Go to your workspace")
 
     def test_product_tour_explains_current_and_planned_workflows(self):
