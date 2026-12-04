@@ -17,6 +17,16 @@ def get_user_friendly_error(exc):
     status_code = getattr(exc, "status_code", None)
     if status_code is None:
         status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(
+            getattr(exc, "response", None),
+            "status_code",
+            None,
+        )
+    try:
+        status_code = int(status_code)
+    except (TypeError, ValueError):
+        status_code = None
 
     message = str(exc).lower()
 
@@ -37,6 +47,14 @@ def get_user_friendly_error(exc):
         return (
             "The AI service could not authorize this request. "
             "Please check the provider configuration."
+        )
+
+    if "tavily_api_key" in message and (
+        "not configured" in message or "missing" in message
+    ):
+        return (
+            "Web research is not configured correctly. "
+            "Please contact the administrator."
         )
 
     if "api_key" in message and (
