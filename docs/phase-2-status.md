@@ -105,6 +105,15 @@ The usage recorder now stores cached input tokens separately for Gemini and Open
 - Complete code review and confirm PR acceptance criteria.
 - Keep PR #3 unmerged until the acceptance gates above are closed.
 
+## Next roadmap after Phase 2 (proposed, not started)
+
+| Future workstream | Status | Scope |
+|---|---|---|
+| Content Engine | Not started | Turn validated research findings and structured content opportunities into brand-aware content briefs and draft formats. Phase 2 already stores structured opportunities for this handoff. |
+| Social publishing and scheduling | Not started; separate scope | Direct social-platform integrations, approval workflows, scheduling and automated publishing. These are explicitly outside Phase 2. |
+
+These are roadmap suggestions derived from the current Phase 2 handoff and out-of-scope notes; they are not represented as approved implementation commitments.
+
 ## Out of scope for Phase 2
 
 Direct social-platform integrations, automated publishing/scheduling, video generation, full social-account competitor monitoring and advanced performance analytics remain future phases.
