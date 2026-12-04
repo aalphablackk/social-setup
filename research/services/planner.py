@@ -1,17 +1,14 @@
 import json
 import re
 
-from django.conf import settings
 from django.utils import timezone
-from openai import OpenAI
+from ai_providers.factory import get_ai_provider
 
 
 class ResearchPlanner:
     """
-    Converts a research brief into focused, current web research queries.
+    Turns a research brief into focused searches that cover different angles.
     """
-
-    MODEL = "gpt-5.6"
 
     DEPTH_QUERY_LIMITS = {
         "quick": 2,
@@ -19,31 +16,23 @@ class ResearchPlanner:
         "deep": 8,
     }
 
-    def __init__(self):
-        api_key = settings.OPENAI_API_KEY
-
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY is not configured.")
-
-        self.client = OpenAI(api_key=api_key)
+    def __init__(self, provider_name=None):
+        # Use the same provider selected for the research run.
+        self.client = get_ai_provider(provider_name)
 
     def plan(self, session):
         current_date = timezone.now().date()
         current_year = current_date.year
-
         query_limit = self.DEPTH_QUERY_LIMITS.get(
             session.depth,
             self.DEPTH_QUERY_LIMITS["standard"],
         )
 
         brand_context = ""
-
         if session.mode == session.Mode.CONNECTED and session.brand:
             brand = session.brand
-
             brand_context = f"""
 Brand context:
-
 Brand name: {brand.name}
 Brand type: {brand.get_brand_type_display()}
 Industry: {brand.industry}
@@ -53,98 +42,70 @@ Target audience: {brand.target_audience}
 Platforms: {brand.platforms}
 Additional information: {brand.additional_information}
 
-Use this information only to understand why the research matters.
-Do not treat it as external evidence.
+Use this only to decide which research is relevant to the brand.
+Brand details are not external evidence and must not be presented as facts
+about the wider market.
 """
 
         prompt = f"""
-You are the Research Planner for Workbeam.
+You are the research planner for Workbeam.
 
-Your job is to convert a research brief into focused, useful web
-research queries.
+Create {query_limit} useful web search queries for the research brief below.
 
-CURRENT DATE:
-{current_date}
+CURRENT DATE: {current_date}
+CURRENT YEAR: {current_year}
 
-CURRENT YEAR:
-{current_year}
-
-Research title:
+RESEARCH TITLE:
 {session.title}
 
-Research brief:
+RESEARCH BRIEF:
 {session.research_brief}
 
-Research depth:
+DEPTH:
 {session.depth}
 
 {brand_context}
 
-Generate exactly {query_limit} research queries.
+RESEARCH COVERAGE:
+Choose different angles that fit this topic. Do not force irrelevant angles.
+Possible angles include:
+- audience needs, problems and questions
+- customer goals, desires and buying objections
+- market size, demand and existing solutions
+- trends and recent changes
+- competitor products, positioning and activity
+- gaps, unmet needs and practical opportunities
+- useful topics people are already discussing
 
-The queries should collectively investigate different useful angles
-rather than repeating the same search.
+DEPTH:
+- Quick: choose the two most useful and clearly different angles.
+- Standard: cover several important angles with limited overlap.
+- Deep: investigate a wider range of relevant angles.
 
-Where appropriate, consider:
+QUERY RULES:
+1. Each query must investigate a different question or angle.
+2. Make queries specific enough to return useful evidence.
+3. Search for evidence, not opinions or conclusions.
+4. Do not assume a competitor, trend or customer problem exists.
+5. Do not repeat the same search using slightly different words.
+6. Use current-year wording only when the subject is time-sensitive.
+7. Older sources may be useful for history or long-term comparisons.
+8. Prefer authoritative sources and first-hand information when suitable.
+9. Keep each query concise.
+10. Return valid JSON only.
 
-- market landscape
-- audience needs
-- problems
-- trends
-- demand
-- competitors
-- existing solutions
-- objections or barriers
-- opportunities
-- recent developments
-
-FRESHNESS RULES:
-
-1. Treat the current date above as authoritative.
-2. For current markets, trends, technologies, jobs, competitors,
-   products, prices, regulations, and other time-sensitive subjects,
-   prioritize the most recent available information.
-3. When appropriate, include the current year ({current_year})
-   in search queries.
-4. Do not automatically use outdated year ranges when researching
-   the current state of a topic.
-5. Older sources may be used when they provide important historical,
-   foundational, or longitudinal evidence.
-6. Never describe older information as current merely because it
-   is relevant.
-7. When recent evidence is unavailable, make that limitation clear.
-8. Prefer recent sources where the research question concerns
-   the current state of a subject.
-
-QUERY QUALITY RULES:
-
-1. Queries must be specific and useful for web search.
-2. Avoid vague queries.
-3. Avoid duplicate or nearly identical queries.
-4. Do not invent facts.
-5. Do not answer the research question yourself.
-6. Queries should gather evidence rather than conclusions.
-7. Prefer queries that can produce current and authoritative sources.
-8. Keep each query concise.
-9. Use different research angles across the queries.
-10. Return ONLY valid JSON.
-
-Return exactly:
-
+Return this exact shape:
 {{
-    "queries": [
-        "query 1",
-        "query 2"
-    ]
+  "queries": [
+    "first search query",
+    "second search query"
+  ]
 }}
 """
 
-        response = self.client.responses.create(
-            model=self.MODEL,
-            input=prompt,
-        )
-
-        output = response.output_text.strip()
+        output = self.client.generate_text(prompt)
+        if not output or not output.strip():
+            raise ValueError("The research planner returned an empty response.")
 
         try:
             result = json.loads(output)
@@ -153,89 +114,54 @@ Return exactly:
                 "The AI returned invalid research plan JSON."
             ) from exc
 
-        queries = result.get("queries")
-
+        queries = result.get("queries") if isinstance(result, dict) else None
         if not isinstance(queries, list):
             raise ValueError(
                 "Research planner did not return a valid query list."
             )
 
-        queries = [
-            query.strip()
-            for query in queries
-            if isinstance(query, str) and query.strip()
-        ]
-
-        if not queries:
-            raise ValueError(
-                "Research planner returned no usable queries."
+        cleaned_queries = []
+        seen = set()
+        for query in queries:
+            if not isinstance(query, str):
+                continue
+            query = self._clean_query(query.strip(), current_year)
+            if not query:
+                continue
+            normalized = " ".join(query.casefold().split())
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            cleaned_queries.append(
+                self._apply_freshness(query, current_year)
             )
 
-        # Deterministic freshness processing.
-        queries = [
-            self._clean_query(query, current_year)
-            for query in queries
-        ]
+        if not cleaned_queries:
+            raise ValueError(
+                "Research planner returned no usable search queries."
+            )
 
-        queries = [
-            self._apply_freshness(query, current_year)
-            for query in queries
-        ]
-
-        return queries[:query_limit]
+        # Do not invent filler queries if the planner returns fewer than asked.
+        return cleaned_queries[:query_limit]
 
     def _clean_query(self, query, current_year):
-        """
-        Remove stale recent years from a search query.
-        """
-
-        query = query.strip()
-
+        """Remove stale recent years without changing older historical years."""
         for year in range(current_year - 3, current_year):
-            query = re.sub(
-                rf"\b{year}\b",
-                "",
-                query,
-            )
-
-        query = re.sub(
-            r"\s+",
-            " ",
-            query,
-        ).strip()
-
-        return query
+            query = re.sub(rf"\b{year}\b", "", query)
+        return re.sub(r"\s+", " ", query).strip()
 
     def _apply_freshness(self, query, current_year):
-        """
-        Add the current year to queries that clearly concern
-        current or time-sensitive subjects.
-        """
-
+        """Add the current year only when a query clearly asks about current data."""
         current_terms = (
-            "current",
-            "latest",
-            "trend",
-            "trends",
-            "demand",
-            "hiring",
-            "jobs",
-            "market",
-            "performance",
-            "opportunities",
-            "skills",
-            "business",
-            "technology",
-            "ai",
-            "remote",
+            "current", "latest", "trend", "trends", "demand",
+            "hiring", "jobs", "market", "performance",
+            "opportunities", "skills", "business", "technology",
+            "ai", "remote", "price", "pricing", "regulation",
         )
-
         query_lower = query.lower()
-
         if (
             any(term in query_lower for term in current_terms)
             and str(current_year) not in query
         ):
-            query = f"{query} {current_year}"
-
+            return f"{query} {current_year}"
         return query
