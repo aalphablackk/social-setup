@@ -1,10 +1,17 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db import transaction
+from django.utils import timezone
 import threading
+from urllib.parse import urlparse
 from brands.models import Brand
 
-from .models import ResearchSession, ResearchSource, ResearchItem
-from .services.run import ResearchRunService
+from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
+from .services.run import ResearchRunService, get_user_friendly_error
 from research.services.intelligence import ResearchIntelligenceService
 from django.http import JsonResponse
 from ai_providers.factory import (
@@ -44,45 +51,56 @@ def research_home(request):
 
 @login_required
 def research_create(request):
-    if request.method == "POST":
-        mode = request.POST.get("mode")
-        depth = request.POST.get(
-            "depth",
-            ResearchSession.Depth.STANDARD,
-        )
-        title = request.POST.get("title", "").strip()
-        research_brief = request.POST.get(
-            "research_brief",
-            "",
-        ).strip()
-        brand_id = request.POST.get("brand")
+    brands = Brand.objects.filter(
+        created_by=request.user,
+        is_active=True,
+    )
 
-        if not title or not research_brief:
+    if request.method == "POST":
+        mode = request.POST.get("mode", "")
+        depth = request.POST.get("depth", ResearchSession.Depth.STANDARD)
+        title = request.POST.get("title", "").strip()
+        research_brief = request.POST.get("research_brief", "").strip()
+        brand_id = request.POST.get("brand", "").strip()
+
+        error = None
+        if mode not in ResearchSession.Mode.values:
+            error = "Choose how you want to run this research."
+        elif not title or not research_brief:
+            error = "Add a title and describe what you want to research."
+        elif len(title) > 200:
+            error = "Keep the research title to 200 characters or fewer."
+        elif (
+            mode == ResearchSession.Mode.CONNECTED
+            and not brands.exists()
+        ):
+            error = "Create a brand first, or choose independent research."
+        elif mode == ResearchSession.Mode.CONNECTED and not brand_id:
+            error = "Choose a brand for this research session."
+        elif (
+            mode == ResearchSession.Mode.CONNECTED
+            and not brand_id.isdigit()
+        ):
+            error = "Choose a valid brand."
+
+        if error:
             return render(
                 request,
                 "research/research_create.html",
                 {
-                    "brands": Brand.objects.filter(
-                        created_by=request.user,
-                        is_active=True,
-                    ),
-                    "error": "Please provide a title and research brief.",
+                    "brands": brands,
+                    "error": error,
+                    "form_data": request.POST,
                 },
+                status=400,
             )
 
-        # Validate depth
         if depth not in ResearchSession.Depth.values:
             depth = ResearchSession.Depth.STANDARD
 
         brand = None
-
-        if mode == ResearchSession.Mode.CONNECTED and brand_id:
-            brand = get_object_or_404(
-                Brand,
-                pk=brand_id,
-                created_by=request.user,
-                is_active=True,
-            )
+        if mode == ResearchSession.Mode.CONNECTED:
+            brand = get_object_or_404(brands, pk=brand_id)
 
         session = ResearchSession.objects.create(
             created_by=request.user,
@@ -92,24 +110,20 @@ def research_create(request):
             title=title,
             research_brief=research_brief,
         )
-
-        return redirect(
-            "research:home"
+        messages.success(
+            request,
+            "Research session created. Add a source when you are ready to begin.",
         )
-
-    brands = Brand.objects.filter(
-        created_by=request.user,
-        is_active=True,
-    )
+        return redirect("research:detail", pk=session.pk)
 
     return render(
         request,
         "research/research_create.html",
         {
             "brands": brands,
+            "form_data": {},
         },
     )
-
 
 
 @login_required
@@ -178,7 +192,7 @@ def research_detail(request, pk):
             finding.created_at,
         ),
     )
-    
+
 
     key_findings = ordered_findings[:5]
     all_findings = ordered_findings[5:]
@@ -206,40 +220,78 @@ def research_detail(request, pk):
 
 @login_required
 def research_source_add(request, pk):
-    session = get_object_or_404(
-        ResearchSession,
-        pk=pk,
-        created_by=request.user,
-    )
+    if request.method != "POST":
+        session = get_object_or_404(
+            ResearchSession,
+            pk=pk,
+            created_by=request.user,
+        )
+        return render(
+            request,
+            "research/research_source_add.html",
+            {"session": session, "form_data": {}},
+        )
 
-    if request.method == "POST":
+    # Lock the session while checking for duplicates and saving the source.
+    # This keeps two simultaneous requests from adding the same website.
+    with transaction.atomic():
+        session = get_object_or_404(
+            ResearchSession.objects.select_for_update(),
+            pk=pk,
+            created_by=request.user,
+        )
+
         source_type = request.POST.get("source_type")
         name = request.POST.get("name", "").strip()
         url = request.POST.get("url", "").strip()
 
-        if source_type != ResearchSource.SourceType.WEB or not name:
-            return render(
-                request,
-                "research/research_source_add.html",
-                {
-                    "session": session,
-                    "error": "Only Web research sources are currently supported.",
-                },
+        error = None
+        if source_type != ResearchSource.SourceType.WEB:
+            error = "Web sources are the only source type supported right now."
+        elif not name:
+            error = "Enter a name for this source."
+        elif len(name) > 255:
+            error = "Keep the source name to 255 characters or fewer."
+        elif len(url) > 1000:
+            error = "The website address is too long."
+        elif url:
+            try:
+                URLValidator(schemes=["http", "https"])(url)
+            except ValidationError:
+                error = "Enter a valid web address starting with http:// or https://."
+
+        active_sources = list(
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                is_active=True,
+            )
+        )
+
+        if not error and url:
+            domain = (urlparse(url).hostname or "").lower().removeprefix("www.")
+            existing_domains = {
+                (urlparse(source.url).hostname or "").lower().removeprefix("www.")
+                for source in active_sources
+                if source.url
+            }
+            if domain in existing_domains:
+                error = "This website has already been added to this research session."
+        elif not error and any(not source.url for source in active_sources):
+            error = (
+                "A general web source is already added. Add a website address "
+                "to include another source."
             )
 
-        # Prevent duplicate URLs within the same session.
-        if url and session.sources.filter(
-            source_type=ResearchSource.SourceType.WEB,
-            url__iexact=url,
-            is_active=True,
-        ).exists():
+        if error:
             return render(
                 request,
                 "research/research_source_add.html",
                 {
                     "session": session,
-                    "error": "This source URL has already been added to this research session.",
+                    "error": error,
+                    "form_data": request.POST,
                 },
+                status=400,
             )
 
         ResearchSource.objects.create(
@@ -249,52 +301,49 @@ def research_source_add(request, pk):
             url=url,
         )
 
-        return redirect("research:detail", pk=session.pk)
-
-    return render(
-        request,
-        "research/research_source_add.html",
-        {"session": session},
-    )
+    return redirect("research:detail", pk=session.pk)
 
 
 @login_required
+@require_POST
 def research_run(request, pk):
-    session = get_object_or_404(
-        ResearchSession,
-        pk=pk,
-        created_by=request.user,
-    )
-
-    if request.method != "POST":
-        return redirect("research:detail", pk=session.pk)
-    provider_settings = get_provider_settings()
-    enabled_providers = get_enabled_providers()
-
-    provider_name = request.POST.get(
-        "provider",
-        provider_settings.default_provider,
-    )
-
-    if provider_name not in enabled_providers:
-        return JsonResponse(
-            {
-                "error": (
-                    "The selected AI provider is disabled "
-                    "or unavailable."
-                )
-            },
-            status=400,
-        )
-
-    if session.status == ResearchSession.Status.RESEARCHING:
-        return redirect("research:detail", pk=session.pk)
-    
     posted_depth = request.POST.get("depth")
 
-    if posted_depth in ResearchSession.Depth.values:
-        session.depth = posted_depth
-        session.save(update_fields=["depth", "updated_at"])
+    # Check ownership and claim the session before starting the worker.
+    # The row lock prevents two requests from starting separate runs.
+    with transaction.atomic():
+        session = get_object_or_404(
+            ResearchSession.objects.select_for_update(),
+            pk=pk,
+            created_by=request.user,
+        )
+
+        if session.status == ResearchSession.Status.RESEARCHING:
+            return redirect("research:detail", pk=session.pk)
+
+        provider_settings = get_provider_settings()
+        enabled_providers = get_enabled_providers()
+        provider_name = request.POST.get(
+            "provider",
+            provider_settings.default_provider,
+        )
+
+        if provider_name not in enabled_providers:
+            return JsonResponse(
+                {
+                    "error": (
+                        "The selected AI provider is disabled "
+                        "or unavailable."
+                    )
+                },
+                status=400,
+            )
+
+        if posted_depth in ResearchSession.Depth.values:
+            session.depth = posted_depth
+
+        session.status = ResearchSession.Status.RESEARCHING
+        session.save(update_fields=["depth", "status", "updated_at"])
 
     def run_research():
         try:
@@ -302,21 +351,53 @@ def research_run(request, pk):
                 session,
                 provider_name=provider_name,
             )
-        except Exception:
-            # The service records the failure on ResearchRun.
-            pass
+        except Exception as exc:
+            # The service records normal run failures. This fallback also
+            # records failures that happen before its main execution block.
+            run = session.runs.first()
+            if run and run.status in (
+                ResearchRun.Status.PENDING,
+                ResearchRun.Status.RUNNING,
+            ):
+                run.status = ResearchRun.Status.FAILED
+                run.stage = ResearchRun.Stage.FAILED
+                run.stage_message = "Research failed."
+                run.error_message = get_user_friendly_error(exc)
+                run.completed_at = timezone.now()
+                run.save(update_fields=[
+                    "status",
+                    "stage",
+                    "stage_message",
+                    "error_message",
+                    "completed_at",
+                ])
+
+            ResearchSession.objects.filter(
+                pk=session.pk,
+                status=ResearchSession.Status.RESEARCHING,
+            ).update(
+                status=ResearchSession.Status.FAILED,
+            )
 
     thread = threading.Thread(
         target=run_research,
         daemon=True,
     )
-
-    thread.start()
+    try:
+        thread.start()
+    except Exception:
+        session.status = ResearchSession.Status.FAILED
+        session.save(update_fields=["status", "updated_at"])
+        messages.error(
+            request,
+            "Research could not be started. Please try again.",
+        )
 
     return redirect("research:detail", pk=session.pk)
 
 
 @login_required
+@require_GET
 def research_run_status(request, pk):
     session = get_object_or_404(
         ResearchSession,
@@ -325,6 +406,33 @@ def research_run_status(request, pk):
     )
 
     run = session.runs.first()
+
+    # A rerun is claimed before its worker creates the new run row. Do not
+    # report the previous run's completed/failed state during that short gap.
+    if (
+        session.status == ResearchSession.Status.RESEARCHING
+        and (not run or run.status != ResearchRun.Status.RUNNING)
+    ):
+        return JsonResponse({
+            "status": "pending",
+            "stage": "pending",
+            "message": "Your research is starting.",
+            "search_count": 0,
+            "result_count": 0,
+            "error": None,
+        })
+
+    if session.status == ResearchSession.Status.FAILED and (
+        not run or run.status != ResearchRun.Status.FAILED
+    ):
+        return JsonResponse({
+            "status": "failed",
+            "stage": "failed",
+            "message": "Research could not be completed. Please try again.",
+            "search_count": 0,
+            "result_count": 0,
+            "error": "Research could not be completed. Please try again.",
+        })
 
     if not run:
         return JsonResponse({
@@ -343,9 +451,8 @@ def research_run_status(request, pk):
     })
 
 @login_required
+@require_POST
 def research_source_remove(request, pk, source_pk):
-    if request.method != "POST":
-        return redirect("research:detail", pk=pk)
 
     session = get_object_or_404(
         ResearchSession,

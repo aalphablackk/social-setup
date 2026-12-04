@@ -15,14 +15,14 @@
             <h1>Add Research Source</h1>
 
             <p class="research-intro">
-                Choose where Workbeam should gather evidence for
+                Add a website Workbeam can use for
                 <strong>{{ session.title }}</strong>.
             </p>
         </div>
     </div>
 
     <div class="research-form-card">
-        
+
 
         <form method="post">
             {% csrf_token %}
@@ -36,77 +36,16 @@
                 <label class="form-label">Source type</label>
 
                 <div class="research-source-options">
-
                     <label class="research-source-option">
-                        <input
-                            type="radio"
-                            name="source_type"
-                            value="web"
-                            required
-                        >
-
-                        <span class="research-source-option-icon">
-                            <i class="bi bi-globe2"></i>
-                        </span>
-
+                        <input type="radio" name="source_type" value="web" required checked>
+                        <span class="research-source-option-icon"><i class="bi bi-globe2"></i></span>
                         <span>
                             <strong>Web</strong>
                             <small>Websites, articles and online discussions</small>
                         </span>
                     </label>
-
-                    <label class="research-source-option">
-                        <input
-                            type="radio"
-                            name="source_type"
-                            value="instagram"
-                        >
-
-                        <span class="research-source-option-icon">
-                            <i class="bi bi-instagram"></i>
-                        </span>
-
-                        <span>
-                            <strong>Instagram</strong>
-                            <small>Posts, creators and conversations</small>
-                        </span>
-                    </label>
-
-                    <label class="research-source-option">
-                        <input
-                            type="radio"
-                            name="source_type"
-                            value="tiktok"
-                        >
-
-                        <span class="research-source-option-icon">
-                            <i class="bi bi-tiktok"></i>
-                        </span>
-
-                        <span>
-                            <strong>TikTok</strong>
-                            <small>Videos, creators and trends</small>
-                        </span>
-                    </label>
-
-                    <label class="research-source-option">
-                        <input
-                            type="radio"
-                            name="source_type"
-                            value="linkedin"
-                        >
-
-                        <span class="research-source-option-icon">
-                            <i class="bi bi-linkedin"></i>
-                        </span>
-
-                        <span>
-                            <strong>LinkedIn</strong>
-                            <small>Professional discussions and industry activity</small>
-                        </span>
-                    </label>
-
                 </div>
+                <p class="form-text mb-0">Add a website address to focus research on that site. Leave it blank to search the wider web. You can add one general source and more website sources.</p>
             </div>
 
             <div class="mb-3">
@@ -119,6 +58,8 @@
                     name="name"
                     id="name"
                     class="form-control"
+                    maxlength="255"
+                    value="{{ form_data.name|default:'' }}"
                     placeholder="e.g. Nigerian Architecture Market"
                     required
                 >
@@ -126,8 +67,8 @@
 
             <div class="mb-4">
                 <label for="url" class="form-label">
-                    URL
-                    <span class="text-muted">(optional for now)</span>
+                    Website address
+                    <span class="text-muted">(optional)</span>
                 </label>
 
                 <input
@@ -135,6 +76,8 @@
                     name="url"
                     id="url"
                     class="form-control"
+                    maxlength="1000"
+                    value="{{ form_data.url|default:'' }}"
                     placeholder="https://example.com"
                 >
             </div>

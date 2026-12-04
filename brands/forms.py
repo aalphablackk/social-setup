@@ -1,25 +1,14 @@
 from django import forms
 
-from .models import Brand,BrandKnowledge
+from .models import Brand, BrandKnowledge
 
 
 class BrandForm(forms.ModelForm):
+    """Collect the core brand profile without making optional context mandatory."""
 
     INDUSTRY_CHOICES = [
         ("", "Choose an industry"),
-        ("technology", "Technology"),
-        ("beauty", "Beauty & Skincare"),
-        ("fashion", "Fashion"),
-        ("food", "Food & Beverage"),
-        ("education", "Education"),
-        ("finance", "Finance"),
-        ("health", "Health & Wellness"),
-        ("real_estate", "Real Estate"),
-        ("ecommerce", "E-commerce"),
-        ("entertainment", "Entertainment"),
-        ("professional_services", "Professional Services"),
-        ("travel", "Travel"),
-        ("other", "Other"),
+        *Brand.INDUSTRY_CHOICES,
     ]
 
     AUDIENCE_CHOICES = [
@@ -51,31 +40,22 @@ class BrandForm(forms.ModelForm):
         choices=AUDIENCE_CHOICES,
         required=False,
         widget=forms.CheckboxSelectMultiple,
+        help_text="Choose any groups that describe the people you want to reach.",
     )
-
     platforms = forms.MultipleChoiceField(
         choices=PLATFORM_CHOICES,
         required=False,
         widget=forms.CheckboxSelectMultiple,
+        help_text="Choose the platforms you currently use or want to focus on.",
     )
-
     industry = forms.ChoiceField(
         required=False,
         choices=INDUSTRY_CHOICES,
-        widget=forms.Select(attrs={
-            "class": "form-select",
-        }),
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self.fields["industry"].widget.attrs.update({
-            "class": "form-select",
-        })
     class Meta:
         model = Brand
-
         fields = [
             "name",
             "brand_type",
@@ -86,131 +66,95 @@ class BrandForm(forms.ModelForm):
             "platforms",
             "additional_information",
         ]
-
         widgets = {
-            "name": forms.TextInput(
-                attrs={
-                    "class": "form-control form-control-lg",
-                    "placeholder": "e.g. James, ALPHIX, Glow Beauty",
-                }
-            ),
-
-            "brand_type": forms.Select(
-                attrs={
-                    "class": "form-select",
-                }
-            ),
-
-            "niche": forms.TextInput(
-                attrs={
-                    "class": "form-control",
-                    "placeholder": "e.g. Web Development & AI",
-                }
-            ),
-
-            "primary_goal": forms.Select(
-                attrs={
-                    "class": "form-select",
-                }
-            ),
-
-            "additional_information": forms.Textarea(
-                attrs={
-                    "class": "form-control",
-                    "rows": 6,
-                    "placeholder": (
-                        "Tell Workbeam anything else about your brand. "
-                        "You can write naturally — your story, products, "
-                        "audience, personality, goals, or anything useful."
-                    ),
-                }
-            ),
+            "name": forms.TextInput(attrs={
+                "class": "form-control form-control-lg",
+                "placeholder": "e.g. ALPHIX Studio, Glow Beauty",
+                "autofocus": True,
+            }),
+            "brand_type": forms.Select(attrs={"class": "form-select"}),
+            "niche": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "e.g. Web development for small businesses",
+            }),
+            "primary_goal": forms.Select(attrs={"class": "form-select"}),
+            "additional_information": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 5,
+                "placeholder": (
+                    "Tell Workbeam about your story, products, personality, "
+                    "positioning, competitors or anything else that matters."
+                ),
+            }),
+        }
+        labels = {
+            "name": "Brand or project name",
+            "brand_type": "What best describes this brand?",
+            "industry": "Industry",
+            "niche": "Niche or area of focus",
+            "primary_goal": "What is your main goal?",
+            "target_audience": "Who do you want to reach?",
+            "platforms": "Which platforms matter to you?",
+            "additional_information": "Anything else Workbeam should know?",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Convert stored comma-separated text back into selections.
         if self.instance and self.instance.pk:
-            self.fields["target_audience"].initial = [
+            self.initial["target_audience"] = [
                 item.strip()
-                for item in self.instance.target_audience.split(",")
+                for item in (self.instance.target_audience or "").split(",")
                 if item.strip()
             ]
-
-            self.fields["platforms"].initial = [
+            self.initial["platforms"] = [
                 item.strip()
-                for item in self.instance.platforms.split(",")
+                for item in (self.instance.platforms or "").split(",")
                 if item.strip()
             ]
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-
         instance.target_audience = ", ".join(
             self.cleaned_data.get("target_audience", [])
         )
-
         instance.platforms = ", ".join(
             self.cleaned_data.get("platforms", [])
         )
 
         if commit:
             instance.save()
-
         return instance
 
 
 class BrandKnowledgeForm(forms.ModelForm):
+    """User-editable knowledge; provenance is assigned by the server."""
 
     class Meta:
         model = BrandKnowledge
-
-        fields = [
-            "knowledge_type",
-            "content",
-            "source",
-        ]
-
+        fields = ["knowledge_type", "content"]
         widgets = {
-            "knowledge_type": forms.Select(
-                attrs={
-                    "class": "form-select",
-                }
-            ),
-
-            "content": forms.Textarea(
-                attrs={
-                    "class": "form-control",
-                    "rows": 6,
-                    "placeholder": (
-                        "Add useful information about this brand..."
-                    ),
-                }
-            ),
-
-            "source": forms.Select(
-                attrs={
-                    "class": "form-select",
-                }
-            ),
+            "knowledge_type": forms.Select(attrs={"class": "form-select"}),
+            "content": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 5,
+                "placeholder": (
+                    "Write useful details in your own words. "
+                    "Specific examples and clear instructions are helpful."
+                ),
+            }),
         }
-
         labels = {
-            "knowledge_type": "Knowledge type",
-            "content": "Knowledge",
-            "source": "Source",
+            "knowledge_type": "What is this information about?",
+            "content": "Information",
+        }
+        help_texts = {
+            "knowledge_type": "Choose the section this information belongs to.",
+            "content": "You can edit or remove this information later.",
         }
 
-        help_texts = {
-            "knowledge_type": (
-                "Choose what kind of information you're adding."
-            ),
-            "content": (
-                "Add information Workbeam can use when "
-                "understanding this brand."
-            ),
-            "source": (
-                "Where did this information come from?"
-            ),
-        }
+    def clean_content(self):
+        content = self.cleaned_data["content"].strip()
+        if not content:
+            raise forms.ValidationError("Please enter some information.")
+        return content

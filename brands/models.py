@@ -1,11 +1,24 @@
 from django.db import models
 from django.conf import settings
 
-# Create your models here.
-
-
 
 class Brand(models.Model):
+
+    INDUSTRY_CHOICES = [
+        ("technology", "Technology"),
+        ("beauty", "Beauty & Skincare"),
+        ("fashion", "Fashion"),
+        ("food", "Food & Beverage"),
+        ("education", "Education"),
+        ("finance", "Finance"),
+        ("health", "Health & Wellness"),
+        ("real_estate", "Real Estate"),
+        ("ecommerce", "E-commerce"),
+        ("entertainment", "Entertainment"),
+        ("professional_services", "Professional Services"),
+        ("travel", "Travel"),
+        ("other", "Other"),
+    ]
 
     class BrandType(models.TextChoices):
         PERSONAL = "personal", "Personal Brand"
@@ -27,36 +40,13 @@ class Brand(models.Model):
         ENGAGEMENT = "engagement", "Increase engagement"
         NOT_SURE = "not_sure", "I'm not sure yet"
 
-    name = models.CharField(
-        max_length=150
-    )
-
-    brand_type = models.CharField(
-        max_length=30,
-        choices=BrandType.choices,
-    )
-
-    industry = models.CharField(
-        max_length=100,
-        blank=True,
-    )
-
-    niche = models.CharField(
-        max_length=100,
-        blank=True,
-    )
-
-
-    primary_goal = models.CharField(
-        max_length=40,
-        choices=Goal.choices,
-        blank=True,
-    )
-
-
+    name = models.CharField(max_length=150)
+    brand_type = models.CharField(max_length=30, choices=BrandType.choices)
+    industry = models.CharField(max_length=100, blank=True)
+    niche = models.CharField(max_length=100, blank=True)
+    primary_goal = models.CharField(max_length=40, choices=Goal.choices, blank=True)
     target_audience = models.TextField(blank=True)
     platforms = models.TextField(blank=True)
-
     additional_information = models.TextField(
         blank=True,
         help_text=(
@@ -64,32 +54,26 @@ class Brand(models.Model):
             "audience, story, products, personality or goals."
         ),
     )
-
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="brands",
     )
-
-    is_active = models.BooleanField(
-        default=True,
-    )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True,
-    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-updated_at"]
 
+    @property
+    def industry_display(self):
+        """Return a readable industry label without changing stored values."""
+        return dict(self.INDUSTRY_CHOICES).get(self.industry, self.industry or "")
+
     def __str__(self):
         return self.name
 
-    
 
 class BrandKnowledge(models.Model):
 
@@ -115,32 +99,20 @@ class BrandKnowledge(models.Model):
         on_delete=models.CASCADE,
         related_name="knowledge",
     )
-
     knowledge_type = models.CharField(
         max_length=30,
         choices=KnowledgeType.choices,
         default=KnowledgeType.OTHER,
     )
-
     content = models.TextField()
-
     source = models.CharField(
         max_length=20,
         choices=Source.choices,
         default=Source.USER,
     )
-
-    is_active = models.BooleanField(
-        default=True,
-    )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True,
-    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-updated_at"]

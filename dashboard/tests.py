@@ -1,13 +1,36 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+
+from brands.models import Brand, BrandKnowledge
+from research.models import ResearchSession
 
 
 User = get_user_model()
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class DashboardAccessTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="dashboard_user",
+            password="test-password-123",
+            first_name="Taylor",
+        )
+        self.client.force_login(self.user)
+
+    def create_brand(self, **kwargs):
+        defaults = {
+            "name": "Taylor Studio",
+            "brand_type": Brand.BrandType.BUSINESS,
+            "industry": "technology",
+            "created_by": self.user,
+        }
+        defaults.update(kwargs)
+        return Brand.objects.create(**defaults)
+
     def test_dashboard_requires_authentication(self):
+        self.client.logout()
         response = self.client.get(reverse("home"))
 
         self.assertRedirects(
@@ -16,15 +39,163 @@ class DashboardAccessTests(TestCase):
         )
 
     def test_authenticated_user_sees_personalized_greeting(self):
-        user = User.objects.create_user(
-            username="dashboard_user",
-            password="test-password-123",
-            first_name="Taylor",
-        )
-        self.client.force_login(user)
-
         response = self.client.get(reverse("home"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Taylor")
         self.assertNotContains(response, "Good afternoon, James")
+
+    def test_workspace_uses_shared_brand_mark_and_favicon(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
+
+    def test_stepper_starts_with_brand_setup_for_new_user(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["completed_steps"], 0)
+        self.assertEqual(response.context["progress_percent"], 0)
+        self.assertEqual(
+            response.context["onboarding_steps"][0]["url"],
+            reverse("brands:create"),
+        )
+        self.assertContains(response, "Get started with Workbeam")
+        self.assertContains(response, "Set up brand")
+
+    def test_existing_brand_completes_profile_step_only(self):
+        brand = self.create_brand()
+
+        response = self.client.get(reverse("home"))
+
+        self.assertTrue(response.context["onboarding_steps"][0]["complete"])
+        self.assertFalse(response.context["onboarding_steps"][1]["complete"])
+        self.assertEqual(
+            response.context["onboarding_steps"][0]["url"],
+            reverse("brands:update", args=[brand.pk]),
+        )
+        self.assertEqual(
+            response.context["onboarding_steps"][1]["url"],
+            reverse("brands:knowledge", args=[brand.pk]),
+        )
+
+    def test_active_brand_knowledge_completes_brand_brain_step(self):
+        brand = self.create_brand()
+        BrandKnowledge.objects.create(
+            brand=brand,
+            knowledge_type=BrandKnowledge.KnowledgeType.VOICE,
+            content="Clear, useful and approachable.",
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertTrue(response.context["onboarding_steps"][1]["complete"])
+        self.assertEqual(response.context["completed_steps"], 2)
+
+    def test_inactive_knowledge_does_not_complete_brand_brain_step(self):
+        brand = self.create_brand()
+        BrandKnowledge.objects.create(
+            brand=brand,
+            knowledge_type=BrandKnowledge.KnowledgeType.VOICE,
+            content="Archived voice notes.",
+            is_active=False,
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertFalse(response.context["onboarding_steps"][1]["complete"])
+
+    def test_completed_brand_research_completes_research_step(self):
+        brand = self.create_brand()
+        ResearchSession.objects.create(
+            brand=brand,
+            title="Audience research",
+            research_brief="Understand the target audience.",
+            status=ResearchSession.Status.COMPLETED,
+            created_by=self.user,
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertTrue(response.context["onboarding_steps"][2]["complete"])
+        self.assertEqual(response.context["completed_steps"], 2)
+
+    def test_another_users_research_does_not_complete_current_users_step(self):
+        brand = self.create_brand()
+        other_user = User.objects.create_user(
+            username="other_dashboard_user",
+            password="test-password-123",
+        )
+        ResearchSession.objects.create(
+            brand=brand,
+            title="Someone else's research",
+            research_brief="A separate user's work.",
+            status=ResearchSession.Status.COMPLETED,
+            created_by=other_user,
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertFalse(response.context["onboarding_steps"][2]["complete"])
+
+    def test_dashboard_does_not_show_sample_content_or_dead_actions(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Manage your brands")
+        self.assertContains(response, "Explore research")
+        self.assertContains(response, "Coming soon")
+        self.assertNotContains(response, "AI TEAM INSIGHT")
+        self.assertNotContains(response, "12 found")
+        self.assertNotContains(response, 'href="#"')
+        self.assertNotIn("opportunities_count", response.context)
+        self.assertNotIn("drafts_count", response.context)
+
+    def test_content_creation_is_shown_as_upcoming_without_a_fake_link(self):
+        response = self.client.get(reverse("home"))
+        content_step = response.context["content_step"]
+
+        self.assertFalse(content_step["available"])
+        self.assertFalse(content_step["complete"])
+        self.assertContains(response, "Not available yet")
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class LandingPageTests(TestCase):
+    def test_public_landing_page_is_available_to_anonymous_visitors(self):
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "landing.html")
+        self.assertEqual(response.context["primary_url"], reverse("accounts:register"))
+        self.assertEqual(response.context["brand_url"], reverse("accounts:register"))
+        self.assertEqual(response.context["research_url"], reverse("accounts:register"))
+        self.assertContains(response, "Create better content by understanding")
+        self.assertContains(response, "THE WORKFLOW")
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
+
+    def test_landing_page_remains_public_for_authenticated_users(self):
+        user = User.objects.create_user(
+            username="landing_member",
+            password="test-password-123",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["primary_url"], reverse("home"))
+        self.assertEqual(response.context["brand_url"], reverse("brands:list"))
+        self.assertEqual(response.context["research_url"], reverse("research:home"))
+        self.assertContains(response, "Go to your workspace")
+
+    def test_product_tour_explains_current_and_planned_workflows(self):
+        response = self.client.get(reverse("landing"))
+
+        self.assertContains(response, "Brand Brain")
+        self.assertContains(response, "Research")
+        self.assertContains(response, "In development")
+        self.assertContains(response, 'role="tablist"')

@@ -25,23 +25,12 @@
                 </h1>
 
                 <p class="wb-muted mb-0">
-                    Here's what your content team found for you today.
+                    Pick up where you left off.
                 </p>
 
             </div>
 
 
-            <div class="col-lg-4 text-lg-end">
-
-                <a
-                    href="#"
-                    class="btn btn-primary"
-                >
-                    <i class="bi bi-plus-lg me-2"></i>
-                    Create Content
-                </a>
-
-            </div>
 
         </div>
 
@@ -49,400 +38,119 @@
 
 
     <!-- =====================================================
-         QUICK ACTIONS
+         GETTING STARTED STEPPER
          ===================================================== -->
 
-    <section class="mb-4">
-
-        <div class="row g-3">
-
-            <!-- Discover -->
-
-            <div class="col-md-4">
-
-                <a
-                    href="#"
-                    class="text-decoration-none text-body"
-                >
-
-                    <div class="brand-card p-4">
-
-                        <div class="brand-avatar mb-4">
-                            <i class="bi bi-search"></i>
-                        </div>
-
-                        <h5 class="fw-semibold mb-2">
-                            Discover Opportunities
-                        </h5>
-
-                        <p class="wb-muted mb-3">
-                            Find topics, conversations and ideas worth
-                            turning into content.
-                        </p>
-
-                        <span class="small fw-semibold text-primary">
-                            Explore opportunities
-                            <i class="bi bi-arrow-right ms-1"></i>
-                        </span>
-
-                    </div>
-
-                </a>
-
+    <section class="wb-onboarding mb-4" aria-labelledby="journey-title">
+        <div class="wb-onboarding-header">
+            <div>
+                <span class="wb-eyebrow">YOUR SETUP CHECKLIST</span>
+                <h2 id="journey-title" class="h4 fw-bold mt-2 mb-1">
+                    Get started with Workbeam
+                </h2>
+                <p class="wb-muted mb-0">
+                    Complete a few simple steps to help Workbeam understand your brand.
+                </p>
             </div>
-
-
-            <!-- Create -->
-
-            <div class="col-md-4">
-
-                <a
-                    href="#"
-                    class="text-decoration-none text-body"
-                >
-
-                    <div class="brand-card p-4">
-
-                        <div class="brand-avatar mb-4">
-                            <i class="bi bi-pencil-square"></i>
-                        </div>
-
-                        <h5 class="fw-semibold mb-2">
-                            Create Content
-                        </h5>
-
-                        <p class="wb-muted mb-3">
-                            Turn an idea, project, link or piece of
-                            information into content.
-                        </p>
-
-                        <span class="small fw-semibold text-primary">
-                            Start creating
-                            <i class="bi bi-arrow-right ms-1"></i>
-                        </span>
-
-                    </div>
-
-                </a>
-
+            <div class="wb-onboarding-progress">
+                <strong>{{ completed_steps }} of {{ total_preparation_steps }}</strong>
+                <span>setup steps done</span>
             </div>
-
-
-            <!-- My Work -->
-
-            <div class="col-md-4">
-
-                <a
-                    href="#"
-                    class="text-decoration-none text-body"
-                >
-
-                    <div class="brand-card p-4">
-
-                        <div class="brand-avatar mb-4">
-                            <i class="bi bi-folder2-open"></i>
-                        </div>
-
-                        <h5 class="fw-semibold mb-2">
-                            Turn My Work Into Content
-                        </h5>
-
-                        <p class="wb-muted mb-3">
-                            Upload your project, link or screenshots and
-                            let Workbeam find the story.
-                        </p>
-
-                        <span class="small fw-semibold text-primary">
-                            Use my work
-                            <i class="bi bi-arrow-right ms-1"></i>
-                        </span>
-
-                    </div>
-
-                </a>
-
-            </div>
-
         </div>
 
-    </section>
+        <div class="progress wb-onboarding-progress-bar" role="progressbar"
+             aria-label="Getting started progress"
+             aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
+        </div>
 
-
-    <!-- =====================================================
-         DASHBOARD CONTENT
-         ===================================================== -->
-
-    <section class="mb-4">
-
-        <div class="row g-4">
-
-            <!-- Opportunities -->
-
-            <div class="col-xl-8">
-
-                <div class="brand-detail-section h-100">
-
-                    <div class="p-4 border-bottom">
-
-                        <div class="d-flex justify-content-between align-items-start gap-3">
-
-                            <div>
-
-                                <h5 class="fw-semibold mb-1">
-                                    What's worth talking about
-                                </h5>
-
-                                <p class="wb-muted small mb-0">
-                                    Opportunities discovered by your
-                                    research engine.
-                                </p>
-
-                            </div>
-
-                            <span class="badge text-bg-light">
-                                {{ opportunities_count }} found
-                            </span>
-
-                        </div>
-
+        <div class="wb-onboarding-steps">
+            {% for step in onboarding_steps %}
+                <article class="wb-onboarding-step {% if step.complete %}is-complete{% elif next_step and next_step.key == step.key %}is-current{% endif %}">
+                    <div class="wb-onboarding-marker" aria-hidden="true">
+                        {% if step.complete %}
+                            <i class="bi bi-check-lg"></i>
+                        {% else %}
+                            {{ step.number }}
+                        {% endif %}
                     </div>
-
-
-                    <div class="list-group list-group-flush">
-
-                        {% for opportunity in opportunities %}
-
-                            <div class="list-group-item bg-transparent px-4 py-3">
-
-                                <div class="d-flex gap-3">
-
-                                    <div class="brand-avatar flex-shrink-0">
-                                        <i class="bi {{ opportunity.icon }}"></i>
-                                    </div>
-
-
-                                    <div class="flex-grow-1">
-
-                                        <div class="d-flex justify-content-between align-items-start gap-3">
-
-                                            <h6 class="fw-semibold mb-1">
-                                                {{ opportunity.title }}
-                                            </h6>
-
-                                            <span class="badge rounded-pill text-bg-success">
-                                                {{ opportunity.signal }}
-                                            </span>
-
-                                        </div>
-
-                                        <p class="wb-muted small mb-2">
-                                            {{ opportunity.description }}
-                                        </p>
-
-                                        <button
-                                            type="button"
-                                            class="btn btn-sm btn-outline-primary"
-                                        >
-                                            Explore
-                                            <i class="bi bi-arrow-right ms-1"></i>
-                                        </button>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        {% empty %}
-
-                            <div class="p-5 text-center">
-
-                                <div class="wb-empty-icon">
-                                    <i class="bi bi-search"></i>
-                                </div>
-
-                                <h6 class="fw-semibold">
-                                    No opportunities yet
-                                </h6>
-
-                                <p class="wb-muted small mb-0">
-                                    Your research engine will surface
-                                    opportunities here.
-                                </p>
-
-                            </div>
-
-                        {% endfor %}
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- Content Status -->
-
-            <div class="col-xl-4">
-
-                <div class="brand-detail-section h-100">
-
-                    <div class="p-4 border-bottom">
-
-                        <h5 class="fw-semibold mb-1">
-                            Your content
-                        </h5>
-
-                        <p class="wb-muted small mb-0">
-                            What's happening with your content.
-                        </p>
-
-                    </div>
-
-
-                    <div class="p-4">
-
-                        <!-- Drafts -->
-
-                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
-
-                            <div class="d-flex align-items-center gap-2">
-
-                                <i class="bi bi-pencil text-primary"></i>
-
-                                <span>
-                                    Drafts
-                                </span>
-
-                            </div>
-
-                            <strong>
-                                {{ drafts_count }}
-                            </strong>
-
+                    <div class="wb-onboarding-step-content">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <h3 class="h6 fw-semibold mb-0">{{ step.title }}</h3>
+                            {% if step.complete %}
+                                <span class="wb-onboarding-state is-complete">Completed</span>
+                            {% elif next_step and next_step.key == step.key %}
+                                <span class="wb-onboarding-state is-current">Next step</span>
+                            {% else %}
+                                <span class="wb-onboarding-state">To do</span>
+                            {% endif %}
                         </div>
-
-
-                        <!-- Review -->
-
-                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
-
-                            <div class="d-flex align-items-center gap-2">
-
-                                <i class="bi bi-eye text-primary"></i>
-
-                                <span>
-                                    Waiting for review
-                                </span>
-
-                            </div>
-
-                            <strong>
-                                {{ review_count }}
-                            </strong>
-
-                        </div>
-
-
-                        <!-- Scheduled -->
-
-                        <div class="d-flex justify-content-between align-items-center py-3">
-
-                            <div class="d-flex align-items-center gap-2">
-
-                                <i class="bi bi-calendar-check text-primary"></i>
-
-                                <span>
-                                    Scheduled
-                                </span>
-
-                            </div>
-
-                            <strong>
-                                {{ scheduled_count }}
-                            </strong>
-
-                        </div>
-
-
-                        <a
-                            href="#"
-                            class="btn btn-outline-secondary w-100 mt-3"
-                        >
-                            View content
+                        <p class="wb-muted small mb-3">{{ step.description }}</p>
+                        <a href="{{ step.url }}" class="btn btn-sm {% if step.complete %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">
+                            {{ step.cta }}
                             <i class="bi bi-arrow-right ms-1"></i>
                         </a>
-
                     </div>
+                </article>
+            {% endfor %}
 
+            <article class="wb-onboarding-step is-upcoming">
+                <div class="wb-onboarding-marker" aria-hidden="true">
+                    <i class="bi bi-pencil-square"></i>
                 </div>
-
-            </div>
-
+                <div class="wb-onboarding-step-content">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h6 fw-semibold mb-0">{{ content_step.title }}</h3>
+                        <span class="wb-onboarding-state">Coming soon</span>
+                    </div>
+                    <p class="wb-muted small mb-3">{{ content_step.description }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                        {{ content_step.cta }}
+                    </button>
+                </div>
+            </article>
         </div>
-
     </section>
 
-
-    <!-- =====================================================
-         AI INSIGHT
-         ===================================================== -->
-
-    <section>
-
-        <div class="brand-detail-section p-4 p-lg-5">
-
-            <div class="row align-items-center g-4">
-
-                <div class="col-auto">
-
-                    <div class="brand-avatar">
-
-                        <i class="bi bi-lightbulb"></i>
-
-                    </div>
-
-                </div>
-
-
-                <div class="col">
-
-                    <span class="small fw-semibold text-primary">
-                        AI TEAM INSIGHT
-                    </span>
-
-                    <h5 class="mt-2 mb-2 fw-semibold">
-                        Your content has something we can build on.
-                    </h5>
-
-                    <p class="wb-muted mb-0">
-                        Your recent developer and cybersecurity content
-                        gives us a strong signal. Workbeam found
-                        3 related opportunities that could be turned
-                        into educational and relatable posts.
-                    </p>
-
-                </div>
-
-
-                <div class="col-lg-auto">
-
-                    <a
-                        href="#"
-                        class="btn btn-primary"
-                    >
-                        View insight
-                        <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-
-                </div>
-
+    <section class="mb-4" aria-labelledby="workspace-actions-title">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-3">
+            <div>
+                <h2 id="workspace-actions-title" class="h4 fw-semibold mb-1">Your workspace</h2>
+                <p class="wb-muted mb-0">Choose what you would like to work on next.</p>
             </div>
-
         </div>
 
+        <div class="row g-3">
+            <div class="col-md-4">
+                <a href="{% url 'brands:list' %}" class="text-decoration-none text-body">
+                    <article class="brand-card h-100 p-4">
+                        <div class="brand-avatar mb-3"><i class="bi bi-briefcase"></i></div>
+                        <h3 class="h5 fw-semibold mb-2">Manage your brands</h3>
+                        <p class="wb-muted mb-3">Update your brand profile and add details to your Brand Brain.</p>
+                        <span class="small fw-semibold text-primary">View your brands <i class="bi bi-arrow-right ms-1"></i></span>
+                    </article>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'research:home' %}" class="text-decoration-none text-body">
+                    <article class="brand-card h-100 p-4">
+                        <div class="brand-avatar mb-3"><i class="bi bi-search"></i></div>
+                        <h3 class="h5 fw-semibold mb-2">Explore research</h3>
+                        <p class="wb-muted mb-3">Start a research session and review the findings linked to your questions.</p>
+                        <span class="small fw-semibold text-primary">Open research <i class="bi bi-arrow-right ms-1"></i></span>
+                    </article>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <article class="brand-card h-100 p-4">
+                    <div class="brand-avatar mb-3"><i class="bi bi-pencil-square"></i></div>
+                    <h3 class="h5 fw-semibold mb-2">Create content</h3>
+                    <p class="wb-muted mb-3">The content creation tools are still being built. Your brand and research work will help prepare for them.</p>
+                    <span class="badge text-bg-secondary">Coming soon</span>
+                </article>
+            </div>
+        </div>
     </section>
-
 </div>
 
 {% endblock %}

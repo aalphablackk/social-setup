@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
 User = get_user_model()
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class AuthenticationViewTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -20,6 +21,8 @@ class AuthenticationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "registration/login.html")
         self.assertContains(response, reverse("accounts:register"))
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
 
     def test_valid_login_redirects_to_dashboard(self):
         response = self.client.post(
@@ -50,6 +53,7 @@ class AuthenticationViewTests(TestCase):
         self.assertIn("_auth_user_id", self.client.session)
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class RegistrationViewTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(

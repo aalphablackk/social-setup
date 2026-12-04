@@ -110,7 +110,7 @@
                     <div class="brand-card-goal">
 
                         <span class="brand-card-goal-label">
-                            Primary goal
+                            Main goal
                         </span>
 
                         <strong>
@@ -190,7 +190,7 @@
                             </div>
 
                             <div class="brand-detail-value">
-                                {{ brand.industry }}
+                                {{ brand.industry_display }}
                             </div>
 
                         </div>
@@ -203,7 +203,7 @@
                         <div class="col-sm-6">
 
                             <div class="brand-detail-label">
-                                Niche
+                                Area of focus
                             </div>
 
                             <div class="brand-detail-value">
@@ -234,7 +234,7 @@
                     </div>
 
                     <h2 class="h5 fw-semibold mb-0">
-                        What you're trying to achieve
+                        Your main goal
                     </h2>
 
                 </div>
@@ -245,7 +245,7 @@
                     <div class="brand-info-highlight">
 
                         <div class="brand-detail-label">
-                            Primary goal
+                            Main goal
                         </div>
 
                         <div class="brand-detail-value">
@@ -257,7 +257,7 @@
                 {% else %}
 
                     <p class="text-muted mb-0">
-                        No primary goal has been selected yet.
+                        You have not chosen a main goal yet.
                     </p>
 
                 {% endif %}
@@ -280,7 +280,7 @@
                     </div>
 
                     <h2 class="h5 fw-semibold mb-0">
-                        Who you're speaking to
+                        Who you want to reach
                     </h2>
 
                 </div>
@@ -295,7 +295,7 @@
                 {% else %}
 
                     <p class="text-muted mb-0">
-                        No audience information has been added yet.
+                        You have not added your target audience yet.
                     </p>
 
                 {% endif %}
@@ -318,7 +318,7 @@
                     </div>
 
                     <h2 class="h5 fw-semibold mb-0">
-                        Content platforms
+                        Where you share content
                     </h2>
 
                 </div>
@@ -333,7 +333,7 @@
                 {% else %}
 
                     <p class="text-muted mb-0">
-                        No platforms have been selected yet.
+                        You have not chosen any platforms yet.
                     </p>
 
                 {% endif %}
@@ -356,7 +356,7 @@
                     </div>
 
                     <h2 class="h5 fw-semibold mb-0">
-                        What Workbeam should know
+                        More about your brand
                     </h2>
 
                 </div>
@@ -371,7 +371,7 @@
                 {% else %}
 
                     <p class="text-muted mb-0">
-                        No additional information has been provided.
+                        You have not added any extra details yet.
                     </p>
 
                 {% endif %}
@@ -388,7 +388,7 @@
          ===================================================== -->
 
     <div class="d-flex justify-content-end mt-4 gap-3">
-        
+
         <a
         href="{% url 'brands:update' brand.pk %}"
         class="btn btn-primary px-4 pe-4"
@@ -396,14 +396,14 @@
         <i class="bi bi-pencil me-2"></i>
         Edit Brand
     </a>
-    
+
     <a
     href="{% url 'brands:knowledge' brand.pk %}"
     class="btn btn-primary px-4"
     >
-    Brand Knowledge
+    Brand Brain
     </a>
-    
+
 </div>
 
 

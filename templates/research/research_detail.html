@@ -82,7 +82,7 @@
                         <div>
 
                             <span class="research-depth-label">
-                                Research depth
+                                How detailed should the research be?
                             </span>
 
                             <span class="research-depth-hint">
@@ -162,7 +162,7 @@
                                 </div>
 
                                 <p>
-                                    Balanced coverage across multiple research angles.
+                                    A wider look at the topic from several angles.
                                 </p>
 
                             </div>
@@ -231,7 +231,7 @@
                     {% if show_provider_selector %}
                         <div class="mb-3">
                             <label for="researchProvider" class="form-label">
-                                AI provider
+                                AI service
                             </label>
 
                             <select
@@ -252,7 +252,7 @@
                             </select>
 
                             <div class="form-text">
-                                Choose which AI model analyzes your research evidence.
+                                Choose which AI service reviews your research.
                             </div>
                         </div>
                     {% endif %}
@@ -431,7 +431,7 @@
                 </h2>
 
                 <p>
-                    Where Workbeam gathers evidence for this research.
+                    Sources Workbeam uses for this research.
                 </p>
 
             </div>
@@ -497,11 +497,13 @@
 
 
                             {% if source.url %}
-
                                 <p class="research-source-url">
-                                    {{ source.url }}
+                                    Website: {{ source.url }}
                                 </p>
-
+                            {% else %}
+                                <p class="research-source-url">
+                                    Searches the wider web
+                                </p>
                             {% endif %}
 
                         </div>
@@ -584,12 +586,12 @@
                 </div>
 
                 <h3>
-                    Add a research source to get started
+                    Add a source to get started
                 </h3>
 
                 <p>
-                    Workbeam needs at least one research source before it can
-                    collect evidence and generate intelligence.
+                    Add a website to focus your research, or add one general
+                    source to search the wider web.
                 </p>
 
                 <a
@@ -622,11 +624,11 @@
             </span>
 
             <h2>
-                What Matters Now
+                Key findings
             </h2>
 
             <p>
-                The most important signals across your research history.
+                The main patterns and ideas found across your research.
             </p>
 
         </div>
@@ -681,16 +683,16 @@
 
                                             <span>
                                                 {{ finding.get_confidence_display }}
-                                                confidence
+                                                reliability
                                             </span>
 
                                             <span>
-                                                Importance {{ finding.importance }}/10
+                                                Priority {{ finding.importance }}/10
                                             </span>
 
                                             {% if finding.run %}
                                             <span>
-                                                Run #{{ finding.run.pk }}
+                                                Research run #{{ finding.run.pk }}
                                                 </span>
                                                 {% endif %}
 
@@ -789,7 +791,7 @@
                                                 <div class="p-3 bg-light rounded">
 
                                                     <small class="text-muted d-block">
-                                                        Importance
+                                                        Priority
                                                     </small>
 
                                                     <strong>
@@ -806,7 +808,7 @@
                                                 <div class="p-3 bg-light rounded">
 
                                                     <small class="text-muted d-block">
-                                                        Confidence
+                                                        Reliability
                                                     </small>
 
                                                     <strong>
@@ -880,7 +882,7 @@
                                         <div class="research-finding-detail">
 
                                             <span class="research-finding-detail-label">
-                                                Limitations
+                                                What to keep in mind
                                             </span>
 
                                             <p>
@@ -899,7 +901,7 @@
                                     <div class="research-finding-detail">
 
                                             <span class="research-finding-detail-label">
-                                                Related questions
+                                                Questions to explore
                                             </span>
 
                                             <ul class="research-finding-list">
@@ -926,7 +928,7 @@
                                         <div class="research-finding-detail">
 
                                             <span class="research-finding-detail-label">
-                                                Content opportunities
+                                                Content ideas
                                             </span>
 
                                             <ul class="research-finding-list">
@@ -1056,16 +1058,16 @@
 
                                                 <span>
                                                     {{ finding.get_confidence_display }}
-                                                    confidence
+                                                    reliability
                                                 </span>
 
                                                 <span>
-                                                    Importance
+                                                    Priority
                                                     {{ finding.importance }}/10
                                                 </span>
 
                                                 {% if finding.run %}
-                                                    <span>Run #{{ finding.run.pk }}</span>
+                                                    <span>Research run #{{ finding.run.pk }}</span>
                                                 {% endif %}
 
                                             </div>
@@ -1145,7 +1147,7 @@
                                             <div class="research-finding-detail">
 
                                                 <span class="research-finding-detail-label">
-                                                    Limitations
+                                                    What to keep in mind
                                                 </span>
 
                                                 <p>
@@ -1162,7 +1164,7 @@
                                             <div class="research-finding-detail">
 
                                                 <span class="research-finding-detail-label">
-                                                    Related questions
+                                                    Questions to explore
                                                 </span>
 
                                                 <ul class="research-finding-list">
@@ -1187,7 +1189,7 @@
                                             <div class="research-finding-detail">
 
                                                 <span class="research-finding-detail-label">
-                                                    Content opportunities
+                                                    Content ideas
                                                 </span>
 
                                                 <ul class="research-finding-list">
@@ -1290,13 +1292,13 @@
 
                                         <span>
                                             {{ finding.get_confidence_display }}
-                                            confidence
+                                            reliability
                                         </span>
 
-                                        <span>Importance {{ finding.importance }}/10</span>
+                                        <span>Priority {{ finding.importance }}/10</span>
 
                                         {% if finding.run %}
-                                            <span>Run #{{ finding.run.pk }}</span>
+                                            <span>Research run #{{ finding.run.pk }}</span>
                                         {% endif %}
 
                                     </div>
@@ -1370,7 +1372,7 @@
                                     <div class="research-finding-detail">
 
                                         <span class="research-finding-detail-label">
-                                            Limitations
+                                            What to keep in mind
                                         </span>
 
                                         <p>
@@ -1387,7 +1389,7 @@
                                     <div class="research-finding-detail">
 
                                         <span class="research-finding-detail-label">
-                                            Related questions
+                                            Questions to explore
                                         </span>
 
                                         <ul class="research-finding-list">
@@ -1412,7 +1414,7 @@
                                     <div class="research-finding-detail">
 
                                         <span class="research-finding-detail-label">
-                                            Content opportunities
+                                            Content ideas
                                         </span>
 
                                         <ul class="research-finding-list">
@@ -1472,11 +1474,11 @@
             </div>
 
             <h3>
-                No intelligence yet
+                No findings yet
             </h3>
 
             <p>
-                Run the research to generate key insights.
+                Start research to see the key findings.
             </p>
 
         </div>
@@ -1497,15 +1499,15 @@
             <div>
 
                 <span class="research-section-eyebrow">
-                    Signals
+                    Findings
                 </span>
 
                 <h2>
-                    Research Signals
+                    What we found
                 </h2>
 
                 <p>
-                    A quick view of what surfaced during research.
+                    A quick summary of the main things found.
                 </p>
 
             </div>
@@ -1586,11 +1588,11 @@
                 </span>
 
                 <h2>
-                    Research Evidence
+                    Research details
                 </h2>
 
                 <p>
-                    Inspect the source material behind Workbeam's intelligence.
+                    Review the information behind these findings.
                 </p>
 
             </div>
@@ -1727,11 +1729,11 @@
                 </div>
 
                 <h3>
-                    No research evidence yet
+                    No information collected yet
                 </h3>
 
                 <p>
-                    Run the research to collect evidence from your selected sources.
+                    Start research to collect information from your selected sources.
                 </p>
 
             </div>
