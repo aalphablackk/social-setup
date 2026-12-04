@@ -8,7 +8,7 @@ from django.db import transaction
 import threading
 from brands.models import Brand
 
-from .models import ResearchSession, ResearchSource, ResearchItem
+from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
 from .services.run import ResearchRunService
 from research.services.intelligence import ResearchIntelligenceService
 from django.http import JsonResponse
