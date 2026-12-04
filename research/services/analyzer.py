@@ -1,6 +1,5 @@
 import json
 
-from django.conf import settings
 from ai_providers.factory import get_ai_provider
 
 from research.models import ResearchFinding
@@ -82,11 +81,27 @@ class ResearchAnalyzer:
             if not content:
                 continue
 
+            published_at = getattr(item, "published_at", None)
+            collected_at = getattr(item, "collected_at", None)
+            source = getattr(item, "source", None)
+            metadata = getattr(item, "metadata", {}) or {}
+
             evidence.append(
                 {
                     "item_id": item.pk,
                     "title": item.title,
                     "url": item.url,
+                    "source_name": getattr(source, "name", ""),
+                    "published_at": (
+                        published_at.isoformat()
+                        if published_at
+                        else metadata.get("published_date_raw")
+                    ),
+                    "collected_at": (
+                        collected_at.isoformat()
+                        if collected_at
+                        else None
+                    ),
                     "content": content[: self.MAX_CONTENT_PER_ITEM],
                 }
             )
@@ -131,6 +146,12 @@ IMPORTANT RULES:
 6. Distinguish direct observations from broader conclusions.
 7. Use source URLs when explaining evidence.
 8. If evidence is weak or incomplete, say so.
+9. Each evidence item includes a publication date when the source provides one,
+   and a collection date showing when Workbeam found it.
+10. Never treat the collection date as the date when an event happened.
+11. Do not describe an old source as a new trend just because Workbeam collected
+    it today. Use publication dates and the source content to judge freshness.
+12. If a publication date is missing or unclear, do not guess it.
 9. Keep the final summary concise and useful.
 10. Identify the most important findings first.
 11. Each finding must contain enough context to be useful
