@@ -471,6 +471,33 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_failed_research_shows_error_and_retry_action(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Failed research",
+            research_brief="Check retry guidance.",
+            status=ResearchSession.Status.FAILED,
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.FAILED,
+            stage=ResearchRun.Stage.FAILED,
+            stage_message="Research failed.",
+            error_message="The selected AI service is temporarily unavailable.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Try Research Again")
+        self.assertContains(
+            response,
+            "The selected AI service is temporarily unavailable.",
+        )
+
+
     def test_research_can_start_without_added_sources(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
