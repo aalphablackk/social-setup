@@ -320,6 +320,11 @@ GEMINI_INPUT_COST_PER_MILLION = config(
     default="",
     cast=lambda value: Decimal(value) if value else None,
 )
+GEMINI_CACHED_INPUT_COST_PER_MILLION = config(
+    "GEMINI_CACHED_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
 GEMINI_OUTPUT_COST_PER_MILLION = config(
     "GEMINI_OUTPUT_COST_PER_MILLION",
     default="",
@@ -327,6 +332,11 @@ GEMINI_OUTPUT_COST_PER_MILLION = config(
 )
 OPENAI_INPUT_COST_PER_MILLION = config(
     "OPENAI_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_CACHED_INPUT_COST_PER_MILLION = config(
+    "OPENAI_CACHED_INPUT_COST_PER_MILLION",
     default="",
     cast=lambda value: Decimal(value) if value else None,
 )
