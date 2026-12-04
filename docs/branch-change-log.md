@@ -157,3 +157,20 @@ Branch: `feature/phase-1-brand-brain`
 ### Validation
 - Automated tests are added but have not been run in the project owner's local environment. Pull this branch and run `python manage.py test dashboard` followed by `python manage.py test`.
 - No merge to `main` has been performed.
+
+
+## Public landing page and product tour — 2026-12-04
+
+Branch: `feature/public-landing-page-tour`
+
+### Changes
+- Added a public Workbeam landing page at the root URL with a clear product proposition, responsive layout, illustrative workspace preview and registration/workspace calls to action.
+- Added an interactive three-step product tour for Brand Brain, Research and the planned Content Engine.
+- Kept product claims aligned with the current implementation: Brand Brain and Research are described as available workflows; Content Engine is explicitly labelled in development.
+- Added accessible tab roles, selected-state updates and keyboard navigation for the tour.
+- Moved the authenticated dashboard to `/app/` while preserving its `home` URL name, keeping existing login, registration and dashboard reverse lookups compatible.
+- Added separate landing-page CSS and JavaScript assets. No database schema or migrations are required.
+
+### Validation
+- Local checks and tests must be run after pulling this branch. Do not treat the landing page as verified until the owner confirms system checks, tests and manual desktop/mobile review.
+- No merge to `main` has been performed.
