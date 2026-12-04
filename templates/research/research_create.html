@@ -70,7 +70,8 @@
                         value="connected"
                         class="research-mode-radio"
                         id="modeConnected"
-                        {% if form_data.mode == "connected" %}checked{% endif %}
+                        {% if not brands %}disabled{% endif %}
+                        {% if form_data.mode == "connected" and brands %}checked{% endif %}
                     >
 
                     <span class="research-mode-content">
@@ -85,7 +86,7 @@
                             </strong>
 
                             <small class="text-muted">
-                                Use the selected brand's existing context.
+                                {% if brands %}Use the selected brand's details.{% else %}Create a brand first to use this option.{% endif %}
                             </small>
                         </span>
 
@@ -103,7 +104,7 @@
                         value="independent"
                         class="research-mode-radio"
                         id="modeIndependent"
-                        {% if form_data.mode == "independent" or not form_data.mode %}checked{% endif %}
+                        {% if form_data.mode == "independent" or not form_data.mode or not brands %}checked{% endif %}
                     >
 
                     <span class="research-mode-content">
