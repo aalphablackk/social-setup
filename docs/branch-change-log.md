@@ -16,7 +16,7 @@ Branch: `feature/social-setup-foundation`
 
 ### Previous foundation changes
 - Corrected `ASGI_APPLICATION` to use the existing `setup.asgi.application` module.
-- Replaced the non-standard `MAILERS` setting with Django's `EMAIL_BACKEND` and configurable sender address. The console backend remains the safe local-development default.
+- The initial email configuration used Django's `EMAIL_BACKEND`; Phase 0 later migrated it to Django 6.1's supported `MAILERS["default"]["BACKEND"]` configuration while retaining `EMAIL_BACKEND` as the environment-variable input. The console backend remains the safe local-development default.
 - Made allowed hosts and CSRF trusted origins environment-configurable instead of allowing every host by default.
 - Protected the dashboard with `login_required` and replaced the hardcoded personal greeting with the authenticated user's first name or username.
 - Changed the navbar sign-out action to a CSRF-protected POST form, as required by Django's logout view.
@@ -77,5 +77,5 @@ python manage.py test
 - The earlier pending registration-test note above is superseded by this later successful local test run.
 
 ### Acceptance
-- Phase 0 final validation remains pending until the updated configuration and documentation commits are pulled locally, followed by a fresh Django system check and full test run.
+- Final local validation after pulling the configuration and documentation updates: `python manage.py check` reported no issues; `python manage.py makemigrations --check --dry-run` reported no changes; `python manage.py test` passed all 43 tests in 101.018 seconds. The local working tree was clean and synchronized with the feature branch.
 - No merge to `main` has been performed.
