@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db import transaction
 import threading
 from brands.models import Brand
 
@@ -279,12 +280,6 @@ def research_source_add(request, pk):
 @login_required
 @require_POST
 def research_run(request, pk):
-    session = get_object_or_404(
-        ResearchSession,
-        pk=pk,
-        created_by=request.user,
-    )
-
     provider_settings = get_provider_settings()
     enabled_providers = get_enabled_providers()
 
@@ -304,14 +299,25 @@ def research_run(request, pk):
             status=400,
         )
 
-    if session.status == ResearchSession.Status.RESEARCHING:
-        return redirect("research:detail", pk=session.pk)
-    
     posted_depth = request.POST.get("depth")
 
-    if posted_depth in ResearchSession.Depth.values:
-        session.depth = posted_depth
-        session.save(update_fields=["depth", "updated_at"])
+    # Claim the session before starting the worker. The row lock prevents
+    # two requests from starting separate runs for the same session.
+    with transaction.atomic():
+        session = get_object_or_404(
+            ResearchSession.objects.select_for_update(),
+            pk=pk,
+            created_by=request.user,
+        )
+
+        if session.status == ResearchSession.Status.RESEARCHING:
+            return redirect("research:detail", pk=session.pk)
+
+        if posted_depth in ResearchSession.Depth.values:
+            session.depth = posted_depth
+
+        session.status = ResearchSession.Status.RESEARCHING
+        session.save(update_fields=["depth", "status", "updated_at"])
 
     def run_research():
         try:
@@ -320,14 +326,19 @@ def research_run(request, pk):
                 provider_name=provider_name,
             )
         except Exception:
-            # The service records the failure on ResearchRun.
-            pass
+            # The service records normal run failures. This fallback also
+            # prevents a session being left in "researching" if setup fails.
+            ResearchSession.objects.filter(
+                pk=session.pk,
+                status=ResearchSession.Status.RESEARCHING,
+            ).update(
+                status=ResearchSession.Status.FAILED,
+            )
 
     thread = threading.Thread(
         target=run_research,
         daemon=True,
     )
-
     thread.start()
 
     return redirect("research:detail", pk=session.pk)
