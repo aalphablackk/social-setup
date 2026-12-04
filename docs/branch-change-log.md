@@ -50,3 +50,32 @@ python manage.py test
 - The correction has been committed to `feature/social-setup-foundation`.
 - Local execution of `python manage.py test accounts` and the full suite is pending after the developer pulls this commit.
 - Do not mark the test suite as passing until those local commands complete successfully.
+
+## Phase 0 engineering foundation verification — 2026-12-04
+
+### Configuration and repository hygiene
+- Migrated email configuration to Django 6.1's supported `MAILERS["default"]["BACKEND"]` setting.
+- Kept the existing `EMAIL_BACKEND` environment variable as the input name for backward-compatible local configuration; the default remains Django's console email backend.
+- Removed nine tracked Python bytecode cache files from `brands` and `dashboard`. The repository already ignores `__pycache__/` and `*.pyc`.
+- Confirmed the tracked branch tree contains no `.env` files, SQLite database files, or log files.
+- Confirmed the local working tree was clean and synchronized after pulling the cache-file cleanup.
+
+### Static files and database
+- Confirmed `python manage.py findstatic css/app.css js/app.js --verbosity 2` resolves both project assets from the repository's `static/` directory.
+- Confirmed `python manage.py makemigrations --check --dry-run` reports no model changes.
+- Confirmed all listed migrations are applied and `python manage.py migrate --plan` reports no planned operations.
+
+### Developer documentation
+- Added a root README with Windows development setup, MySQL initialization, environment configuration, common management commands, project layout, and security notes.
+- Added `.env.example` with variable names and placeholder values only. It contains no real credentials.
+
+### Local validation evidence
+- `python manage.py test accounts`: 9 tests passed.
+- `python manage.py test`: 43 tests passed in 157.377 seconds.
+- `python -m pip check`: no broken requirements found.
+- Python 3.12.10 and Django 6.1.1 were confirmed locally.
+- The earlier pending registration-test note above is superseded by this later successful local test run.
+
+### Acceptance
+- Phase 0 final validation remains pending until the updated configuration and documentation commits are pulled locally, followed by a fresh Django system check and full test run.
+- No merge to `main` has been performed.
