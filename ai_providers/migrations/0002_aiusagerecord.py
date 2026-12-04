@@ -35,6 +35,16 @@ class Migration(migrations.Migration):
                 ("model_name", models.CharField(max_length=120)),
                 ("task_type", models.CharField(default="general", max_length=60)),
                 (
+                    "research_run",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="ai_usage_records",
+                        to="research.researchrun",
+                    ),
+                ),
+                (
                     "input_tokens",
                     models.PositiveIntegerField(blank=True, null=True),
                 ),
@@ -56,16 +66,6 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
-                (
-                    "research_run",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="ai_usage_records",
-                        to="research.researchrun",
-                    ),
-                ),
             ],
             options={
                 "verbose_name": "AI usage record",
