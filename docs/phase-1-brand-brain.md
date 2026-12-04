@@ -122,4 +122,4 @@ The final audit also:
 - Fixed Research progress polling while a rerun starts.
 - Added readable industry labels without changing the database schema.
 
-The last owner-run full suite passed 67 tests before the final audit. The audit adds 20 tests; the updated suite is expected to contain 87 tests. Confirm the actual count and result locally before merge.
+The last owner-run full suite passed 67 tests before the final audit. The audit adds 21 tests; the updated suite is expected to contain 88 tests. Confirm the actual count and result locally before merge.
