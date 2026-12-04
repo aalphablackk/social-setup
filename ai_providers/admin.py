@@ -27,6 +27,7 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
         "task_type",
         "research_run",
         "input_tokens",
+        "cached_input_tokens",
         "output_tokens",
         "total_tokens",
         "estimated_cost_usd",
