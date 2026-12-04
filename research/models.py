@@ -317,6 +317,12 @@ class ResearchRun(models.Model):
 
     error_message = models.TextField(blank=True)
 
+    task_id = models.CharField(max_length=64, blank=True)
+
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+
     started_at = models.DateTimeField(null=True, blank=True)
 
     completed_at = models.DateTimeField(null=True, blank=True)
