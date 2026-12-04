@@ -4,7 +4,7 @@ from django.test import TestCase, override_settings
 from google.genai import errors
 
 from ai_providers.models import AIUsageRecord
-from ai_providers.services import GeminiProvider
+from ai_providers.services import GeminiProvider, OpenAIProvider
 
 
 @override_settings(
@@ -86,3 +86,70 @@ class GeminiProviderTests(TestCase):
         self.assertEqual(calls[0].kwargs["model"], "gemini-3.8-flash")
         self.assertEqual(calls[1].kwargs["model"], "fallback-test-model")
         self.assertEqual(AIUsageRecord.objects.get().model_name, "fallback-test-model")
+
+
+@override_settings(
+    OPENAI_API_KEY="test-key",
+    OPENAI_MODEL="gpt-5.6",
+    OPENAI_INPUT_COST_PER_MILLION="10.0",
+    OPENAI_OUTPUT_COST_PER_MILLION="20.0",
+)
+class OpenAIProviderTests(TestCase):
+    @patch("ai_providers.services.OpenAI")
+    def test_successful_response_records_usage_for_research_run(
+        self,
+        openai_class,
+    ):
+        from django.contrib.auth import get_user_model
+        from research.models import ResearchRun, ResearchSession
+
+        user = get_user_model().objects.create_user(
+            username="openai_usage_test",
+            password="test-password",
+        )
+        session = ResearchSession.objects.create(
+            created_by=user,
+            title="OpenAI usage test",
+            research_brief="Verify provider usage tracking.",
+        )
+        run = ResearchRun.objects.create(
+            session=session,
+            provider="openai",
+            depth=ResearchSession.Depth.DEEP,
+        )
+
+        client = openai_class.return_value
+        client.responses.create.return_value = Mock(
+            output_text="  Generated research summary  ",
+            usage=Mock(
+                input_tokens=100,
+                output_tokens=50,
+                total_tokens=175,
+            ),
+        )
+
+        result = OpenAIProvider().generate_text(
+            "Test prompt",
+            task_type="research_analysis",
+            research_run=run,
+        )
+
+        self.assertEqual(result, "Generated research summary")
+        client.responses.create.assert_called_once()
+        request = client.responses.create.call_args.kwargs
+        self.assertEqual(request["model"], "gpt-5.6")
+        self.assertEqual(request["input"], "Test prompt")
+        self.assertEqual(
+            request["text"]["format"]["type"],
+            "json_object",
+        )
+
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.provider, "openai")
+        self.assertEqual(usage.model_name, "gpt-5.6")
+        self.assertEqual(usage.task_type, "research_analysis")
+        self.assertEqual(usage.research_run, run)
+        self.assertEqual(usage.input_tokens, 100)
+        self.assertEqual(usage.output_tokens, 50)
+        self.assertEqual(usage.total_tokens, 175)
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00200000")
