@@ -21,7 +21,7 @@
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
 | 2.8 | Automated regression and local validation | Passed locally | 113 full-suite tests; 4 provider-focused tests; Django check and migration checks passed. |
 | 2.9 | Research quality acceptance | Pending | Manually score representative Quick/Standard/Deep results for relevance, evidence support, freshness, disagreement and duplication. |
-| 2.10 | Provider cost visibility | Partially implemented | Token accounting exists; cost estimates intentionally remain blank until verified model-specific rates are configured. |
+| 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
 | 2.11 | Production worker acceptance | Pending | Deploy the daemon against the actual Prisma Postgres environment; prove queue-table permissions, enqueue/consume, retry and recovery. |
 | 2.12 | Remote CI and final PR acceptance | In progress | Added `.github/workflows/django-ci.yml` for PRs to `main` and pushes to the Phase 2 branch. The first remote run is not yet visible; inspect its result before marking this gate complete. |
 
@@ -84,7 +84,7 @@ Official standard-tier text-token rates checked on 5 December 2026 for the model
 
 Sources: [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [OpenAI GPT-5.6 model pricing](https://developers.openai.com/api/docs/models/gpt-5.6-sol).
 
-Do not enable these values blindly yet. The current usage recorder stores aggregate input/output counts and the estimator applies the standard input rate to all input tokens. It does not separately record cached-input tokens or apply cached-input discounts. Before publishing cost estimates, either extend usage accounting and tests to handle cached tokens per provider, or verify and document that cached input is not used for these calls. Then set rates in the deployment environment and add a dated pricing review reminder for 1 January 2027. Keep fallback-model cost blank unless that exact model's rate is configured.
+The usage recorder now stores cached input tokens separately for Gemini and OpenAI. The estimator applies standard input rates only to uncached input and applies a separate cached-input rate to cached tokens. It fails closed (keeps cost blank) if cached-token metadata or the applicable cached rate is missing. Set the following model-specific rates in the deployment environment for the current model IDs: `GEMINI_INPUT_COST_PER_MILLION=0.75`, `GEMINI_CACHED_INPUT_COST_PER_MILLION=0.075`, `GEMINI_OUTPUT_COST_PER_MILLION=3.75`, `OPENAI_INPUT_COST_PER_MILLION=5.00`, `OPENAI_CACHED_INPUT_COST_PER_MILLION=0.50`, `OPENAI_OUTPUT_COST_PER_MILLION=30.00`. Google lists Gemini 3.8 Flash input/output rates changing to $1.50/$7.50 from 1 January 2027; update those deployment values then. These are standard-tier USD rates; confirm the account's billing tier and actual model IDs before enabling. Keep fallback-model cost blank unless that exact model's rates are configured.
 
 ### D. CI and final review
 - Ensure GitHub Actions runs on pull requests to `main` and pushes to the Phase 2 branch.
@@ -99,4 +99,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Verified official model rates and identified cached-input accounting as a prerequisite for trustworthy cost estimates. Remote CI, quality review and production worker smoke test remain open.
+- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Verified official model rates and implemented cached-input-aware token accounting with regression tests. The earlier 113-test local run predates this accounting change; latest CI must revalidate the expanded suite. Research quality review and production worker smoke test remain open.
