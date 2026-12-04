@@ -319,6 +319,11 @@ class ResearchRun(models.Model):
 
     search_count = models.PositiveIntegerField(default=0)
 
+    tavily_request_count = models.PositiveIntegerField(
+        default=0,
+        help_text="Number of Tavily search requests attempted for this run.",
+    )
+
     result_count = models.PositiveIntegerField(default=0)
 
     error_message = models.TextField(blank=True)
