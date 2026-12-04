@@ -1048,6 +1048,36 @@ class ResearchRunServiceTests(TestCase):
         self.assertEqual(run.findings.count(), 0)
         self.assertEqual(self.session.summary, "")
 
+    @patch("research.services.run.ResearchAnalyzer")
+    @patch("research.services.run.WebResearchService")
+    def test_service_rejects_findings_without_run_evidence(
+        self, web_service_class, analyzer_class
+    ):
+        web_service_class.return_value.collect_for_session.return_value = []
+        analyzer_class.return_value.analyze.return_value = {
+            "summary": "Unsupported finding summary.",
+            "findings": [
+                {
+                    "finding_type": "problem",
+                    "topic": "Unsupported claim",
+                    "finding": "This claim has no supporting source.",
+                    "confidence": "low",
+                    "importance": 3,
+                    "evidence_item_ids": [],
+                }
+            ],
+        }
+
+        with self.assertRaisesMessage(
+            ValueError,
+            "A research finding must link to supporting evidence from this run.",
+        ):
+            ResearchRunService().execute(self.session)
+
+        run = ResearchRun.objects.get(session=self.session)
+        self.assertEqual(run.status, ResearchRun.Status.FAILED)
+        self.assertEqual(run.findings.count(), 0)
+
     def test_invalid_depth_is_not_a_valid_choice(self):
         valid_depths = ResearchSession.Depth.values
 
@@ -1234,6 +1264,24 @@ class ResearchAnalyzerValidationTests(TestCase):
         with self.assertRaisesMessage(
             ValueError,
             "A finding references evidence that was not supplied.",
+        ):
+            self.analyzer._validate_result(
+                result,
+                finding_limit=12,
+                allowed_item_ids={1, 2},
+            )
+
+    def test_rejects_finding_without_supporting_evidence(self):
+        result = {
+            "summary": "Test summary",
+            "findings": [
+                self.valid_finding(evidence_item_ids=[])
+            ],
+        }
+
+        with self.assertRaisesMessage(
+            ValueError,
+            "A finding must include at least one supporting evidence item.",
         ):
             self.analyzer._validate_result(
                 result,
