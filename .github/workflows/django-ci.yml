@@ -38,8 +38,8 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       TAVILY_API_KEY: ci-placeholder-not-used
-      GEMINI_API_KEY: ""
-      OPENAI_API_KEY: ""
+      GEMINI_API_KEY: ci-placeholder-not-used
+      OPENAI_API_KEY: ci-placeholder-not-used
       EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
 
     steps:
