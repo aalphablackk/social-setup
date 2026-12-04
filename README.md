@@ -64,6 +64,7 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`: Django environment configuration.
 - `EMAIL_BACKEND`: environment variable consumed by the Django 6.1 `MAILERS["default"]["BACKEND"]` configuration. Defaults to the console backend for local development.
 - `DEFAULT_FROM_EMAIL`: default sender address.
+- `RESEARCH_WORKER_COUNT`: number of background worker threads; defaults to 2.
 
 ## Useful commands
 
