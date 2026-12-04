@@ -102,7 +102,7 @@ class WebResearchService:
             if source.url:
                 domain = self._domain_from_url(source.url)
                 if domain:
-                    source_by_domain[domain] = source
+                    source_by_domain.setdefault(domain, source)
 
         # A source without a URL represents a general web search. If the
         # user added only website sources, restrict Tavily to those domains.
