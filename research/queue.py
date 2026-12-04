@@ -44,6 +44,10 @@ if DATABASE_ENGINE == "django.db.backends.postgresql":
         # Prisma Postgres application traffic uses a transaction pooler.
         # LISTEN/NOTIFY requires session affinity, so use Huey polling.
         blocking=False,
+        # Provision queue tables explicitly with the direct/admin database
+        # role; web and worker runtime roles should not need CREATE privilege.
+        create_tables=False,
+        table_prefix="workbeam_research",
     )
 else:
     # Local MySQL development uses a durable SQLite queue file. This keeps
