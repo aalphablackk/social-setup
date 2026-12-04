@@ -43,7 +43,7 @@
 .wb-wordmark-symbol, .wb-mini-symbol {
     display: inline-grid;
     place-items: center;
-    color: #fff;
+    color: var(--wb-surface);
     background: linear-gradient(140deg, var(--wb-primary), var(--wb-secondary));
     box-shadow: 0 5px 14px color-mix(in srgb, var(--wb-primary) 24%, transparent);
 }
