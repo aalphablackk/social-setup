@@ -300,3 +300,10 @@ Branch: `feature/public-landing-page-tour`
 - Local re-run is pending. Run the focused Brand Brain and dashboard tests, followed by the full suite and migration check.
 - The simulated Research exceptions in the owner's test output are expected failure-path tests; they did not account for the reported test failures.
 - No merge to `main` has been performed.
+
+## Shared logo navigation correction — 2026-12-04
+
+- Updated the shared Workbeam logo component to link to the public landing route (`landing`, `/`) instead of the authenticated dashboard route (`home`, `/app/`).
+- Because the shared component is reused across the landing page, dashboard, mobile navigation and authentication pages, the correction applies consistently wherever that logo appears.
+- Updated the accessible label from "Workbeam dashboard" to "Workbeam home".
+- No route, view, model, or migration changes were required.
