@@ -138,7 +138,8 @@ def research_detail(request, pk):
 
     sources = session.sources.filter(is_active=True)
 
-    latest_run = session.runs.first()
+    runs = session.runs.all()
+    latest_run = runs.first()
 
     # All evidence collected for this research session
     items = (
@@ -213,6 +214,7 @@ def research_detail(request, pk):
             "signal_counts": signal_counts,
             "all_findings": all_findings,
             "latest_run": latest_run,
+            "runs": runs,
             "what_matters_now": what_matters_now,
             "enabled_providers": enabled_providers,
             "default_provider": provider_settings.default_provider,
