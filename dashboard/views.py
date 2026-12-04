@@ -1,3 +1,25 @@
+def landing(request):
+    """Render the public Workbeam introduction and product tour."""
+    from django.urls import reverse
+
+    if request.user.is_authenticated:
+        primary_url = reverse("home")
+        primary_label = "Go to your workspace"
+    else:
+        primary_url = reverse("accounts:register")
+        primary_label = "Get started"
+
+    return render(
+        request,
+        "landing.html",
+        {
+            "primary_url": primary_url,
+            "primary_label": primary_label,
+            "login_url": reverse("accounts:login"),
+        },
+    )
+
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.urls import reverse
