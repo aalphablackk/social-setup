@@ -20,7 +20,10 @@ from research.services.web import WebResearchService
 User = get_user_model()
 
 
-@override_settings(TAVILY_API_KEY="test-key")
+@override_settings(
+    TAVILY_API_KEY="test-key",
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
 class WebResearchServiceTests(TestCase):
     """Test collection limits without making external API calls."""
 
@@ -154,6 +157,7 @@ class WebResearchServiceTests(TestCase):
             )
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class ResearchRunServiceTests(TestCase):
     """Test run orchestration with collection and analysis mocked."""
 
