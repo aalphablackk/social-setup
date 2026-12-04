@@ -154,6 +154,61 @@ class ResearchViewTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
 
+    @patch("research.views.threading.Thread")
+    @patch("research.views.get_enabled_providers", return_value=["gemini"])
+    @patch("research.views.get_provider_settings")
+    def test_repeated_run_requests_start_only_one_worker(
+        self,
+        provider_settings_mock,
+        enabled_providers_mock,
+        thread_mock,
+    ):
+        provider_settings_mock.return_value.default_provider = "gemini"
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Duplicate run test",
+            research_brief="Check that duplicate requests are blocked.",
+        )
+        url = reverse("research:run", args=[session.pk])
+
+        first_response = self.client.post(url, {"provider": "gemini"})
+        second_response = self.client.post(url, {"provider": "gemini"})
+
+        session.refresh_from_db()
+        self.assertEqual(first_response.status_code, 302)
+        self.assertEqual(second_response.status_code, 302)
+        self.assertEqual(thread_mock.call_count, 1)
+        self.assertEqual(
+            session.status,
+            ResearchSession.Status.RESEARCHING,
+        )
+
+    @patch("research.views.threading.Thread")
+    @patch("research.views.get_enabled_providers", return_value=["gemini"])
+    @patch("research.views.get_provider_settings")
+    def test_unavailable_provider_does_not_start_a_run(
+        self,
+        provider_settings_mock,
+        enabled_providers_mock,
+        thread_mock,
+    ):
+        provider_settings_mock.return_value.default_provider = "gemini"
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Provider validation test",
+            research_brief="Check provider validation.",
+        )
+
+        response = self.client.post(
+            reverse("research:run", args=[session.pk]),
+            {"provider": "unknown"},
+        )
+
+        session.refresh_from_db()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(session.status, ResearchSession.Status.DRAFT)
+        thread_mock.assert_not_called()
+
     def test_source_removal_rejects_get_requests(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
@@ -545,6 +600,44 @@ class ResearchRunServiceTests(TestCase):
 
         self.assertEqual(first_run.depth, ResearchSession.Depth.QUICK)
         self.assertEqual(second_run.depth, ResearchSession.Depth.DEEP)
+
+    @patch("research.services.run.ResearchAnalyzer")
+    @patch("research.services.run.WebResearchService")
+    def test_partial_findings_are_rolled_back_when_a_run_fails(
+        self,
+        web_service_class,
+        analyzer_class,
+    ):
+        web_service_class.return_value.collect_for_session.return_value = []
+        analyzer_class.return_value.analyze.return_value = {
+            "summary": "This summary must not be saved.",
+            "findings": [
+                {
+                    "finding_type": "problem",
+                    "topic": "First finding",
+                    "finding": "A valid first finding.",
+                    "confidence": "high",
+                    "importance": 7,
+                },
+                {
+                    "finding_type": "problem",
+                    "topic": "Broken finding",
+                    # Missing required "finding" value triggers a write error.
+                    "confidence": "medium",
+                    "importance": 5,
+                },
+            ],
+        }
+
+        with self.assertRaises(KeyError):
+            ResearchRunService().execute(self.session)
+
+        self.session.refresh_from_db()
+        run = ResearchRun.objects.get(session=self.session)
+
+        self.assertEqual(run.status, ResearchRun.Status.FAILED)
+        self.assertEqual(run.findings.count(), 0)
+        self.assertEqual(self.session.summary, "")
 
     def test_invalid_depth_is_not_a_valid_choice(self):
         valid_depths = ResearchSession.Depth.values
