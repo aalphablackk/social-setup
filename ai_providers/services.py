@@ -66,8 +66,14 @@ def _record_usage(
     )
     estimated_cost = None
 
+    configured_primary_model = getattr(
+        settings,
+        f"{provider.upper()}_MODEL",
+        None,
+    )
     if (
-        input_tokens is not None
+        model == configured_primary_model
+        and input_tokens is not None
         and output_tokens is not None
         and input_rate is not None
         and output_rate is not None
