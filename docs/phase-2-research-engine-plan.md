@@ -219,3 +219,29 @@ The current local test suite is the regression gate. Production PostgreSQL/Huey 
 - Interrupted runs can be identified and safely recovered.
 - Users cannot view or modify another user's sessions, runs, sources or findings.
 - The complete workflow is covered by automated tests and documented operating instructions.
+
+## Research efficiency benchmark worksheet
+
+Use this protocol before tuning query limits or provider defaults. Run each depth against the same research brief and record the actual values from the run history, AI usage records and Tavily counters. Repeat a run if an external provider fails; label failed attempts separately rather than mixing them with successful-run averages.
+
+| Field | Quick | Standard | Deep |
+|---|---:|---:|---:|
+| Research brief / session ID | | | |
+| Provider and model | | | |
+| Planned queries | | | |
+| Completed Tavily requests | | | |
+| Unique collected sources | | | |
+| Evidence items passed to analysis | | | |
+| Findings produced | | | |
+| Input tokens | | | |
+| Output tokens | | | |
+| Estimated AI cost (USD) | | | |
+| End-to-end duration (seconds) | | | |
+| Useful findings after manual review | | | |
+| Findings with adequate evidence | | | |
+| Duplicate or near-duplicate findings | | | |
+
+Review quality, not just volume. A run with more findings is not automatically better. The goal is to maximize useful, evidence-backed findings while keeping external requests, token usage, latency and estimated cost proportionate to the selected depth.
+
+For a provider comparison, hold the brief and depth constant, then compare Gemini and OpenAI using the same worksheet. Record provider model versions because model changes can affect both quality and cost. Leave estimated cost blank when a verified rate is unavailable; do not infer or hardcode a price.
+
