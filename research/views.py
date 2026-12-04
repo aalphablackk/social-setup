@@ -415,18 +415,32 @@ def research_run_status(request, pk):
     # report the previous run's completed/failed state during that short gap.
     if (
         session.status == ResearchSession.Status.RESEARCHING
-        and (not run or run.status == ResearchRun.Status.PENDING)
+        and (not run or run.status != ResearchRun.Status.RUNNING)
     ):
         return JsonResponse({
             "status": "pending",
-            "stage": run.stage if run else "pending",
+            "stage": (
+                run.stage
+                if run and run.status == ResearchRun.Status.PENDING
+                else "pending"
+            ),
             "message": (
                 run.stage_message
-                if run and run.stage_message
+                if run
+                and run.status == ResearchRun.Status.PENDING
+                and run.stage_message
                 else "Your research is starting."
             ),
-            "search_count": run.search_count if run else 0,
-            "result_count": run.result_count if run else 0,
+            "search_count": (
+                run.search_count
+                if run and run.status == ResearchRun.Status.PENDING
+                else 0
+            ),
+            "result_count": (
+                run.result_count
+                if run and run.status == ResearchRun.Status.PENDING
+                else 0
+            ),
             "error": None,
         })
 
