@@ -218,7 +218,7 @@
         <!-- Run Research -->
         <div class="research-header-actions">
 
-            {% if sources %}
+            
 
                 <form
                     id="researchRunForm"
@@ -286,18 +286,6 @@
                     </button>
 
                 </form>
-
-            {% else %}
-
-                <a
-                    href="{% url 'research:source_add' session.pk %}"
-                    class="btn btn-primary"
-                >
-                    <i class="bi bi-plus-lg me-1"></i>
-                    Add Research Source
-                </a>
-
-            {% endif %}
 
         </div>
 
@@ -431,7 +419,8 @@
                 </h2>
 
                 <p>
-                    Sources Workbeam uses for this research.
+                    Add websites to focus the search. If you do not add any,
+                    Workbeam searches the wider web automatically.
                 </p>
 
             </div>
@@ -509,6 +498,7 @@
                         </div>
 
 
+                        {% if source.url %}
                         <button
                             type="button"
                             class="btn btn-sm btn-outline-secondary research-source-remove"
@@ -570,6 +560,7 @@
                                 </div>
                             </div>
                         </div>
+                        {% endif %}
 
                     </div>
 
@@ -586,12 +577,12 @@
                 </div>
 
                 <h3>
-                    Add a source to get started
+                    No websites added
                 </h3>
 
                 <p>
-                    Add a website to focus your research, or add one general
-                    source to search the wider web.
+                    Workbeam will search the wider web automatically. Add a
+                    website only if you want to focus the research.
                 </p>
 
                 <a
