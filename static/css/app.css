@@ -5369,8 +5369,7 @@ footer {
 .wb-auth-card .form-label { color: var(--wb-text); font-weight: 650; }
 .wb-auth-card .form-control { min-height: 46px; }
 
-.wb-page {
-    width: min(100% - var(--wb-sidebar-width), calc(100% - var(--wb-sidebar-width)));
+ .wb-page {
     max-width: var(--wb-content-max-width);
     min-height: calc(100vh - var(--wb-navbar-height));
     margin-left: auto;
@@ -5547,7 +5546,6 @@ footer {
 
 @media (max-width: 991.98px) {
     .wb-page {
-        width: 100%;
         max-width: 100%;
         padding-inline: 1rem !important;
     }
@@ -5558,4 +5556,38 @@ footer {
     .navbar .wb-brand-symbol { width: 1.95rem; height: 1.95rem; flex-basis: 1.95rem; }
     .wb-auth-page { padding: 1rem 0; }
     .wb-auth-card { border-radius: var(--wb-radius-lg); }
+}
+
+
+.navbar .btn-light,
+.navbar .btn-outline-secondary {
+    color: var(--wb-text);
+    background: var(--wb-surface);
+    border-color: var(--wb-border);
+}
+
+.navbar .btn-light:hover,
+.navbar .btn-outline-secondary:hover {
+    color: var(--wb-text);
+    background: var(--wb-surface-muted);
+    border-color: var(--wb-border-strong);
+}
+
+.navbar .dropdown-menu,
+.offcanvas {
+    color: var(--wb-text);
+    background: var(--wb-surface);
+    border-color: var(--wb-border);
+}
+
+.navbar .dropdown-header,
+.navbar .dropdown-item,
+.offcanvas .nav-link {
+    color: var(--wb-text);
+}
+
+.navbar .dropdown-item:hover,
+.offcanvas .nav-link:hover {
+    color: var(--wb-text);
+    background: var(--wb-surface-muted);
 }
