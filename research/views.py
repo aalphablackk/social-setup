@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
 from django.utils import timezone
 import threading
+from urllib.parse import urlparse
 from brands.models import Brand
 
 from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
@@ -219,13 +220,27 @@ def research_detail(request, pk):
 
 @login_required
 def research_source_add(request, pk):
-    session = get_object_or_404(
-        ResearchSession,
-        pk=pk,
-        created_by=request.user,
-    )
+    if request.method != "POST":
+        session = get_object_or_404(
+            ResearchSession,
+            pk=pk,
+            created_by=request.user,
+        )
+        return render(
+            request,
+            "research/research_source_add.html",
+            {"session": session, "form_data": {}},
+        )
 
-    if request.method == "POST":
+    # Lock the session while checking for duplicates and saving the source.
+    # This keeps two simultaneous requests from adding the same website.
+    with transaction.atomic():
+        session = get_object_or_404(
+            ResearchSession.objects.select_for_update(),
+            pk=pk,
+            created_by=request.user,
+        )
+
         source_type = request.POST.get("source_type")
         name = request.POST.get("name", "").strip()
         url = request.POST.get("url", "").strip()
@@ -238,12 +253,34 @@ def research_source_add(request, pk):
         elif len(name) > 255:
             error = "Keep the source name to 255 characters or fewer."
         elif len(url) > 1000:
-            error = "The source URL is too long."
+            error = "The website address is too long."
         elif url:
             try:
                 URLValidator(schemes=["http", "https"])(url)
             except ValidationError:
                 error = "Enter a valid web address starting with http:// or https://."
+
+        active_sources = list(
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                is_active=True,
+            )
+        )
+
+        if not error and url:
+            domain = (urlparse(url).hostname or "").lower().removeprefix("www.")
+            existing_domains = {
+                (urlparse(source.url).hostname or "").lower().removeprefix("www.")
+                for source in active_sources
+                if source.url
+            }
+            if domain in existing_domains:
+                error = "This website has already been added to this research session."
+        elif not error and any(not source.url for source in active_sources):
+            error = (
+                "A general web source is already added. Add a website address "
+                "to include another source."
+            )
 
         if error:
             return render(
@@ -257,21 +294,6 @@ def research_source_add(request, pk):
                 status=400,
             )
 
-        # Prevent duplicate URLs within the same session.
-        if url and session.sources.filter(
-            source_type=ResearchSource.SourceType.WEB,
-            url__iexact=url,
-            is_active=True,
-        ).exists():
-            return render(
-                request,
-                "research/research_source_add.html",
-                {
-                    "session": session,
-                    "error": "This source URL has already been added to this research session.",
-                },
-            )
-
         ResearchSource.objects.create(
             session=session,
             source_type=source_type,
@@ -279,13 +301,7 @@ def research_source_add(request, pk):
             url=url,
         )
 
-        return redirect("research:detail", pk=session.pk)
-
-    return render(
-        request,
-        "research/research_source_add.html",
-        {"session": session},
-    )
+    return redirect("research:detail", pk=session.pk)
 
 
 @login_required
