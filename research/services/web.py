@@ -53,6 +53,7 @@ class WebResearchService:
         }
         if include_domains:
             search_options["include_domains"] = include_domains
+            search_options["include_domains_mode"] = "restrict"
 
         response = self.client.search(**search_options)
 
