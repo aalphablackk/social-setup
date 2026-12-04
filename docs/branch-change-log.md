@@ -284,3 +284,19 @@ Branch: `feature/public-landing-page-tour`
 ### Tests and verification
 - Added template assertions for the shared logo and favicon on the dashboard, landing page and sign-in page.
 - Local browser review and the updated full Django test suite are still required after pulling the branch.
+
+
+## Local test feedback corrections — 2026-12-04
+
+### Findings from the owner's latest run
+- The owner pulled the latest public landing and shared-branding changes and ran the full suite. Django discovered 92 tests; the run reported two failures and one error.
+- The industry-label test exposed a missing `Brand.industry_display` property. Added a read-only property that maps known industry codes to their readable labels and safely returns an unknown stored value unchanged. No field or migration was added.
+- The knowledge edit page intentionally uses the clearer heading "Edit brand information". Updated the test to assert the current user-facing copy rather than an outdated heading.
+- The dashboard now says "Get started with Workbeam". Updated the stepper test to assert the current heading rather than the previous copy.
+- Updated the final audit's expected test-count note: the actual discovered count was 92, not the earlier estimate of 94.
+
+### Validation status
+- Fixes are committed to `feature/public-landing-page-tour`.
+- Local re-run is pending. Run the focused Brand Brain and dashboard tests, followed by the full suite and migration check.
+- The simulated Research exceptions in the owner's test output are expected failure-path tests; they did not account for the reported test failures.
+- No merge to `main` has been performed.
