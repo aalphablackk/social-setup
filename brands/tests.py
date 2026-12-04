@@ -205,7 +205,7 @@ class BrandBrainTests(TestCase):
             reverse("brands:knowledge_update", args=[self.brand.pk, item.pk])
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Edit knowledge")
+        self.assertContains(response, "Edit brand information")
 
     def test_knowledge_can_be_removed_without_hard_deleting_history(self):
         item = self.create_knowledge()
