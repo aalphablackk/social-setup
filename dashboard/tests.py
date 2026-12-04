@@ -62,7 +62,7 @@ class DashboardAccessTests(TestCase):
             response.context["onboarding_steps"][0]["url"],
             reverse("brands:create"),
         )
-        self.assertContains(response, "Your Workbeam Journey")
+        self.assertContains(response, "Get started with Workbeam")
         self.assertContains(response, "Set up brand")
 
     def test_existing_brand_completes_profile_step_only(self):
