@@ -229,6 +229,10 @@ class ResearchViewTests(TestCase):
         self.assertEqual(counts["Competitor Activity"], 1)
         self.assertContains(response, "Audience Insight")
         self.assertContains(response, "Competitor Activity")
+        self.assertContains(response, "researchFindingsBreakdown")
+        self.assertContains(response, "View breakdown")
+        self.assertContains(response, "total findings")
+        self.assertEqual(response.context["findings"].count(), 3)
 
     def test_research_run_rejects_get_requests(self):
         session = ResearchSession.objects.create(
