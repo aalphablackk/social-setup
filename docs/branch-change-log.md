@@ -14,6 +14,15 @@ Branch: `feature/social-setup-foundation`
 - Changed the navbar sign-out action to a CSRF-protected POST form, as required by Django's logout view.
 - Added focused authentication login/logout tests and dashboard access/personalized-greeting tests.
 
+
+### Validation result — 2026-12-04
+
+Validated locally after pulling the feature branch:
+- `python manage.py check`: passed with no issues.
+- `python manage.py test`: 38 tests passed in 74.390 seconds.
+- The simulated analyzer, collection, and Gemini 503 exceptions in the test output are expected failure-path tests; the full suite completed successfully.
+- No merge to `main` has been performed.
+
 ### Known follow-ups
 - Dashboard opportunity and content-status figures are still demonstration data; they must be connected to real content models before being treated as operational metrics.
 - User registration, password-reset templates, profile management, and email delivery through a production SMTP/API provider are not included in this foundation change.
