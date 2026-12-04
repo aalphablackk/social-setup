@@ -1,0 +1,74 @@
+# Workbeam Phase 1 — Brand Brain
+
+**Branch:** `feature/phase-1-brand-brain`  
+**Status:** Implementation committed; local verification and product-owner review pending.
+
+## Goal
+
+Complete the existing Brand Brain foundation so a signed-in user can maintain a clear brand profile and a structured library of brand knowledge. The Brand Brain is the user-managed source of context that later research and content workflows can consume.
+
+## Existing data model retained
+
+This phase reuses the existing `Brand` and `BrandKnowledge` models. No duplicate app or model was introduced, and no schema change is currently required.
+
+- `Brand` stores the brand name, type, industry, niche, primary goal, audience, platforms, additional information, owner and active state.
+- `BrandKnowledge` stores categorized information, its source, active state and timestamps.
+
+## User workflows
+
+### Brand profile
+- Create a brand.
+- View a brand owned by the signed-in user.
+- Edit the brand profile.
+- Keep optional fields optional.
+
+### Brand knowledge
+- Add knowledge under a category: story, audience, products/services, voice, expertise, content preferences, goals or other.
+- View active knowledge grouped by category.
+- Edit an active knowledge entry.
+- Remove an entry from the active Brand Brain.
+
+Removing knowledge is a soft delete. The row is retained with `is_active=False`, preserving its history and provenance rather than permanently deleting it.
+
+## Security rules
+
+- All brand pages require authentication.
+- Brand queries are scoped by `created_by=request.user`.
+- Knowledge records are retrieved through the user's owned brand and the matching brand foreign key.
+- Knowledge edit/remove operations reject records that do not belong to the requested brand or are already inactive.
+- Knowledge mutation endpoints require POST.
+- The source/provenance value is not user-editable. New entries are marked `Source.USER` by the server.
+
+## Implementation files
+
+- `brands/forms.py` — brand profile form and knowledge form.
+- `brands/views.py` — profile and knowledge workflows.
+- `brands/urls.py` — knowledge edit/remove routes.
+- `templates/brands/brand_brain.html` — Brand Brain overview and knowledge library.
+- `templates/brands/brand_knowledge_form.html` — knowledge edit form.
+- `templates/brands/brand_form.html` — corrected create/edit state.
+- `brands/tests.py` — workflow, validation and access-control tests.
+- `docs/branch-change-log.md` — chronological implementation record.
+
+## Local verification
+
+Run from the Django project directory with the project's virtual environment active:
+
+```cmd
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test brands
+python manage.py test
+```
+
+Expected migration check: `No changes detected`. No migration should be necessary for this implementation.
+
+## Out of scope
+
+- Website/social profile ingestion.
+- AI-generated brand analysis or automatic knowledge extraction.
+- Research and content generation.
+- Knowledge version history UI or restore workflow.
+- Team/shared brand access.
+
+These capabilities should be planned in their respective later phases rather than added to this foundational workflow.
