@@ -86,7 +86,7 @@ python manage.py test brands
 python manage.py test
 ```
 
-Record the new runtimes and confirm all 21 Brand Brain tests and all 57 project tests still pass. The code update has not yet been executed in the project owner's local environment.
+Record the new runtimes and confirm all 21 Brand Brain tests pass. The 57-test full-suite count was the pre-stepper baseline; the dashboard stepper adds seven test methods (nine dashboard tests total). After pulling the stepper update, run `python manage.py test dashboard` and `python manage.py test` and record the new full-suite count. The code update has not yet been executed in the project owner's local environment.
 
 
 ## Dashboard getting-started stepper
