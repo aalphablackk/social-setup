@@ -28,7 +28,7 @@ class AuthenticationViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("dashboard:home"))
+        self.assertRedirects(response, reverse("home"))
         self.assertTrue(response.wsgi_request.user.is_authenticated)
 
     def test_logout_requires_post_and_ends_session(self):
