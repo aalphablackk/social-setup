@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 from decouple import config
-# import dj_database_url
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -110,47 +110,47 @@ ASGI_APPLICATION = "setup.asgi.application"
 
 
 # Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+# Local development uses MySQL. Production uses Prisma Postgres.
+# Prisma provides a pooled URL for application traffic and a direct URL
+# for migrations and administrative operations.
 
-# ============================================================
-# DATABASE
-# ============================================================
+DATABASE_URL = config("DATABASE_URL", default="") or ""
+DATABASE_URL_POOLED = config("DATABASE_URL_POOLED", default="") or ""
+USE_DIRECT_DATABASE_URL = config(
+    "WORKBEAM_USE_DIRECT_DATABASE_URL",
+    default=False,
+    cast=bool,
+)
 
-# ------------------------------------------------------------
-# LOCAL DEVELOPMENT — MySQL
-# ------------------------------------------------------------
+if USE_DIRECT_DATABASE_URL and DATABASE_URL:
+    database_url = DATABASE_URL
+else:
+    database_url = DATABASE_URL_POOLED or DATABASE_URL
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": config("DB_NAME"),
-        "USER": config("DB_USER"),
-        "PASSWORD": config("DB_PASSWORD"),
-        "HOST": config("DB_HOST", default="127.0.0.1"),
-        "PORT": config("DB_PORT", default="3306"),
-        "OPTIONS": {
-            "charset": "utf8mb4",
-        },
+if database_url:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            database_url,
+            conn_max_age=0,
+            ssl_require=True,
+        )
     }
-}
-
-
-# ------------------------------------------------------------
-# PRODUCTION — PostgreSQL
-# ------------------------------------------------------------
-
-# When deploying, we can switch to:
-#
-# import dj_database_url
-#
-# DATABASES = {
-#     "default": dj_database_url.parse(
-#         config("DATABASE_URL"),
-#         conn_max_age=600,
-#         ssl_require=True,
-#     )
-# }
-
+    # Serverless web instances should not retain stale connections.
+    CONN_HEALTH_CHECKS = True
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": config("DB_NAME"),
+            "USER": config("DB_USER"),
+            "PASSWORD": config("DB_PASSWORD"),
+            "HOST": config("DB_HOST", default="127.0.0.1"),
+            "PORT": config("DB_PORT", default="3306"),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+            },
+        }
+    }
 
 
 # Password validation
