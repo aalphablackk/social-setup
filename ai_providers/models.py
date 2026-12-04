@@ -77,6 +77,7 @@ class AIUsageRecord(models.Model):
         blank=True,
     )
     input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    cached_input_tokens = models.PositiveIntegerField(null=True, blank=True)
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
     total_tokens = models.PositiveIntegerField(null=True, blank=True)
     estimated_cost_usd = models.DecimalField(
