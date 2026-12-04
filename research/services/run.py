@@ -208,7 +208,12 @@ class ResearchRunService:
                     if (
                         not isinstance(evidence_item_ids, list)
                         or not evidence_item_ids
-                        or any(item_id not in item_by_id for item_id in evidence_item_ids)
+                        or any(
+                            not isinstance(item_id, int)
+                            or isinstance(item_id, bool)
+                            or item_id not in item_by_id
+                            for item_id in evidence_item_ids
+                        )
                     ):
                         raise ValueError(
                             "A research finding must link to supporting evidence "
