@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Brand Knowledge — {{ brand.name }} | Workbeam{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <a href="{% url 'brands:knowledge' brand.pk %}" class="small text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i>Back to Brand Brain
+        </a>
+        <div class="card mt-3">
+            <div class="card-body p-4 p-lg-5">
+                <h1 class="h4 mb-1">Edit knowledge</h1>
+                <p class="text-muted mb-4">Update this information for {{ brand.name }}.</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4">
+                        <a href="{% url 'brands:knowledge' brand.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
