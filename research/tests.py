@@ -608,6 +608,7 @@ class WebResearchServiceTests(TestCase):
         self.assertEqual(items[0].source, self.source)
         search_kwargs = tavily_class.return_value.search.call_args.kwargs
         self.assertEqual(search_kwargs["include_domains"], ["example.com"])
+        self.assertEqual(search_kwargs["include_domains_mode"], "restrict")
 
 
 
