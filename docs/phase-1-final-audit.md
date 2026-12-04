@@ -80,7 +80,7 @@ The audit adds coverage for:
 - Source soft removal and cross-user removal denial.
 - Rolling back partial findings when result persistence fails.
 
-The last owner-run full suite before this audit passed 67 tests. The audit adds 20 test methods, so the expected updated suite count is 87. The exact result must be confirmed by running the commands below on the updated branch.
+The last owner-run full suite before this audit passed 67 tests. The audit adds 21 test methods, so the expected updated suite count is 88. The exact result must be confirmed by running the commands below on the updated branch.
 
 ## Validation commands
 
