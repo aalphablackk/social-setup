@@ -51,6 +51,13 @@ class AuthenticationViewTests(TestCase):
 
 
 class RegistrationViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="existing_member",
+            email="tester@example.com",
+            password="Strong-test-password-123",
+        )
+
     def valid_registration_data(self, **overrides):
         data = {
             "username": "new_member",
