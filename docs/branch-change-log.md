@@ -245,7 +245,7 @@ Branch: `feature/public-landing-page-tour`
 
 ### Validation status
 - The project owner previously confirmed 67 tests passing before this final audit.
-- The audit adds 20 test methods; the updated suite is expected to contain 87 tests. Confirm the actual result on the updated branch with:
+- The audit adds 21 test methods; the updated suite is expected to contain 88 tests. Confirm the actual result on the updated branch with:
   ```cmd
   python manage.py check
   python manage.py makemigrations --check --dry-run
