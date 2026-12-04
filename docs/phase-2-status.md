@@ -4,7 +4,7 @@
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest validated head:** `423526b927e5d5bdc28fbf2ede8b52ba1bec7060`  
+**Latest validated head:** `1ba769c0f699fd19a5cd6533798e65113e154fda`  
 **Overall status:** Implementation and automated regression validation complete; research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
 
 ## Phase tracker
@@ -19,11 +19,11 @@
 | 2.5 | Background execution | Implemented; production verification pending | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
-| 2.8 | Automated regression and CI validation | Passed | 115 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. Earlier local baseline: 113 tests. |
-| 2.9 | Research quality acceptance | Pending | Manually score representative Quick/Standard/Deep results for relevance, evidence support, freshness, disagreement and duplication. |
+| 2.8 | Automated regression and CI validation | Passed | 117 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. Earlier local baseline: 113 tests. |
+| 2.9 | Research quality acceptance | Partially addressed; manual review pending | Analyzer now filters empty documents before applying the depth evidence cap, with two regression tests. Still manually score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
 | 2.11 | Production worker acceptance | Pending | Deploy the daemon against the actual Prisma Postgres environment; prove queue-table permissions, enqueue/consume, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #30](https://github.com/aalphablackk/social-setup/actions/runs/47449882415) passed on head `423526b`; final PR review and acceptance remain. |
+| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #36](https://github.com/aalphablackk/social-setup/actions/runs/47450197283) passed on head `1ba769c`; final PR review and external acceptance remain. |
 
 ## Verified local validation
 
@@ -41,12 +41,13 @@ Some tests deliberately log simulated provider, analyzer and evidence failures w
 
 ## Latest remote CI verification
 
-GitHub Actions run [#30](https://github.com/aalphablackk/social-setup/actions/runs/47449882415), head `423526b927e5d5bdc28fbf2ede8b52ba1bec7060`, completed successfully on 5 December 2026 using MySQL 8.4:
+GitHub Actions run [#36](https://github.com/aalphablackk/social-setup/actions/runs/47450197283), head `1ba769c0f699fd19a5cd6533798e65113e154fda`, completed successfully on 5 December 2026 using MySQL 8.4:
 
 - `python manage.py check` — passed.
 - `python manage.py makemigrations --check --dry-run` — passed.
 - `python manage.py migrate --noinput` — passed, including `ai_providers.0003_aiusage_cached_input_tokens`.
-- `python manage.py test --verbosity 2` — 115 tests passed in 3.798 seconds.
+- `python manage.py test --verbosity 2` — 117 tests passed in 4.867 seconds.
+- Includes two new analyzer evidence-selection tests covering empty high-ranked results and all-empty collections.
 
 The first CI attempt used MySQL 8.0, which Django 6.1 rejects; the workflow was corrected to MySQL 8.4. The next run exposed that analyzer validation tests instantiate the provider, so CI now supplies non-production placeholder API keys. The final run passed. These placeholders are test-only and do not enable external API calls.
 
@@ -110,4 +111,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL-backed GitHub Actions workflow; implemented cached-input-aware usage accounting and migration; fixed CI environment compatibility; final CI run #30 passed all 115 tests on MySQL 8.4. Research quality review and production worker smoke test remain open.
+- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL-backed GitHub Actions workflow; implemented cached-input-aware usage accounting and migration; fixed CI environment compatibility; improved analyzer evidence selection to exclude empty content before applying depth limits; CI run #36 passed all 117 tests on MySQL 8.4. Manual research quality review and production worker smoke test remain open.
