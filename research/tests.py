@@ -1409,6 +1409,7 @@ class ResearchRetryReuseTests(TestCase):
             queries=["first research angle", "second research angle"],
             search_count=2,
             completed_queries=["first research angle"],
+            tavily_request_count=1,
         )
         self.first_item = ResearchItem.objects.create(
             source=self.source,
@@ -1453,6 +1454,7 @@ class ResearchRetryReuseTests(TestCase):
             ["first research angle", "second research angle"],
         )
         self.assertEqual(len(items), 2)
+        self.assertEqual(self.run.tavily_request_count, 2)
         self.assertEqual(
             {item.pk for item in items},
             {self.first_item.pk, self.run.run_items.get(
