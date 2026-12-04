@@ -5,12 +5,19 @@ from django.core.validators import URLValidator
 from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 import logging
 from urllib.parse import urlparse
 from brands.models import Brand
 
-from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
+from .models import (
+    ResearchFinding,
+    ResearchItem,
+    ResearchRun,
+    ResearchSession,
+    ResearchSource,
+)
 from .services.run import get_user_friendly_error
 from .tasks import enqueue_research_run
 from research.services.intelligence import ResearchIntelligenceService
@@ -161,23 +168,15 @@ def research_detail(request, pk):
         )
     )
 
-    signal_counts = {
-        "problems": findings.filter(
-            finding_type="problem"
-        ).count(),
-
-        "trends": findings.filter(
-            finding_type="trend"
-        ).count(),
-
-        "opportunities": findings.filter(
-            finding_type="opportunity_signal"
-        ).count(),
-
-        "questions": findings.filter(
-            finding_type="question"
-        ).count(),
+    finding_counts = {
+        row["finding_type"]: row["total"]
+        for row in findings.values("finding_type").annotate(total=Count("pk"))
     }
+    signal_counts = [
+        {"label": label, "count": finding_counts.get(finding_type, 0)}
+        for finding_type, label in ResearchFinding.FindingType.choices
+        if finding_counts.get(finding_type, 0)
+    ]
 
     confidence_order = {
         "high": 0,
