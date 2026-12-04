@@ -33,6 +33,7 @@ The tour uses accessible tab semantics and supports keyboard navigation. It does
 - `static/js/landing.js` — accessible interactive tour tabs.
 - `static/css/app.css` — shared design system and responsive dashboard onboarding refinements.
 - `templates/base.html` — versioned shared stylesheet reference.
+- `docs/phase-1-final-audit.md` — final template, language and workflow audit.
 
 No database models or migrations are introduced.
 
@@ -53,3 +54,14 @@ Manual review should cover:
 - Desktop, tablet and mobile landing-page layouts.
 - Dashboard onboarding guide at 320px, 375px, 768px and desktop widths.
 - Confirm the refreshed CSS is loaded (hard refresh if the browser has old cached assets).
+
+
+## Final review notes
+
+- The public copy was rewritten in simpler English and checked against the features that exist today.
+- The product tour's Brand and Research links now open the matching workspaces. Signed-out visitors are sent to registration.
+- The Content Engine remains clearly marked as in development.
+- The dashboard no longer shows sample opportunity cards, fake content counts or links that point nowhere.
+- The shared application navigation marks Dashboard, Research and Brands correctly on desktop and mobile. Planned sections are displayed as disabled text rather than dead links.
+
+See [the final Phase 1 audit](phase-1-final-audit.md) for the complete review and known limitations.
