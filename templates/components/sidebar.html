@@ -127,7 +127,7 @@
                 href="{% url "home" %}"
                 class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
                 {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}
-                
+
             >
                 <i class="bi bi-grid me-2"></i>
                 Dashboard
@@ -192,7 +192,7 @@
             <a
                 href="{% url 'brands:list' %}"
                 class="nav-link {% if request.resolver_match.app_name == 'brands' %}active{% endif %}"
-                
+
             >
                 <i class="bi bi-briefcase me-2"></i>
                 My Brands
