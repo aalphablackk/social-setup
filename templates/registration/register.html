@@ -1,0 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account — Workbeam</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="bg-body-tertiary">
+    <main class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+        <div class="card border-0 shadow-sm w-100" style="max-width: 480px;">
+            <div class="card-body p-4 p-md-5">
+                <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-bold fs-3 text-body">Workbeam</a>
+                <h1 class="h4 fw-bold mt-4 mb-2">Create your account</h1>
+                <p class="text-secondary mb-4">Set up your workspace and start building your content strategy.</p>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                        <input id="{{ form.username.id_for_label }}" name="{{ form.username.html_name }}"
+                               type="text" value="{{ form.username.value|default_if_none:'' }}"
+                               class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                               autocomplete="username" required>
+                        {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.first_name.id_for_label }}" class="form-label">First name <span class="text-secondary">(optional)</span></label>
+                        <input id="{{ form.first_name.id_for_label }}" name="{{ form.first_name.html_name }}"
+                               type="text" value="{{ form.first_name.value|default_if_none:'' }}"
+                               class="form-control {% if form.first_name.errors %}is-invalid{% endif %}"
+                               autocomplete="given-name">
+                        {% for error in form.first_name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.email.id_for_label }}" class="form-label">Email address</label>
+                        <input id="{{ form.email.id_for_label }}" name="{{ form.email.html_name }}"
+                               type="email" value="{{ form.email.value|default_if_none:'' }}"
+                               class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                               autocomplete="email" required>
+                        {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                        <input id="{{ form.password1.id_for_label }}" name="{{ form.password1.html_name }}"
+                               type="password" class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
+                               autocomplete="new-password" required>
+                        {% for error in form.password1.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                        {% if form.password1.help_text %}
+                            <div class="form-text">{{ form.password1.help_text|safe }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm password</label>
+                        <input id="{{ form.password2.id_for_label }}" name="{{ form.password2.html_name }}"
+                               type="password" class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                               autocomplete="new-password" required>
+                        {% for error in form.password2.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Create account</button>
+                </form>
+
+                <p class="text-secondary text-center mt-4 mb-0">
+                    Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
