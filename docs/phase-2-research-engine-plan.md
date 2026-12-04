@@ -35,10 +35,10 @@ Existing services include the planner, Tavily web collector, AI analyzer and fin
 
 ## Background processing decision
 
-Use **Huey** through Django 6.1's `django.tasks` interface.
+Use **Huey** with its Django-friendly task decorators and a small custom Django worker command.
 
 Why:
-- Huey supports Django integration and the standard Django Tasks API.
+- Huey provides task decorators, a Django management-command integration pattern, automatic retries, and periodic tasks. Workbeam uses Huey's native task API so temporary failures can be retried with a clear, bounded policy.
 - It supports persistent SQLite storage for local development, including the user's Windows environment.
 - It supports PostgreSQL storage for the planned PostgreSQL production setup.
 - It supports thread workers on Windows, automatic retries, task status and a dedicated Django management command.
@@ -47,7 +47,7 @@ Why:
 Planned configuration:
 - Local development: `SqliteHuey`, with a persistent queue database file and thread workers.
 - Production when PostgreSQL is enabled: `PostgresHuey`, using a dedicated database connection and the same PostgreSQL service where practical.
-- The worker runs separately from the web server using `python manage.py run_huey`.
+- The worker runs separately from the web server using `python manage.py run_research_worker`.
 - Do not use Django's Immediate or Dummy task backend as the production queue.
 
 The queue backend will be verified against the actual installed Django version and target hosting before production deployment. Huey's own documentation recommends thread workers as the safe default; process workers are not supported on Windows.
