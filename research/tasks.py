@@ -23,6 +23,16 @@ def is_retryable_research_error(exc):
     status_code = getattr(exc, "status_code", None)
     if status_code is None:
         status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(
+            getattr(exc, "response", None),
+            "status_code",
+            None,
+        )
+    try:
+        status_code = int(status_code)
+    except (TypeError, ValueError):
+        status_code = None
 
     if status_code in (408, 425, 429, 500, 502, 503, 504):
         return True
@@ -31,14 +41,22 @@ def is_retryable_research_error(exc):
         return True
 
     error_name = type(exc).__name__.lower()
-    return any(
-        marker in error_name
-        for marker in (
-            "timeout",
-            "connection",
-            "servererror",
-            "ratelimit",
-            "temporarilyunavailable",
+    message = str(exc).lower()
+    return (
+        any(
+            marker in error_name
+            for marker in (
+                "timeout",
+                "connection",
+                "connecterror",
+                "servererror",
+                "ratelimit",
+                "temporarilyunavailable",
+            )
+        )
+        or any(
+            marker in message
+            for marker in ("resource_exhausted", "temporarily unavailable")
         )
     )
 
