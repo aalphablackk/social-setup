@@ -1,4 +1,5 @@
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -36,7 +37,10 @@ class Command(BaseCommand):
             if process is None or process.poll() is not None:
                 return
             self.stdout.write(f"Stopping {label}...")
-            process.terminate()
+            if os.name == "nt":
+                process.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                process.terminate()
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
