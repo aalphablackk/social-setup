@@ -187,6 +187,49 @@ class ResearchViewTests(TestCase):
         self.assertContains(response, "reliability")
         self.assertContains(response, "100%")
 
+    def test_research_signal_counts_include_all_finding_categories(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Finding category totals",
+            research_brief="Check that every finding is counted.",
+        )
+        run = ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+        )
+
+        for finding_type in (
+            ResearchFinding.FindingType.PROBLEM,
+            ResearchFinding.FindingType.AUDIENCE_INSIGHT,
+            ResearchFinding.FindingType.COMPETITOR_ACTIVITY,
+        ):
+            ResearchFinding.objects.create(
+                session=session,
+                run=run,
+                finding_type=finding_type,
+                topic="Category count test",
+                finding="A supported test finding.",
+                confidence=ResearchFinding.Confidence.HIGH,
+                importance=7,
+            )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        counts = {
+            signal["label"]: signal["count"]
+            for signal in response.context["signal_counts"]
+        }
+        self.assertEqual(sum(counts.values()), 3)
+        self.assertEqual(counts["Problem"], 1)
+        self.assertEqual(counts["Audience Insight"], 1)
+        self.assertEqual(counts["Competitor Activity"], 1)
+        self.assertContains(response, "Audience Insight")
+        self.assertContains(response, "Competitor Activity")
+
     def test_research_run_rejects_get_requests(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
