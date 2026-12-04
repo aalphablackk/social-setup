@@ -311,6 +311,12 @@ class ResearchRun(models.Model):
 
     queries = models.JSONField(default=list, blank=True)
 
+    completed_queries = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Queries whose search results have been saved for this run.",
+    )
+
     search_count = models.PositiveIntegerField(default=0)
 
     result_count = models.PositiveIntegerField(default=0)
