@@ -66,6 +66,9 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `TAVILY_API_KEY`, `OPENAI_API_KEY`: required by the current settings module.
 - `GEMINI_API_KEY`: optional; needed when using the Gemini provider.
 - `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `OPENAI_MODEL`: optional model selection.
+- `GEMINI_INPUT_COST_PER_MILLION`, `GEMINI_OUTPUT_COST_PER_MILLION`, `OPENAI_INPUT_COST_PER_MILLION`, `OPENAI_OUTPUT_COST_PER_MILLION`: optional verified USD pricing rates. Token counts are recorded even when rates are blank; estimated costs remain blank rather than using guessed prices.
+
+Successful AI requests record provider, model, task, token counts and an estimated cost when verified pricing rates are configured. Review these records in Django Admin under AI usage records. Provider-level retries are disabled so the research queue owns the bounded retry policy. Research plans and completed search angles are saved and reused after transient failures to avoid repeating paid work.
 - `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`: Django environment configuration.
 - `EMAIL_BACKEND`: environment variable consumed by the Django 6.1 `MAILERS["default"]["BACKEND"]` configuration. Defaults to the console backend for local development.
 - `DEFAULT_FROM_EMAIL`: default sender address.
