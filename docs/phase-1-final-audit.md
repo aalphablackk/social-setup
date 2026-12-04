@@ -1,7 +1,7 @@
 # Phase 1 — final template and workflow audit
 
-**Branch:** `feature/public-landing-page-tour`  
-**Review date:** 2026-12-04  
+**Branch:** `feature/public-landing-page-tour`
+**Review date:** 2026-12-04
 **Status:** Code review updates committed; latest local test run and visual acceptance are still required.
 
 ## Scope reviewed
