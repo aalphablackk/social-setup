@@ -31,24 +31,29 @@ DEBUG = config(
     cast=bool,
 )
 
-ALLOWED_HOSTS = [
-    # "127.0.0.1",
-    # "localhost",
-    "*"
-]
+ALLOWED_HOSTS = config(
+    "ALLOWED_HOSTS",
+    default="localhost,127.0.0.1",
+    cast=lambda value: [
+        host.strip()
+        for host in value.split(",")
+        if host.strip()
+    ],
+)
 
 # ============================================================
 # CSRF
 # ============================================================
 
-CSRF_TRUSTED_ORIGINS = [
-    # Local development
-    "http://127.0.0.1:8000",
-    "http://localhost:8000",
-
-    # Production — uncomment and replace when deployed
-    # "https://yourdomain.com",
-]
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS",
+    default="",
+    cast=lambda value: [
+        origin.strip()
+        for origin in value.split(",")
+        if origin.strip()
+    ],
+)
 
 # Application definition
 
@@ -59,6 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "accounts.apps.AccountsConfig",
 
      # Third-party
     "crispy_forms",
@@ -100,7 +106,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'setup.wsgi.application'
-ASGI_APPLICATION = "config.asgi.application"
+ASGI_APPLICATION = "setup.asgi.application"
 
 
 # Database
@@ -258,7 +264,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 LOGIN_URL = "accounts:login"
 
-LOGIN_REDIRECT_URL = "dashboard:home"
+LOGIN_REDIRECT_URL = "home"
 
 LOGOUT_REDIRECT_URL = "accounts:login"
 
@@ -274,14 +280,26 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": config(
+            "EMAIL_BACKEND",
+            default="django.core.mail.backends.console.EmailBackend",
+        ),
     },
 }
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL",
+    default="Workbeam <noreply@localhost>",
+)
 
 TAVILY_API_KEY = config("TAVILY_API_KEY")
 
 OPENAI_API_KEY = config("OPENAI_API_KEY")
+
+OPENAI_MODEL = config(
+    "OPENAI_MODEL",
+    default="gpt-5.6",
+)
 
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
@@ -307,6 +325,9 @@ GEMINI_FALLBACK_MODEL = config(
 # SECURE_HSTS_PRELOAD = True
 
 
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -327,7 +348,7 @@ LOGGING = {
         "file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": str(
-                BASE_DIR / "logs" / "workbeam.log"
+                LOG_DIR / "workbeam.log"
             ),
             "maxBytes": 5 * 1024 * 1024,
             "backupCount": 3,

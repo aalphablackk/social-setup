@@ -1,18 +1,17 @@
-from django.shortcuts import render
-
-# Create your views here.
-
-
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 
+@login_required
 def home(request):
+    display_name = request.user.first_name.strip() or request.user.get_username()
     context = {
+        "display_name": display_name,
+        # These counters remain placeholders until content workflow models exist.
         "opportunities_count": 12,
         "drafts_count": 4,
         "review_count": 2,
         "scheduled_count": 5,
-
         "opportunities": [
             {
                 "title": "AI tools for everyday developers",
@@ -43,9 +42,4 @@ def home(request):
             },
         ],
     }
-
-    return render(
-        request,
-        "dashboard/home.html",
-        context,
-    )
+    return render(request, "dashboard/home.html", context)
