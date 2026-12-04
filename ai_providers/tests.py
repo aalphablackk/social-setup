@@ -13,6 +13,7 @@ from ai_providers.services import GeminiProvider, OpenAIProvider
     GEMINI_MODEL="gemini-3.8-flash",
     GEMINI_FALLBACK_MODEL="",
     GEMINI_INPUT_COST_PER_MILLION="2.0",
+    GEMINI_CACHED_INPUT_COST_PER_MILLION="0.5",
     GEMINI_OUTPUT_COST_PER_MILLION="4.0",
 )
 class GeminiProviderTests(TestCase):
@@ -21,8 +22,9 @@ class GeminiProviderTests(TestCase):
         client = client_class.return_value
         client.models.generate_content.return_value = Mock(
             text="  Generated research summary  ",
-            usage_metadata=Mock(
+            usage_metadata=SimpleNamespace(
                 prompt_token_count=120,
+                cached_content_token_count=20,
                 candidates_token_count=80,
                 total_token_count=200,
             ),
@@ -41,9 +43,31 @@ class GeminiProviderTests(TestCase):
         self.assertEqual(usage.model_name, "gemini-3.8-flash")
         self.assertEqual(usage.task_type, "research_planning")
         self.assertEqual(usage.input_tokens, 120)
+        self.assertEqual(usage.cached_input_tokens, 20)
         self.assertEqual(usage.output_tokens, 80)
         self.assertEqual(usage.total_tokens, 200)
-        self.assertEqual(str(usage.estimated_cost_usd), "0.00056000")
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00053000")
+
+    @patch("ai_providers.services.genai.Client")
+    def test_cost_is_not_estimated_without_cached_token_breakdown(
+        self,
+        client_class,
+    ):
+        client = client_class.return_value
+        client.models.generate_content.return_value = Mock(
+            text="Generated response",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=100,
+                candidates_token_count=50,
+                total_token_count=150,
+            ),
+        )
+
+        GeminiProvider().generate_text("Test prompt")
+
+        usage = AIUsageRecord.objects.get()
+        self.assertIsNone(usage.cached_input_tokens)
+        self.assertIsNone(usage.estimated_cost_usd)
 
     @patch("ai_providers.services.genai.Client")
     def test_server_error_is_not_retried_inside_provider(self, client_class):
@@ -71,8 +95,9 @@ class GeminiProviderTests(TestCase):
             ),
             Mock(
                 text='{"result": "fallback worked"}',
-                usage_metadata=Mock(
+                usage_metadata=SimpleNamespace(
                     prompt_token_count=90,
+                    cached_content_token_count=0,
                     candidates_token_count=30,
                     total_token_count=120,
                 ),
@@ -93,6 +118,7 @@ class GeminiProviderTests(TestCase):
     OPENAI_API_KEY="test-key",
     OPENAI_MODEL="gpt-5.6",
     OPENAI_INPUT_COST_PER_MILLION="10.0",
+    OPENAI_CACHED_INPUT_COST_PER_MILLION="1.0",
     OPENAI_OUTPUT_COST_PER_MILLION="20.0",
 )
 class OpenAIProviderTests(TestCase):
@@ -124,6 +150,7 @@ class OpenAIProviderTests(TestCase):
             output_text="  Generated research summary  ",
             usage=SimpleNamespace(
                 input_tokens=100,
+                input_tokens_details=SimpleNamespace(cached_tokens=25),
                 output_tokens=50,
                 total_tokens=175,
             ),
@@ -151,6 +178,7 @@ class OpenAIProviderTests(TestCase):
         self.assertEqual(usage.task_type, "research_analysis")
         self.assertEqual(usage.research_run, run)
         self.assertEqual(usage.input_tokens, 100)
+        self.assertEqual(usage.cached_input_tokens, 25)
         self.assertEqual(usage.output_tokens, 50)
         self.assertEqual(usage.total_tokens, 175)
-        self.assertEqual(str(usage.estimated_cost_usd), "0.00200000")
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00177500")
