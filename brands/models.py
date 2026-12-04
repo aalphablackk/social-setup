@@ -105,7 +105,7 @@ class Brand(models.Model):
     def __str__(self):
         return self.name
 
-    
+
 
 class BrandKnowledge(models.Model):
 
