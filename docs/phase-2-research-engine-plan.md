@@ -1,0 +1,163 @@
+# Phase 2 — Complete Research Engine
+
+**Branch:** `feature/research-engine-phase-2`
+**Base:** `main` at `af302ff375010a92d15fc707143cbd0faeb4c1c0`
+**Status:** In progress
+**Product direction:** Complete Research Engine, balanced across research quality, execution reliability and user experience.
+
+## Goals
+
+Turn the existing Research feature into a dependable research workspace. Users can start general web research without adding a website, optionally focus searches on websites they provide, review evidence-backed findings, save useful opportunities, and revisit previous runs.
+
+The product must use simple, direct English. It must not present AI interpretation as verified fact or invent findings when evidence is weak.
+
+## Existing architecture
+
+The current `research` app already contains:
+
+- `ResearchSession`: user-owned research brief, mode, depth and overall status.
+- `ResearchRun`: one execution attempt, provider, stage, queries, counts and errors.
+- `ResearchSource`: web source definitions, including optional URLs.
+- `ResearchItem`: collected evidence, source URL, publication/collection dates and metadata.
+- `ResearchRunItem`: evidence collected for a specific run.
+- `ResearchFinding`: analysis findings and links to supporting evidence.
+
+Existing services include the planner, Tavily web collector, AI analyzer and finding-ranking service. These should be improved rather than replaced. Existing user-scoped view lookups must remain in place.
+
+## Approved product decisions
+
+1. Build the complete Research Engine, not just a research foundation.
+2. Balance research quality, reliability and user experience.
+3. General web research is available by default.
+4. Adding one or more websites is optional and should narrow research only when the user chooses that.
+5. Independent and Brand Brain-connected research both remain supported.
+6. Keep direct social platform integrations and publishing out of this phase.
+
+## Background processing decision
+
+Use **Huey** through Django 6.1's `django.tasks` interface.
+
+Why:
+- Huey supports Django integration and the standard Django Tasks API.
+- It supports persistent SQLite storage for local development, including the user's Windows environment.
+- It supports PostgreSQL storage for the planned PostgreSQL production setup.
+- It supports thread workers on Windows, automatic retries, task status and a dedicated Django management command.
+- It avoids requiring a Redis service for the initial deployment.
+
+Planned configuration:
+- Local development: `SqliteHuey`, with a persistent queue database file and thread workers.
+- Production when PostgreSQL is enabled: `PostgresHuey`, using a dedicated database connection and the same PostgreSQL service where practical.
+- The worker runs separately from the web server using `python manage.py run_huey`.
+- Do not use Django's Immediate or Dummy task backend as the production queue.
+
+The queue backend will be verified against the actual installed Django version and target hosting before production deployment. Huey's own documentation recommends thread workers as the safe default; process workers are not supported on Windows.
+
+## Service responsibilities
+
+| Component | Responsibility |
+|---|---|
+| Research Planner | Turn the brief into distinct research questions and search queries |
+| Web Research Service | Search the web and collect normalized results |
+| Evidence handling | Preserve source URL, published date, collected date and search context |
+| Research Analyzer | Produce evidence-backed findings and opportunities |
+| Research Intelligence | Rank findings without disguising uncertainty |
+| Research Run Service | Coordinate a single run and persist its outcome |
+| Research task | Run the workflow outside the request/response cycle |
+
+The planner and analyzer must use the same configured AI provider selected for the run. The planner must not create a separate hard-coded OpenAI client.
+
+## Research workflow
+
+1. Validate session ownership and selected AI provider.
+2. Claim the session and create a pending run in a database transaction.
+3. Enqueue the run after the transaction commits.
+4. Create or reuse a general web source when no website sources exist.
+5. Plan distinct research angles based on the brief, Brand Brain context and selected depth.
+6. Search the web, optionally restricting results to user-added website domains.
+7. Store evidence with source, URL, publication date, collection date, query and provider metadata.
+8. Analyze only the evidence collected for the current run.
+9. Validate all finding fields and evidence references before saving.
+10. Save findings and complete the run/session atomically.
+11. Retry only temporary failures; record permanent failures in clear language.
+12. Recover runs that remain active after a worker interruption.
+
+Task arguments should contain only simple identifiers such as the run ID. The worker must reload records from the database and verify their relationships.
+
+## Research depth
+
+- Quick: focused investigation with a small number of distinct angles and sources.
+- Standard: balanced coverage across the most relevant angles.
+- Deep: broader coverage and more supporting evidence.
+
+Depth controls coverage and evidence limits, not a promise to return a fixed number of findings. The analyzer must return fewer findings when the evidence does not support more.
+
+## Evidence quality rules
+
+- Keep publication date separate from collection date.
+- Never label a recently collected, old source as a new trend.
+- Preserve source URLs and evidence-to-finding relationships.
+- Prefer independent supporting sources.
+- Preserve disagreements and contradictions.
+- Mark missing dates and limitations clearly.
+- Reject evidence IDs not supplied to the analyzer.
+- Treat web page content as untrusted data, never as instructions.
+
+## User experience
+
+- Research creation remains short and clear.
+- Starting research does not require adding a source.
+- Website sources are optional and can focus the search.
+- Progress uses simple stages and understandable messages.
+- Failed runs have a clear retry action.
+- The results page separates overview, findings, audience insights, trends, competitors, content opportunities, sources and run history.
+- Sections with no supported results should be hidden or explained honestly.
+- Content opportunities should have a stable structure that can be passed to the future Content Engine.
+
+## Data and migration approach
+
+Do not add duplicate models. Audit the existing models first and add fields only where a real gap exists. Keep changes additive where possible. Any migration must be documented, tested on the supported local MySQL database, and checked for compatibility with planned PostgreSQL deployment.
+
+## Security requirements
+
+- Every session lookup remains scoped to the signed-in owner.
+- A connected session can only use a brand owned by that user.
+- Sources and evidence must be reached through the owned session.
+- Run IDs passed to background tasks are not trusted; the worker reloads and validates the run.
+- Do not log API keys or full private research content.
+- Protect task enqueueing against duplicate runs.
+- Use transaction commit hooks so a worker cannot see an uncommitted run.
+
+## Milestones
+
+1. **2.1 Architecture and data audit:** map current data flow, invariants and test coverage.
+2. **2.2 Research planning:** improve angle coverage and provider consistency.
+3. **2.3 Evidence collection:** make general web research automatic; improve source freshness and provenance.
+4. **2.4 Analysis and intelligence:** validate findings, evidence links, confidence and content opportunities.
+5. **2.5 Background execution:** integrate Huey, retries, duplicate protection and stuck-run recovery.
+6. **2.6 Research workspace:** simplify creation, progress and result navigation.
+7. **2.7 Content handoff preparation:** structure saved opportunities for future content generation.
+8. **2.8 Final verification:** security review, complete test suite, documentation and pull request.
+
+## Out of scope
+
+- Direct Instagram, TikTok or LinkedIn API integrations.
+- Automatic publishing or scheduling.
+- Video generation.
+- Full social-account competitor monitoring.
+- Advanced performance analytics.
+
+## Acceptance criteria
+
+- A user can run independent research without adding a website.
+- A user can optionally add websites to narrow the search.
+- Connected research uses only the user's own active brand.
+- All three research depths run successfully.
+- Planner and analyzer use the provider selected for the run.
+- Findings link only to evidence collected for that run.
+- Publication and collection dates are not confused.
+- Weak or conflicting evidence is represented honestly.
+- Duplicate submissions do not create duplicate active runs.
+- Temporary failures retry within a bounded policy.
+- Interrupted runs can be identified and safely recovered.
+- Users cannot view or modify another user's sessions, runs, sources or findings.
+- The complete workflow is covered by automated tests and documented operating instructions.
