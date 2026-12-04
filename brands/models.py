@@ -7,6 +7,22 @@ from django.conf import settings
 
 class Brand(models.Model):
 
+    INDUSTRY_CHOICES = [
+        ("technology", "Technology"),
+        ("beauty", "Beauty & Skincare"),
+        ("fashion", "Fashion"),
+        ("food", "Food & Beverage"),
+        ("education", "Education"),
+        ("finance", "Finance"),
+        ("health", "Health & Wellness"),
+        ("real_estate", "Real Estate"),
+        ("ecommerce", "E-commerce"),
+        ("entertainment", "Entertainment"),
+        ("professional_services", "Professional Services"),
+        ("travel", "Travel"),
+        ("other", "Other"),
+    ]
+
     class BrandType(models.TextChoices):
         PERSONAL = "personal", "Personal Brand"
         BUSINESS = "business", "Business"
