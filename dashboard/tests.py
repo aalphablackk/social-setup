@@ -165,7 +165,7 @@ class LandingPageTests(TestCase):
         self.assertEqual(response.context["primary_url"], reverse("accounts:register"))
         self.assertEqual(response.context["brand_url"], reverse("accounts:register"))
         self.assertEqual(response.context["research_url"], reverse("accounts:register"))
-        self.assertContains(response, "Good content starts with")
+        self.assertContains(response, "Create better content by understanding")
         self.assertContains(response, "THE WORKFLOW")
 
     def test_landing_page_remains_public_for_authenticated_users(self):
