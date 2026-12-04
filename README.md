@@ -73,7 +73,6 @@ python manage.py makemigrations --check --dry-run
 python manage.py migrate --plan
 python manage.py test accounts
 python manage.py test
-python manage.py run_research_worker
 python manage.py findstatic css/app.css js/app.js --verbosity 2
 python manage.py collectstatic
 ```
