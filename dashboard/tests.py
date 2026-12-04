@@ -133,6 +133,19 @@ class DashboardAccessTests(TestCase):
 
         self.assertFalse(response.context["onboarding_steps"][2]["complete"])
 
+    def test_dashboard_does_not_show_sample_content_or_dead_actions(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Manage your brands")
+        self.assertContains(response, "Explore research")
+        self.assertContains(response, "Coming soon")
+        self.assertNotContains(response, "AI TEAM INSIGHT")
+        self.assertNotContains(response, "12 found")
+        self.assertNotContains(response, 'href="#"')
+        self.assertNotIn("opportunities_count", response.context)
+        self.assertNotIn("drafts_count", response.context)
+
     def test_content_creation_is_shown_as_upcoming_without_a_fake_link(self):
         response = self.client.get(reverse("home"))
         content_step = response.context["content_step"]
