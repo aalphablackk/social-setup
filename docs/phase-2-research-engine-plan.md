@@ -171,6 +171,8 @@ Latest local validation reported by the user (5 December 2026, commit `11c14ba`)
 
 Production PostgreSQL/Huey deployment still requires a separate smoke test.
 
+GitHub Actions run #30 passed on 5 December 2026 at commit `423526b927e5d5bdc28fbf2ede8b52ba1bec7060`: Django check, migration consistency, migration application (including `ai_providers.0003_aiusage_cached_input_tokens`) and the complete 115-test suite passed on MySQL 8.4.
+
 ## Final acceptance verification
 
 | Check | Evidence / status |
@@ -184,9 +186,9 @@ Production PostgreSQL/Huey deployment still requires a separate smoke test.
 | Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
 | Ownership and access | Automated tests cover private sessions and cross-user brand selection |
 | Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
-| Full current test suite | 113 passed on 5 December 2026 (commit `11c14ba`) |
+| Full current test suite | 113 passed locally on 5 December 2026 (commit `11c14ba`); 115 passed in GitHub Actions run #30 on MySQL 8.4 (commit `423526b`) |
 | Django system check | Passed on 5 December 2026 |
-| Migration consistency | `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations (5 December 2026) |
+| Migration consistency | Local `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations. CI run #30 also passed migration consistency and applied all migrations including cached-token migration. |
 | Production worker | Packaging exists; production PostgreSQL queue-table permissions and daemon startup have not yet been smoke-tested |
 
 ## Efficiency assessment and remaining validation
