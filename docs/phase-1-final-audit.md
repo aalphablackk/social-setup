@@ -78,9 +78,9 @@ The audit adds coverage for:
 - Pending status during a rerun.
 - Web-only source validation, invalid URLs, duplicate website domains and the single general-source rule.
 - Source soft removal and cross-user removal denial.
-- Rolling back partial findings when result persistence fails.
+- Rolling back partial findings when result persistence fails.\n- Keeping reliability labels connected to the model's confidence values in the Research detail page.
 
-The last owner-run full suite before this audit passed 67 tests. The audit adds 23 test methods, so the expected updated suite count is 90. The exact result must be confirmed by running the commands below on the updated branch.
+The last owner-run full suite before this audit passed 67 tests. The audit adds 24 test methods, so the expected updated suite count is 91. The exact result must be confirmed by running the commands below on the updated branch.
 
 ## Validation commands
 
