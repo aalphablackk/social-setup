@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.urls import reverse
+from brands.models import Brand
 from research.services.analyzer import ResearchAnalyzer
 from research.models import (
     ResearchItem,
@@ -18,6 +20,227 @@ from research.services.web import WebResearchService
 # Create your tests here.
 
 User = get_user_model()
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class ResearchViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="research_view_user",
+            password="test-password",
+        )
+        self.other_user = User.objects.create_user(
+            username="research_view_other",
+            password="test-password",
+        )
+        self.brand = Brand.objects.create(
+            name="Research Brand",
+            brand_type=Brand.BrandType.BUSINESS,
+            created_by=self.user,
+        )
+        self.other_brand = Brand.objects.create(
+            name="Other User Brand",
+            brand_type=Brand.BrandType.BUSINESS,
+            created_by=self.other_user,
+        )
+        self.client.force_login(self.user)
+
+    def test_create_rejects_unknown_research_mode(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": "unsupported",
+                "title": "Test research",
+                "research_brief": "Understand the market.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            ResearchSession.objects.filter(created_by=self.user).exists()
+        )
+
+    def test_connected_research_requires_a_brand(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": ResearchSession.Mode.CONNECTED,
+                "title": "Test research",
+                "research_brief": "Understand the market.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Choose a brand", status_code=400)
+        self.assertFalse(
+            ResearchSession.objects.filter(created_by=self.user).exists()
+        )
+
+    def test_connected_research_cannot_use_another_users_brand(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": ResearchSession.Mode.CONNECTED,
+                "brand": self.other_brand.pk,
+                "title": "Test research",
+                "research_brief": "Understand the market.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(ResearchSession.objects.exists())
+
+    def test_valid_independent_research_is_created_and_opens_detail(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": ResearchSession.Mode.INDEPENDENT,
+                "title": "Independent research",
+                "research_brief": "Understand the market.",
+                "depth": ResearchSession.Depth.QUICK,
+            },
+        )
+
+        session = ResearchSession.objects.get(created_by=self.user)
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertIsNone(session.brand)
+        self.assertEqual(session.mode, ResearchSession.Mode.INDEPENDENT)
+        self.assertEqual(session.depth, ResearchSession.Depth.QUICK)
+
+    def test_valid_connected_research_uses_the_current_users_brand(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": ResearchSession.Mode.CONNECTED,
+                "brand": self.brand.pk,
+                "title": "Brand research",
+                "research_brief": "Understand the audience.",
+            },
+        )
+
+        session = ResearchSession.objects.get(created_by=self.user)
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertEqual(session.brand, self.brand)
+
+    def test_research_detail_is_private_to_its_owner(self):
+        session = ResearchSession.objects.create(
+            created_by=self.other_user,
+            title="Private research",
+            research_brief="Private brief.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_research_run_rejects_get_requests(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Run method test",
+            research_brief="Test the run endpoint.",
+        )
+
+        response = self.client.get(
+            reverse("research:run", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_source_removal_rejects_get_requests(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Source method test",
+            research_brief="Test the source endpoint.",
+        )
+        source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Example",
+        )
+
+        response = self.client.get(
+            reverse(
+                "research:source_remove",
+                args=[session.pk, source.pk],
+            )
+        )
+
+        source.refresh_from_db()
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(source.is_active)
+
+    def test_unsupported_source_type_is_not_saved(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Source type test",
+            research_brief="Test supported source types.",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.INSTAGRAM,
+                "name": "Instagram",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(session.sources.exists())
+
+    def test_invalid_source_url_is_not_saved(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Source URL test",
+            research_brief="Test source URL validation.",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Broken source",
+                "url": "not-a-valid-url",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(session.sources.exists())
+
+    def test_valid_web_source_is_saved(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Source creation test",
+            research_brief="Test adding a web source.",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Example website",
+                "url": "https://example.com/research",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertTrue(
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                url="https://example.com/research",
+                is_active=True,
+            ).exists()
+        )
 
 
 @override_settings(
