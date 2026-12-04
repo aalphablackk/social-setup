@@ -114,16 +114,14 @@ class BrandForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         if self.instance and self.instance.pk:
-            self.initial.setdefault(
-                "target_audience",
+            self.initial["target_audience"] =
                 [
                     item.strip()
                     for item in (self.instance.target_audience or "").split(",")
                     if item.strip()
                 ],
-            )
-            self.initial.setdefault(
-                "platforms",
+            
+            self.initial["platforms"] =
                 [
                     item.strip()
                     for item in (self.instance.platforms or "").split(",")
