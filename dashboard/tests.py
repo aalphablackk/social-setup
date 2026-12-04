@@ -140,3 +140,35 @@ class DashboardAccessTests(TestCase):
         self.assertFalse(content_step["available"])
         self.assertFalse(content_step["complete"])
         self.assertContains(response, "Coming in the Content Engine phase")
+
+
+class LandingPageTests(TestCase):
+    def test_public_landing_page_is_available_to_anonymous_visitors(self):
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "landing.html")
+        self.assertEqual(response.context["primary_url"], reverse("accounts:register"))
+        self.assertContains(response, "Make content with a")
+        self.assertContains(response, "A QUICK PRODUCT TOUR")
+
+    def test_landing_page_remains_public_for_authenticated_users(self):
+        user = User.objects.create_user(
+            username="landing_member",
+            password="test-password-123",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["primary_url"], reverse("home"))
+        self.assertContains(response, "Go to your workspace")
+
+    def test_product_tour_explains_current_and_planned_workflows(self):
+        response = self.client.get(reverse("landing"))
+
+        self.assertContains(response, "Brand Brain")
+        self.assertContains(response, "Research")
+        self.assertContains(response, "In development")
+        self.assertContains(response, 'role="tablist"')
