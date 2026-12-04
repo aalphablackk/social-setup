@@ -154,6 +154,31 @@ class ResearchViewTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
 
+    def test_status_is_pending_until_a_rerun_creates_its_new_run(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Research rerun",
+            research_brief="Check the status while a rerun starts.",
+            status=ResearchSession.Status.RESEARCHING,
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+            stage_message="Previous run complete.",
+        )
+
+        response = self.client.get(
+            reverse("research:run_status", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "pending")
+        self.assertEqual(
+            response.json()["message"],
+            "Your research is starting.",
+        )
+
     @patch("research.views.threading.Thread")
     @patch("research.views.get_enabled_providers", return_value=["gemini"])
     @patch("research.views.get_provider_settings")
