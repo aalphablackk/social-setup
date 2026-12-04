@@ -2,7 +2,7 @@
 
 **Branch:** `feature/public-landing-page-tour`
 **Review date:** 2026-12-04
-**Status:** Code review updates committed; latest local test run and visual acceptance are still required.
+**Status:** Code review updates committed; latest local test run and visual acceptance are still required. The 2026-12-04 owner run found 92 tests with two stale copy assertions and one missing model display property; follow-up fixes are committed, pending re-test.
 
 ## Scope reviewed
 
@@ -93,7 +93,7 @@ The audit adds coverage for:
 - Keeping reliability labels connected to the model's confidence values in the Research detail page.
 - Rendering the shared Workbeam logo and favicon on the dashboard, public landing page and sign-in page.
 
-The last owner-run full suite before this audit passed 67 tests. The workflow audit added 24 test methods. The branding and shared-theme update adds 3 more tests, so the expected updated suite count is 94. The exact result must be confirmed by running the commands below on the updated branch.
+The last owner-run full suite before this audit passed 67 tests. The workflow audit and branding changes were expected to bring the suite to 94 tests, but the owner's latest run discovered 92 tests. The earlier estimate was incorrect; use Django's discovered count as the source of truth. Three assertions were stale after user-facing copy changes, and the missing industry display property has now been implemented without changing the database schema. Re-run the suite on the updated branch and record the actual passing count.
 
 ## Validation commands
 
