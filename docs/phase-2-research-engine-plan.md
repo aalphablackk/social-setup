@@ -186,9 +186,9 @@ GitHub Actions run #55 passed on 5 December 2026 at commit `7104880d9158ea6fdc9a
 | Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
 | Ownership and access | Automated tests cover private sessions and cross-user brand selection |
 | Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
-| Full current test suite | 113 passed in the earlier local baseline; 117 passed in GitHub Actions run #36 on MySQL 8.4 (commit `1ba769c`) |
+| Full current test suite | 113 passed in the earlier local baseline; 117 passed in GitHub Actions run #55 on MySQL 8.4 (commit `7104880`) |
 | Django system check | Passed on 5 December 2026 |
-| Migration consistency | Local `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations. CI run #30 also passed migration consistency and applied all migrations including cached-token migration. |
+| Migration consistency | Local `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations. CI run #55 passed migration consistency and applied all migrations including cached-token migration. |
 | Production worker | Explicit queue schema provisioning and PostgreSQL least-privilege CRUD smoke test pass in CI; actual Vercel/Prisma daemon startup and task consumption remain to be verified |
 
 ## Efficiency assessment and remaining validation
