@@ -32,7 +32,7 @@ The tour uses accessible tab semantics and supports keyboard navigation. It does
 - `static/css/landing.css` — token-based landing-page styling.
 - `static/js/landing.js` — accessible interactive tour tabs.
 - `static/css/app.css` — shared design system and responsive dashboard onboarding refinements.
-- `templates/base.html` — versioned shared stylesheet reference.
+- `templates/base.html` — shared favicon, versioned stylesheet and application shell.\n- `templates/components/brand_mark.html` — reusable Workbeam logo used across public, account and workspace pages.\n- `static/favicon.svg` — browser-tab icon matching the Workbeam mark.\n- `static/css/app.css` — shared logo, account-page and application component styling.
 - `docs/phase-1-final-audit.md` — final template, language and workflow audit.
 
 No database models or migrations are introduced.
@@ -53,7 +53,7 @@ Manual review should cover:
 - Tour tab switching and keyboard navigation.
 - Desktop, tablet and mobile landing-page layouts.
 - Dashboard onboarding guide at 320px, 375px, 768px and desktop widths.
-- Confirm the refreshed CSS is loaded (hard refresh if the browser has old cached assets).
+- Confirm the refreshed CSS and Workbeam favicon are loaded (hard refresh if the browser has old cached assets).\n- Confirm the same logo appears in the workspace navigation, mobile navigation, landing page and account pages.
 
 
 ## Final review notes
