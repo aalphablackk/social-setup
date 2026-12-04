@@ -1799,7 +1799,7 @@
 
                         {% if run.status == "completed" %}
                             <p class="small text-muted mb-0 mt-2">
-                                {{ run.search_count }} searches · {{ run.result_count }} sources collected
+                                {{ run.search_count }} planned searches · {{ run.tavily_request_count }} Tavily requests · {{ run.result_count }} sources collected
                             </p>
                         {% elif run.status == "failed" and run.error_message %}
                             <p class="small mb-0 mt-2">{{ run.error_message }}</p>
