@@ -152,7 +152,7 @@ class DashboardAccessTests(TestCase):
 
         self.assertFalse(content_step["available"])
         self.assertFalse(content_step["complete"])
-        self.assertContains(response, "Coming in the Content Engine phase")
+        self.assertContains(response, "Not available yet")
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
