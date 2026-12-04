@@ -156,6 +156,37 @@ class ResearchViewTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+    def test_research_detail_displays_reliability_from_confidence_choice(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Reliability display test",
+            research_brief="Check the finding labels.",
+        )
+        run = ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+            stage_message="Research complete.",
+        )
+        ResearchFinding.objects.create(
+            session=session,
+            run=run,
+            finding_type=ResearchFinding.FindingType.PROBLEM,
+            topic="Audience problem",
+            finding="A clear research finding.",
+            confidence=ResearchFinding.Confidence.HIGH,
+            importance=8,
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "High")
+        self.assertContains(response, "reliability")
+        self.assertContains(response, "100%")
+
     def test_research_run_rejects_get_requests(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
