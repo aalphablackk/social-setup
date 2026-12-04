@@ -196,3 +196,65 @@ Branch: `feature/public-landing-page-tour`
 ### Validation
 - Landing-page test assertions were updated to match the refreshed copy.
 - Local system checks, tests and desktop/mobile visual review are pending the owner's pull and verification.
+
+
+## Final template, UX and workflow audit — 2026-12-04
+
+### User-facing templates reviewed
+- Public landing page and product tour.
+- Shared base, navbar, sidebar, footer and alerts.
+- Sign-in and registration pages.
+- Dashboard and getting-started checklist.
+- Brand list, detail, profile form, Brand Brain and knowledge edit page.
+- Research home, session creation, session detail, source form and evidence-source partial.
+
+### User experience changes
+- Simplified copy across the landing page, dashboard, Brand Brain and Research screens.
+- Replaced unclear or overly technical labels with direct descriptions.
+- Made Brand and Research tour links open their real workspaces for signed-in users; signed-out visitors go to registration.
+- Kept Content Engine marked as in development.
+- Removed fake dashboard opportunity ideas, sample counts and actions that pointed to `#`.
+- Replaced disabled navigation links with non-clickable disabled labels.
+- Fixed desktop/mobile active navigation states.
+- Synced the saved theme with the theme toggle icon and accessible label.
+- Added a label to the shared alert dismiss control.
+- Added readable labels for saved industry codes such as `technology` without changing the database schema.
+
+### Workflow and security changes
+- Validated Research mode, title length, required brand selection and brand ownership before creating a session.
+- Preserved entered Research form values after validation errors.
+- Redirected a newly created Research session to its detail page and displayed a confirmation.
+- Limited the source form to Web, the only source type currently supported by the backend.
+- Validated source names and HTTP/HTTPS URLs; rejected duplicate active URLs in the same session.
+- Enforced POST for starting a research run and removing a source.
+- Kept source removal as a soft delete.
+- Claimed a Research session inside a database transaction before starting a worker to prevent duplicate requests.
+- Corrected progress polling so a rerun does not briefly show the previous run's completed status.
+- Saved findings and run/session completion in one transaction to prevent partial findings after a failed save.
+- Kept Research session/source/status operations scoped to the signed-in owner.
+- Added tests for the above workflows, dashboard placeholder removal and readable industry labels.
+
+### Documentation
+- Added `docs/phase-1-final-audit.md` with the full template inventory, findings, test coverage, known limitations and merge checklist.
+- Updated `docs/phase-1-brand-brain.md` and `docs/public-landing-page-tour.md` to link to the final audit and describe the current behavior.
+
+### Known limitation
+- Research execution still uses a daemon thread started by the web process. It is not durable background processing; a process restart can interrupt a run. Before production use, move it to a durable task queue/worker and add recovery for sessions left running.
+- The dashboard checklist uses the most recently updated active brand when a user has multiple brands. A brand selector or explicit active-brand setting remains future work.
+- Browser review at desktop, tablet, 375px and 320px is still required after the final pull.
+
+### Validation status
+- The project owner previously confirmed 67 tests passing before this final audit.
+- The audit adds 20 test methods; the updated suite is expected to contain 87 tests. Confirm the actual result on the updated branch with:
+  ```cmd
+  python manage.py check
+  python manage.py makemigrations --check --dry-run
+  python manage.py test brands
+  python manage.py test dashboard
+  python manage.py test accounts
+  python manage.py test research
+  python manage.py test
+  git diff --check
+  ```
+- No migration is intended.
+- No merge to `main` has been performed.
