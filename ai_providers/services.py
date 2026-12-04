@@ -38,6 +38,15 @@ def _record_usage(
     if total_tokens is None:
         total_tokens = _usage_value(usage, "total_tokens")
 
+    if provider == "gemini":
+        cached_input_tokens = _usage_value(
+            usage,
+            "cached_content_token_count",
+        )
+    else:
+        input_details = _usage_value(usage, "input_tokens_details")
+        cached_input_tokens = _usage_value(input_details, "cached_tokens")
+
     try:
         input_tokens = int(input_tokens) if input_tokens is not None else None
         output_tokens = int(output_tokens) if output_tokens is not None else None
@@ -50,13 +59,33 @@ def _record_usage(
                 else None
             )
         )
+        cached_input_tokens = (
+            int(cached_input_tokens)
+            if cached_input_tokens is not None
+            else None
+        )
     except (TypeError, ValueError):
         logger.warning("AI provider returned invalid token usage metadata.")
         return
 
+    # Cached tokens are included in provider-reported input totals. If the
+    # provider omits the cached-token breakdown, do not guess at a cost.
+    if cached_input_tokens is not None and (
+        cached_input_tokens < 0
+        or input_tokens is None
+        or cached_input_tokens > input_tokens
+    ):
+        logger.warning("AI provider returned invalid cached-input token metadata.")
+        cached_input_tokens = None
+
     input_rate = getattr(
         settings,
         f"{provider.upper()}_INPUT_COST_PER_MILLION",
+        None,
+    )
+    cached_input_rate = getattr(
+        settings,
+        f"{provider.upper()}_CACHED_INPUT_COST_PER_MILLION",
         None,
     )
     output_rate = getattr(
@@ -71,18 +100,26 @@ def _record_usage(
         f"{provider.upper()}_MODEL",
         None,
     )
+    can_price_cached_input = (
+        cached_input_tokens == 0 or cached_input_rate is not None
+    )
     if (
         model == configured_primary_model
         and input_tokens is not None
         and output_tokens is not None
+        and cached_input_tokens is not None
         and input_rate is not None
         and output_rate is not None
+        and can_price_cached_input
     ):
+        uncached_input_tokens = input_tokens - cached_input_tokens
+        input_cost = (
+            Decimal(uncached_input_tokens) * Decimal(str(input_rate))
+            + Decimal(cached_input_tokens) * Decimal(str(cached_input_rate or 0))
+        )
         estimated_cost = (
-            Decimal(input_tokens) * Decimal(str(input_rate))
-            + Decimal(output_tokens) * Decimal(str(output_rate))
+            input_cost + Decimal(output_tokens) * Decimal(str(output_rate))
         ) / Decimal(1_000_000)
-
     try:
         # Import lazily so provider initialization stays independent of
         # Django model loading and usage logging can never break generation.
@@ -94,6 +131,7 @@ def _record_usage(
             task_type=task_type,
             research_run=research_run,
             input_tokens=input_tokens,
+            cached_input_tokens=cached_input_tokens,
             output_tokens=output_tokens,
             total_tokens=total_tokens,
             estimated_cost_usd=estimated_cost,
