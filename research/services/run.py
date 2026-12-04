@@ -187,11 +187,20 @@ class ResearchRunService:
 
                 for finding in analysis["findings"]:
                     evidence_item_ids = finding.get("evidence_item_ids", [])
-                    supporting_items = [
-                        item_by_id[item_id]
+                    if (
+                        not isinstance(evidence_item_ids, list)
+                        or not evidence_item_ids
+                        or any(item_id not in item_by_id for item_id in evidence_item_ids)
+                    ):
+                        raise ValueError(
+                            "A research finding must link to supporting evidence "
+                            "from this run."
+                        )
+
+                    supporting_items = list({
+                        item_id: item_by_id[item_id]
                         for item_id in evidence_item_ids
-                        if item_id in item_by_id
-                    ]
+                    }.values())
 
                     saved_finding = ResearchFinding.objects.create(
                         session=session,
