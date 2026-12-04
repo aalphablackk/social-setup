@@ -5,6 +5,7 @@ from django.core.validators import URLValidator
 from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
+from django.utils import timezone
 import threading
 from brands.models import Brand
 
