@@ -497,11 +497,13 @@
 
 
                             {% if source.url %}
-
                                 <p class="research-source-url">
-                                    {{ source.url }}
+                                    Website: {{ source.url }}
                                 </p>
-
+                            {% else %}
+                                <p class="research-source-url">
+                                    Searches the wider web
+                                </p>
                             {% endif %}
 
                         </div>
@@ -584,7 +586,7 @@
                 </div>
 
                 <h3>
-                    Add a research source to get started
+                    Add a source to get started
                 </h3>
 
                 <p>
