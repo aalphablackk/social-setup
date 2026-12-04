@@ -469,6 +469,25 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_research_can_start_without_added_sources(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="General web research",
+            research_brief="Understand the market.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Run Research")
+        self.assertContains(
+            response,
+            "Workbeam will search the wider web automatically.",
+        )
+
+
 @override_settings(
     TAVILY_API_KEY="test-key",
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
@@ -589,21 +608,37 @@ class WebResearchServiceTests(TestCase):
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
-    def test_missing_web_source_raises_error(
+    def test_missing_web_source_creates_general_web_source(
         self, planner_class, tavily_class
     ):
         self.source.delete()
+        planner_class.return_value.plan.return_value = ["audience research"]
 
         service = WebResearchService()
+        service.search = lambda query, max_results=5, include_domains=None: [
+            {
+                "title": "General web result",
+                "url": "https://news.example.com/article",
+                "raw_content": "Useful research evidence.",
+                "published_at": None,
+                "metadata": {},
+            }
+        ]
 
-        with self.assertRaisesMessage(
-            ValueError,
-            "No Web research source has been added",
-        ):
-            service.collect_for_session(
-                session=self.session,
-                run=self.run,
-            )
+        items = service.collect_for_session(
+            session=self.session,
+            run=self.run,
+        )
+
+        general_source = ResearchSource.objects.get(
+            session=self.session,
+            is_active=True,
+        )
+        self.assertEqual(general_source.name, "General web research")
+        self.assertEqual(general_source.url, "")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].source, general_source)
+        planner_class.assert_called_once_with(provider_name=self.run.provider)
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
