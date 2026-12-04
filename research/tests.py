@@ -471,6 +471,40 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_research_detail_shows_previous_runs(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Research history test",
+            research_brief="Review previous runs.",
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+            search_count=3,
+            result_count=8,
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.FAILED,
+            stage=ResearchRun.Stage.FAILED,
+            error_message="A temporary provider issue stopped this run.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Research history")
+        self.assertContains(response, "Run #")
+        self.assertContains(response, "8 sources collected")
+        self.assertContains(
+            response,
+            "A temporary provider issue stopped this run.",
+        )
+
+
     def test_failed_research_shows_error_and_retry_action(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
