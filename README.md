@@ -90,6 +90,10 @@ python manage.py collectstatic
 
 The full test suite may take a few minutes. Some tests intentionally simulate provider/network failures and log those exceptions while asserting the expected error handling.
 
+## Research Engine
+
+See [the Phase 2 implementation and acceptance plan](docs/phase-2-research-engine-plan.md) for the research workflow, background worker operations, migration notes, testing coverage and final acceptance checklist.
+
 ## Project layout
 
 - `accounts/`: registration and authentication views/forms.
