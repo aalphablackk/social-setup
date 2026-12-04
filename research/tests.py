@@ -532,6 +532,43 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_adding_general_source_replaces_website_filters(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Return to broad research",
+            research_brief="Search the wider web.",
+        )
+        website_source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Example website",
+            url="https://example.com",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "General web research",
+                "url": "",
+            },
+        )
+
+        website_source.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertFalse(website_source.is_active)
+        self.assertTrue(
+            session.sources.filter(
+                name="General web research",
+                url="",
+                is_active=True,
+            ).exists()
+        )
+
+
     def test_research_can_start_without_added_sources(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
