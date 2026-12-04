@@ -69,8 +69,18 @@ def research_create(request):
             error = "Add a title and describe what you want to research."
         elif len(title) > 200:
             error = "Keep the research title to 200 characters or fewer."
+        elif (
+            mode == ResearchSession.Mode.CONNECTED
+            and not brands.exists()
+        ):
+            error = "Create a brand first, or choose independent research."
         elif mode == ResearchSession.Mode.CONNECTED and not brand_id:
             error = "Choose a brand for this research session."
+        elif (
+            mode == ResearchSession.Mode.CONNECTED
+            and not brand_id.isdigit()
+        ):
+            error = "Choose a valid brand."
 
         if error:
             return render(
