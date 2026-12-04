@@ -52,7 +52,7 @@ Workbeam uses Django's ORM; Prisma ORM is not required. Configure these Vercel e
 
 The application selects `DATABASE_URL_POOLED` first and falls back to `DATABASE_URL`. It keeps local MySQL settings when neither PostgreSQL URL is present. Huey uses PostgreSQL for production queue storage and polling mode because transaction poolers do not support its `LISTEN`/`NOTIFY` mode. The worker and web application must use the same PostgreSQL database and queue configuration.
 
-The research worker is packaged separately for Vercel Daemons. Enable Daemons for the Vercel project and configure the daemon region close to the Prisma Postgres database. Set the same Django secret, AI provider keys, Tavily key, database URLs, and worker count for the daemon as for the web application. Deploy the daemon only to production. Confirm that the Prisma database role can create the Huey queue tables on first startup.
+The research worker is packaged separately for Vercel Daemons. Enable Daemons for the Vercel project and configure the daemon region close to the Prisma Postgres database. Set the same Django secret, AI provider keys, Tavily key, database URLs, and worker count for the daemon as for the web application. Deploy the daemon only to production. Provision the Huey schema once with `python manage.py initialize_research_queue` while `WORKBEAM_USE_DIRECT_DATABASE_URL=true`; web and worker runtime roles must not need schema CREATE privileges. Run `python manage.py check_research_queue` with the pooled runtime URL to verify queue, schedule, result and counter permissions.
 
 ## Environment variables
 
@@ -62,7 +62,8 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`: local MySQL connection settings.
 - `DATABASE_URL`: direct Prisma Postgres connection string for migrations/admin tasks.
 - `DATABASE_URL_POOLED`: pooled Prisma Postgres connection string for runtime traffic.
-- `WORKBEAM_USE_DIRECT_DATABASE_URL`: temporary switch for one-off direct-URL migration commands.
+- `WORKBEAM_USE_DIRECT_DATABASE_URL`: temporary switch for one-off direct-URL migration and Huey schema provisioning commands.
+- `DATABASE_SSL_REQUIRE`: optional database TLS requirement; defaults to enabled when `DEBUG=False`.
 - `TAVILY_API_KEY`: required for web research.
 - `GEMINI_API_KEY`: required only when Gemini is enabled/selected.
 - `OPENAI_API_KEY`: required only when OpenAI is enabled/selected.
