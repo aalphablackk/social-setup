@@ -80,3 +80,43 @@ python manage.py test
 - Local validation of the Phase 0 configuration and documentation updates: `python manage.py check` reported no issues; `python manage.py makemigrations --check --dry-run` reported no changes; `python manage.py test` passed all 43 tests in 101.018 seconds, and the working tree was clean and synchronized at that point.
 - A final follow-up added the documented `OPENAI_MODEL` environment setting so the optional model value in `.env.example` is actually consumed by the OpenAI provider. Re-run the system check and full test suite after pulling this last commit before Phase 0 acceptance.
 - No merge to `main` has been performed.
+
+
+## Phase 1 — Brand Brain implementation — 2026-12-04
+
+Branch: `feature/phase-1-brand-brain`
+
+### Scope and implementation
+- Reused the existing `brands` and `BrandKnowledge` models; no duplicate app or unnecessary schema migration was introduced.
+- Refactored `BrandForm` to use one initialization method, preserve stored audience/platform selections when editing, and provide clearer labels and field guidance.
+- Kept optional profile details optional so brand setup does not become a long mandatory questionnaire.
+- Refactored `BrandKnowledgeForm` so users can choose a knowledge category and edit content, while the server controls the source/provenance field.
+- Rebuilt the Brand Brain page around the existing profile and a grouped knowledge library, with a single consistent add form and clearer empty states.
+- Added a dedicated edit page for knowledge entries.
+- Added knowledge update and remove endpoints. Removal is a soft delete (`is_active=False`) so historical records and provenance remain available in the database.
+- Restricted knowledge mutations to POST requests and scoped every knowledge lookup through the authenticated user's brand.
+- Added user-facing edit/remove actions and a confirmation prompt before removing an item.
+- Fixed the brand form's create/edit state detection so an existing brand is correctly presented as an edit.
+- Added tests for brand creation, profile editing, restoring multi-select values, knowledge creation/edit/removal, invalid submissions, POST-only behavior, and cross-user access denial.
+
+### Routes added
+- `<brand_id>/knowledge/<knowledge_id>/edit/` — edit an active knowledge entry.
+- `<brand_id>/knowledge/<knowledge_id>/delete/` — soft-remove an active knowledge entry (POST only).
+
+### Security and data handling
+- User ownership is checked before displaying or mutating a brand.
+- Knowledge entries must belong to the brand in the URL and must be active for editing/removal.
+- The client cannot set `BrandKnowledge.source`; user-created entries are assigned `Source.USER` server-side.
+- Knowledge removal is reversible at the database level because the record is retained, but no restore UI is included in this phase.
+
+### Validation status
+- Implementation has been committed to this feature branch.
+- Local verification by the project owner is pending. After pulling, run:
+  ```cmd
+  python manage.py check
+  python manage.py makemigrations --check --dry-run
+  python manage.py test brands
+  python manage.py test
+  ```
+- Do not treat Phase 1 as accepted or merge-ready until the local checks and full test suite pass and the owner reviews the UI.
+- No merge to `main` has been performed.
