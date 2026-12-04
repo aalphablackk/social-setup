@@ -4,15 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#6d5dfc">
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}?v=20261204-brand1">
     <title>Create account — Workbeam</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261204-brand1">
 </head>
-<body class="bg-body-tertiary">
+<body class="wb-auth-page">
     <main class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
-        <div class="card border-0 shadow-sm w-100" style="max-width: 480px;">
+        <div class="card wb-auth-card w-100" style="max-width: 480px;">
             <div class="card-body p-4 p-md-5">
-                <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-bold fs-3 text-body">Workbeam</a>
+                <a href="{% url 'landing' %}" class="wb-brand-lockup" aria-label="Workbeam home">
+                    <span class="wb-brand-symbol" aria-hidden="true"><i class="bi bi-bezier2"></i></span>
+                    <span class="wb-brand-name">workbeam</span>
+                </a>
                 <h1 class="h4 fw-bold mt-4 mb-2">Create your account</h1>
                 <p class="text-secondary mb-4">Add your brand details and start planning content.</p>
 
