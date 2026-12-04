@@ -5,7 +5,7 @@
 Branch: `feature/social-setup-foundation`
 
 ### Changes
-- Added namespaced account routes for Django's built-in login and logout views.
+- Added namespaced account routes for Django's built-in login and logout views. Login redirects to the existing named dashboard route.
 - Added a responsive standalone sign-in page with CSRF protection and form-error feedback.
 - Corrected `ASGI_APPLICATION` to use the existing `setup.asgi.application` module.
 - Replaced the non-standard `MAILERS` setting with Django's `EMAIL_BACKEND` and configurable sender address. The console backend remains the safe local-development default.
