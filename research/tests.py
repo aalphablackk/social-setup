@@ -323,17 +323,17 @@ class ResearchViewTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertTrue(source.is_active)
 
-    def test_duplicate_active_source_url_is_rejected(self):
+    def test_duplicate_source_domains_are_rejected(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
             title="Duplicate source test",
-            research_brief="Test duplicate source URLs.",
+            research_brief="Test duplicate website sources.",
         )
         ResearchSource.objects.create(
             session=session,
             source_type=ResearchSource.SourceType.WEB,
             name="Existing source",
-            url="https://example.com/shared",
+            url="https://example.com/first",
         )
 
         response = self.client.post(
@@ -341,7 +341,31 @@ class ResearchViewTests(TestCase):
             {
                 "source_type": ResearchSource.SourceType.WEB,
                 "name": "Duplicate source",
-                "url": "https://example.com/shared",
+                "url": "https://www.example.com/another-page",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(session.sources.count(), 1)
+
+    def test_only_one_general_web_source_can_be_added(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="General source test",
+            research_brief="Search the wider web.",
+        )
+        ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="General web search",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Another general source",
+                "url": "",
             },
         )
 
@@ -549,6 +573,42 @@ class WebResearchServiceTests(TestCase):
                 session=self.session,
                 run=self.run,
             )
+
+    @patch("research.services.web.TavilyClient")
+    @patch("research.services.web.ResearchPlanner")
+    def test_selected_website_filters_search_and_owns_its_results(
+        self,
+        planner_class,
+        tavily_class,
+    ):
+        self.source.url = "https://example.com/research"
+        self.source.save(update_fields=["url"])
+        planner_class.return_value.plan.return_value = [
+            "market research query",
+        ]
+        tavily_class.return_value.search.return_value = {
+            "results": [
+                {
+                    "title": "Example research result",
+                    "url": "https://www.example.com/article",
+                    "raw_content": "Useful source content.",
+                    "published_date": None,
+                    "score": 0.9,
+                }
+            ]
+        }
+
+        service = WebResearchService()
+        items = service.collect_for_session(
+            session=self.session,
+            run=self.run,
+        )
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].source, self.source)
+        search_kwargs = tavily_class.return_value.search.call_args.kwargs
+        self.assertEqual(search_kwargs["include_domains"], ["example.com"])
+
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
