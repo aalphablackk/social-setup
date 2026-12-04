@@ -161,17 +161,29 @@ class WebResearchService:
         results_per_query = depth_settings["results_per_query"]
 
         # The planner and analyzer must use the same provider for this run.
-        planner = ResearchPlanner(provider_name=run.provider, research_run=run)
-        queries = planner.plan(session)[:max_queries]
+        if run.queries:
+            # Reuse the saved plan after a transient failure. Replanning would
+            # spend another AI request and could change the research scope.
+            queries = run.queries[:max_queries]
+        else:
+            planner = ResearchPlanner(
+                provider_name=run.provider,
+                research_run=run,
+            )
+            queries = planner.plan(session)[:max_queries]
+            run.queries = queries
+            run.search_count = len(queries)
+            run.save(update_fields=["queries", "search_count"])
 
-        run.queries = queries
-        run.search_count = len(queries)
-        run.save(update_fields=["queries", "search_count"])
-
-        saved_items = []
-        seen_urls = set()
+        completed_queries = set(run.completed_queries or [])
+        saved_items = list(
+            ResearchItem.objects.filter(research_runs__run=run).distinct()
+        )
+        seen_urls = {item.url for item in saved_items if item.url}
 
         for query in queries:
+            if query in completed_queries:
+                continue
             if include_domains and not general_source:
                 results = self.search(
                     query,
@@ -227,7 +239,18 @@ class WebResearchService:
                     run=run,
                     item=item,
                 )
-                saved_items.append(item)
+                if item.pk not in {saved.pk for saved in saved_items}:
+                    saved_items.append(item)
+
+            # Mark a query complete only after all its returned evidence has
+            # been persisted. Empty-result searches are also remembered.
+            completed_queries.add(query)
+            run.completed_queries = [
+                saved_query
+                for saved_query in queries
+                if saved_query in completed_queries
+            ]
+            run.save(update_fields=["completed_queries"])
 
         run.result_count = len(saved_items)
         run.save(update_fields=["result_count"])
