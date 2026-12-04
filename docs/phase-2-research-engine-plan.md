@@ -155,7 +155,17 @@ The implementation is on `feature/research-engine-phase-2`. The local MySQL end-
 - **AI usage visibility:** successful provider calls now store provider, model, task type, input/output/total token counts and an optional estimated USD cost in Django Admin. Costs remain unset unless verified per-million-token rates are configured. Provider SDK retries are disabled so the queue owns bounded retries.
 - **Retry cost reduction:** research plans and completed search angles are persisted and reused after transient failures, preventing repeat planner calls and repeat Tavily searches for already-completed angles. Each run separately records actual Tavily request attempts and planned query count.
 
-Automated tests cover provider token accounting, configurable cost estimates, single-attempt provider calls, reuse of completed research angles after interruption, queue retries, stale-run recovery, evidence validation, source ownership and private research sessions. The user confirmed a successful local MySQL research run through the interface, including a Deep run with 8 planned searches, 8 Tavily requests and 32 collected sources; a second run using OpenAI is also visible in the run history. The previously reported local baseline was 111 passing tests before the final finding-category regression test was added. Run the current full suite and migration checks on the Windows/MySQL environment before merging. Production PostgreSQL/Huey deployment still requires a deployment smoke test.
+Automated tests cover provider token accounting, configurable cost estimates, single-attempt provider calls, reuse of completed research angles after interruption, queue retries, stale-run recovery, evidence validation, source ownership and private research sessions.
+
+The user confirmed a successful local MySQL end-to-end workflow through the Workbeam interface. Deep run #28 completed with 8 planned searches, 8 Tavily requests and 32 collected sources. Run #27 also completed using OpenAI. The session-level results currently contain 27 findings across 9 populated categories. The findings overview was redesigned as a compact total with an expandable category breakdown to avoid presenting many large cards at once.
+
+Latest local validation reported by the user (5 December 2026):
+- `python manage.py check`: no issues.
+- `python manage.py test research`: 64 tests passed.
+- `python manage.py test`: 112 tests passed.
+- The test output includes expected simulated exceptions for retry, provider outage, malformed analyzer output and evidence validation; the suite completed successfully.
+
+Production PostgreSQL/Huey deployment still requires a separate smoke test.
 
 ## Final acceptance verification
 
@@ -165,15 +175,26 @@ Automated tests cover provider token accounting, configurable cost estimates, si
 | Local end-to-end research | Confirmed through the Workbeam interface |
 | Deep research | Run #28 completed: 8 planned searches, 8 Tavily requests, 32 sources |
 | Provider selection | Gemini and OpenAI both appear in completed run history |
+| Session findings | 27 findings across 9 populated categories in the user's inspected session |
+| Findings summary UX | Compact total with an expandable category breakdown; regression assertions added |
 | Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
 | Ownership and access | Automated tests cover private sessions and cross-user brand selection |
 | Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
-| Finding category summary | Final review corrected category counts to include every supported finding type; regression test added |
-| Full current test suite | Pending rerun after the final category-count regression test |
-| Migration consistency | Run `makemigrations --check --dry-run` and inspect `migrate --plan` before merge |
+| Research app tests | 64 passed on 5 December 2026 |
+| Full current test suite | 112 passed on 5 December 2026 |
+| Django system check | Passed on 5 December 2026 |
+| Migration consistency | Previously reported clean before the latest UI-only commits; rerun `makemigrations --check --dry-run` and inspect `migrate --plan` at final merge gate |
 | Production worker | Not yet deployed; verify PostgreSQL queue-table permissions and daemon startup before production use |
 
-The local run is functional evidence, not a substitute for testing all three research depths and both provider configurations under controlled conditions. The current automated suite is the primary regression gate; production deployment remains a separate operational acceptance step.
+## Efficiency assessment and remaining validation
+
+The current implementation has useful efficiency controls: depth-specific search limits (Quick 2, Standard 5, Deep 8 queries), result limits per query (3/5/5), analysis evidence caps (6/12/20 items), finding caps (8/12/15), URL deduplication within a run, persisted query plans and completed-query checkpoints for retries, and provider token/cost usage records. These controls make the workload bounded and reduce repeated external calls after transient failures.
+
+However, bounded workload is not the same as proven efficiency. We have not yet recorded comparable end-to-end latency, cost per completed run, cost per useful finding, source relevance, duplicate/low-value source rate or evidence coverage across all depths and providers. The successful Deep run is a useful baseline, not a controlled benchmark.
+
+Before declaring research efficiency accepted, run representative Quick, Standard and Deep sessions with the same research brief, record elapsed time, planned/completed Tavily requests, collected and unique usable sources, analyzed evidence count, finding count, provider/model, input/output tokens and estimated provider cost. Review a sample of findings for relevance, evidence support, freshness and duplication. Compare Gemini and OpenAI only when both are enabled and use the same brief/depth. Do not claim a provider is cheaper or better without measured results.
+
+The current local test suite is the regression gate. Production PostgreSQL/Huey deployment remains a separate operational acceptance step.
 
 ## Out of scope
 
