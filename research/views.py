@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
 from django.utils import timezone
+import logging
 from urllib.parse import urlparse
 from brands.models import Brand
 
@@ -20,6 +21,7 @@ from ai_providers.factory import (
 )
 
 # Create your views here.
+logger = logging.getLogger(__name__)
 
 @login_required
 def research_home(request):
