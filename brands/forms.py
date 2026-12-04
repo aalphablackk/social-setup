@@ -114,20 +114,16 @@ class BrandForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         if self.instance and self.instance.pk:
-            self.initial["target_audience"] =
-                [
-                    item.strip()
-                    for item in (self.instance.target_audience or "").split(",")
-                    if item.strip()
-                ],
-            
-            self.initial["platforms"] =
-                [
-                    item.strip()
-                    for item in (self.instance.platforms or "").split(",")
-                    if item.strip()
-                ],
-            )
+            self.initial["target_audience"] = [
+                item.strip()
+                for item in (self.instance.target_audience or "").split(",")
+                if item.strip()
+            ]
+            self.initial["platforms"] = [
+                item.strip()
+                for item in (self.instance.platforms or "").split(",")
+                if item.strip()
+            ]
 
     def save(self, commit=True):
         instance = super().save(commit=False)
