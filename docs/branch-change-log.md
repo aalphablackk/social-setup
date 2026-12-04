@@ -125,3 +125,19 @@ Branch: `feature/phase-1-brand-brain`
 ### Brand Brain UX and test follow-up
 - Successful brand creation/profile updates and knowledge add/edit/remove actions now display confirmation alerts using the project's existing Django messages/alerts component.
 - Added explicit tests for POST-only knowledge removal and preservation of the original source when editing imported/website-derived knowledge.
+
+## Test-suite performance optimization — 2026-12-04
+
+### Problem observed
+- Local verification reported 21 Brand Brain tests taking 191.225 seconds and the full 57-test suite taking 466.275 seconds.
+- The test classes were creating users with Django's configured production-strength password hasher. Password hashing is deliberately expensive for real account security, but repeatedly using it in isolated automated tests creates avoidable runtime.
+
+### Changes
+- Scoped Django's fast `MD5PasswordHasher` to the test classes in `brands/tests.py`, `accounts/tests.py`, and the user-creating research test classes in `research/tests.py`.
+- Kept this override inside test classes only. No production password-hashing configuration, authentication behavior, database model, or user-facing application code was changed.
+- Kept the existing test cases and assertions intact.
+
+### Validation
+- The optimization is committed to `feature/phase-1-brand-brain`.
+- Local execution after pulling is pending. Re-run `python manage.py test brands` and `python manage.py test`, record the runtimes, and verify that all tests pass.
+- Do not merge until the optimized suite and manual Brand Brain review are confirmed.
