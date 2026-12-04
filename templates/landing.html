@@ -21,7 +21,7 @@
             <div class="wb-site-nav-links">
                 <a href="#how-it-works">How it works</a>
                 <a href="#principles">Our approach</a>
-                <a class="wb-signin-link" href="{{ login_url }}">Sign in</a>
+                {% if not is_authenticated %}<a class="wb-signin-link" href="{{ login_url }}">Sign in</a>{% endif %}
                 <a class="btn btn-primary wb-nav-button" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
             </div>
         </nav>
@@ -121,21 +121,21 @@
                             <h3>Make your brand the starting point.</h3>
                             <p>Bring your identity, story, audience, offers and personality into one organised place. Your Brand Brain gives Workbeam the context it needs to make its help more relevant to your business.</p>
                             <ul><li><i class="bi bi-check2"></i> Create and update your brand profile</li><li><i class="bi bi-check2"></i> Build a knowledge library that grows with you</li><li><i class="bi bi-check2"></i> Keep your voice, goals and offers in view</li></ul>
-                            <a class="wb-panel-link" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                            <a class="wb-panel-link" href="{{ brand_url }}">Explore your brands <i class="bi bi-arrow-up-right"></i></a>
                         </article>
                         <article class="wb-tour-panel" id="tour-panel-research" role="tabpanel" aria-labelledby="tour-tab-research" data-tour-panel="research" hidden>
                             <div class="wb-tour-panel-top"><span class="wb-tour-large-icon"><i class="bi bi-search"></i></span><span class="wb-panel-step">STEP 02 / RESEARCH</span></div>
                             <h3>Listen before you publish.</h3>
                             <p>Explore your niche, audience questions and relevant market signals. Research helps you identify what deserves attention, then connect those findings to the brand you are building.</p>
                             <ul><li><i class="bi bi-check2"></i> Explore topics and audience needs</li><li><i class="bi bi-check2"></i> Review research findings and sources</li><li><i class="bi bi-check2"></i> Keep insights connected to your brand</li></ul>
-                            <a class="wb-panel-link" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                            <a class="wb-panel-link" href="{{ research_url }}">Open research <i class="bi bi-arrow-up-right"></i></a>
                         </article>
                         <article class="wb-tour-panel" id="tour-panel-content" role="tabpanel" aria-labelledby="tour-tab-content" data-tour-panel="content" hidden>
                             <div class="wb-tour-panel-top"><span class="wb-tour-large-icon"><i class="bi bi-layout-text-window"></i></span><span class="wb-panel-step">STEP 03 / CONTENT ENGINE</span></div>
                             <h3>Turn understanding into useful work.</h3>
                             <p>The planned Content Engine will bring your brand context and research into a human-review workflow for captions and carousel content. We will make this available when the workflow is ready.</p>
                             <div class="wb-development-note"><i class="bi bi-hourglass-split"></i><span><strong>In development</strong><small>Content creation is the next product milestone.</small></span></div>
-                            <a class="wb-panel-link" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                            <span class="wb-panel-link text-muted">Available in a future release</span>
                         </article>
                     </div>
                 </div>
