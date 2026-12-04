@@ -5,7 +5,7 @@ Workbeam is a Django application for brand setup, AI-assisted content workflows,
 ## Development requirements
 
 - Python 3.12
-- MySQL 8 or a compatible MySQL server
+- MySQL 8.4 or later
 - Git
 - A Tavily API key and credentials for at least one AI provider (Gemini or OpenAI)
 
