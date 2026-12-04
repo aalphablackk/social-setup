@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from decimal import Decimal
 from pathlib import Path
 from decouple import config
 import dj_database_url
@@ -310,6 +311,29 @@ GEMINI_MODEL = config(
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
     default="",
+)
+
+# Optional provider pricing, expressed in USD per one million tokens.
+# Leave blank when pricing is unknown; token counts are still recorded.
+GEMINI_INPUT_COST_PER_MILLION = config(
+    "GEMINI_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+GEMINI_OUTPUT_COST_PER_MILLION = config(
+    "GEMINI_OUTPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_INPUT_COST_PER_MILLION = config(
+    "OPENAI_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_OUTPUT_COST_PER_MILLION = config(
+    "OPENAI_OUTPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
 )
 # ============================================================
 # PRODUCTION SECURITY
