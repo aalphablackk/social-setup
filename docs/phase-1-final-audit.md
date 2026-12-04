@@ -76,7 +76,7 @@ The audit adds coverage for:
 - Preventing duplicate workers.
 - Rejecting unavailable providers before starting a run.
 - Pending status during a rerun.
-- Web-only source validation, invalid URLs and duplicate URLs.
+- Web-only source validation, invalid URLs, duplicate website domains and the single general-source rule.
 - Source soft removal and cross-user removal denial.
 - Rolling back partial findings when result persistence fails.
 
