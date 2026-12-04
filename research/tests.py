@@ -644,6 +644,47 @@ class WebResearchServiceTests(TestCase):
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
+    def test_publication_dates_are_parsed_and_unknown_dates_are_kept(
+        self, planner_class, tavily_class
+    ):
+        planner_class.return_value.plan.return_value = ["audience research"]
+        service = WebResearchService()
+        service.search = lambda query, max_results=5, include_domains=None: [
+            {
+                "title": "Dated source",
+                "url": "https://example.com/dated",
+                "raw_content": "Published source content.",
+                "published_at": "2025-03-02",
+                "metadata": {},
+            },
+            {
+                "title": "Undated source",
+                "url": "https://example.com/undated",
+                "raw_content": "Source with an unclear date.",
+                "published_at": "last week",
+                "metadata": {},
+            },
+        ]
+
+        items = service.collect_for_session(
+            session=self.session,
+            run=self.run,
+        )
+        items_by_url = {item.url: item for item in items}
+
+        self.assertEqual(
+            items_by_url["https://example.com/dated"].published_at.date().isoformat(),
+            "2025-03-02",
+        )
+        undated = items_by_url["https://example.com/undated"]
+        self.assertIsNone(undated.published_at)
+        self.assertEqual(
+            undated.metadata["published_date_raw"],
+            "last week",
+        )
+
+    @patch("research.services.web.TavilyClient")
+    @patch("research.services.web.ResearchPlanner")
     def test_selected_website_filters_search_and_owns_its_results(
         self,
         planner_class,
