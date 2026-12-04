@@ -1,6 +1,9 @@
+from datetime import date, datetime, time, timezone as datetime_timezone
 from urllib.parse import urlparse
 
 from django.conf import settings
+from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 from tavily import TavilyClient
 
 from research.models import ResearchItem, ResearchRunItem, ResearchSource
@@ -56,6 +59,43 @@ class WebResearchService:
             })
 
         return results
+
+    @staticmethod
+    def _parse_published_at(value):
+        """Convert known date formats without failing the whole research run."""
+        if isinstance(value, datetime):
+            if timezone.is_naive(value):
+                return timezone.make_aware(value, datetime_timezone.utc)
+            return value
+
+        if isinstance(value, date):
+            return datetime.combine(
+                value,
+                time.min,
+                tzinfo=datetime_timezone.utc,
+            )
+
+        if not isinstance(value, str) or not value.strip():
+            return None
+
+        parsed_datetime = parse_datetime(value.strip())
+        if parsed_datetime:
+            if timezone.is_naive(parsed_datetime):
+                return timezone.make_aware(
+                    parsed_datetime,
+                    datetime_timezone.utc,
+                )
+            return parsed_datetime
+
+        parsed_date = parse_date(value.strip())
+        if parsed_date:
+            return datetime.combine(
+                parsed_date,
+                time.min,
+                tzinfo=datetime_timezone.utc,
+            )
+
+        return None
 
     @staticmethod
     def _domain_from_url(url):
@@ -165,12 +205,21 @@ class WebResearchService:
                 if item is None:
                     metadata = dict(result.get("metadata") or {})
                     metadata["research_query"] = query
+                    raw_published_at = result.get("published_at")
+                    published_at = self._parse_published_at(
+                        raw_published_at
+                    )
+                    if raw_published_at and published_at is None:
+                        metadata["published_date_raw"] = str(
+                            raw_published_at
+                        )
+
                     item = ResearchItem.objects.create(
                         source=result_source,
                         title=result.get("title", ""),
                         url=url,
                         raw_content=result.get("raw_content", ""),
-                        published_at=result.get("published_at"),
+                        published_at=published_at,
                         metadata=metadata,
                     )
 
