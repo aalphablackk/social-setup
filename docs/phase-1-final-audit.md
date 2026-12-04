@@ -61,7 +61,8 @@ The review covered the user-facing templates and the views, forms, models, URLs 
 - Claims a research session in a database transaction before starting work, preventing repeated requests from starting duplicate workers.
 - Reports a pending state while a rerun's new run record is being created, rather than showing the previous run's completed status.
 - Saves findings and marks the run/session complete in one database transaction, so a failed result save does not leave partial findings behind.
-- Uses the selected website domains to restrict Tavily searches when all sources are website-specific; results are stored under the matching source. A single source without a URL enables wider web search.\n- Keeps session, source and status lookups scoped to the signed-in owner.
+- Uses the selected website domains to restrict Tavily searches when all sources are website-specific; results are stored under the matching source. A single source without a URL enables wider web search.
+- Keeps session, source and status lookups scoped to the signed-in owner.
 
 ## Tests added
 
@@ -78,7 +79,8 @@ The audit adds coverage for:
 - Pending status during a rerun.
 - Web-only source validation, invalid URLs, duplicate website domains and the single general-source rule.
 - Source soft removal and cross-user removal denial.
-- Rolling back partial findings when result persistence fails.\n- Keeping reliability labels connected to the model's confidence values in the Research detail page.
+- Rolling back partial findings when result persistence fails.
+- Keeping reliability labels connected to the model's confidence values in the Research detail page.
 
 The last owner-run full suite before this audit passed 67 tests. The audit adds 24 test methods, so the expected updated suite count is 91. The exact result must be confirmed by running the commands below on the updated branch.
 
