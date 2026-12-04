@@ -122,6 +122,11 @@ USE_DIRECT_DATABASE_URL = config(
     default=False,
     cast=bool,
 )
+DATABASE_SSL_REQUIRE = config(
+    "DATABASE_SSL_REQUIRE",
+    default=not DEBUG,
+    cast=bool,
+)
 
 if USE_DIRECT_DATABASE_URL and DATABASE_URL:
     database_url = DATABASE_URL
@@ -133,7 +138,7 @@ if database_url:
         "default": dj_database_url.parse(
             database_url,
             conn_max_age=0,
-            ssl_require=True,
+            ssl_require=DATABASE_SSL_REQUIRE,
         )
     }
     # Serverless web instances should not retain stale connections.
