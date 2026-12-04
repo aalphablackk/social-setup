@@ -148,8 +148,14 @@ The first implementation work is on `feature/research-engine-phase-2`.
 - **2.4 Research intelligence:** freshness ranking now uses source publication dates rather than the date Workbeam created a finding. Unknown publication dates do not receive a freshness boost.
 - **2.5 Background execution:** Huey queue configuration, a worker command, bounded retries for temporary errors, queue tracking and periodic recovery have been added. Local MySQL uses a persistent SQLite queue file; PostgreSQL uses the PostgreSQL queue backend.
 - **2.6 User experience:** the research run action is available without added sources, website instructions are clearer, failed runs show their error and a retry action, the progress screen explains when a run is waiting for a worker, source dates are labelled as published versus collected, and previous runs are listed in the workspace.
+- **Local development:** added `python manage.py run_local` to start the Django development server and research worker together in one Windows-friendly terminal session. It shuts both processes down when interrupted; automatic reload is disabled so the worker is not duplicated.
+- **Prisma Postgres configuration:** Django now reads `DATABASE_URL_POOLED` for runtime traffic and falls back to `DATABASE_URL`. Local MySQL remains the default when neither is configured. A one-off setting switch allows direct-URL migration operations.
+- **Transaction-pooler compatibility:** Huey's PostgreSQL queue now uses polling rather than `LISTEN/NOTIFY`, because transaction-pooling connections do not support session-affine notifications.
+- **Vercel worker packaging:** added a dedicated worker Dockerfile, Docker ignore rules and a Vercel Daemon configuration. The initial daemon region is London (`lhr1`) and should be aligned with the actual Prisma Postgres region before deployment.
+- **AI usage visibility:** successful provider calls now store provider, model, task type, input/output/total token counts and an optional estimated USD cost in Django Admin. Costs remain unset unless verified per-million-token rates are configured. Provider SDK retries are disabled so the queue owns bounded retries.
+- **Retry cost reduction:** research plans and completed search angles are persisted and reused after transient failures, preventing repeat planner calls and repeat Tavily searches for already-completed angles.
 
-Automated tests have been added for planner behaviour, optional sources, date handling, freshness ranking, queue retries and stale-run recovery. **The tests and migrations still need to be run in the local Windows/MySQL environment before these changes can be treated as verified.** The branch is not ready to merge yet.
+Automated tests now also cover provider token accounting, configurable cost estimates, single-attempt provider calls and reuse of completed research angles after an interruption. The latest local test results predate these additional changes; the updated migrations, tests, local one-terminal command and Prisma queue connection still require verification in the user's Windows/MySQL environment. The branch is not ready to merge yet.
 
 ## Out of scope
 
