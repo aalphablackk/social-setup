@@ -35,12 +35,12 @@ def get_user_friendly_error(exc):
     ):
         if status_code == 429 or "429" in message or "resource_exhausted" in message:
             return (
-                "The selected AI service is busy or has reached a usage limit. "
+                "A research service is busy or has reached a usage limit. "
                 "Workbeam will try again shortly."
             )
         return (
-            "The selected AI service is temporarily unavailable. "
-            "Please wait a moment and try again."
+            "A research service is temporarily unavailable. "
+            "Workbeam will try again shortly."
         )
 
     if isinstance(exc, gemini_errors.ClientError) and status_code in (401, 403):
