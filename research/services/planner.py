@@ -16,9 +16,10 @@ class ResearchPlanner:
         "deep": 8,
     }
 
-    def __init__(self, provider_name=None):
+    def __init__(self, provider_name=None, research_run=None):
         # Use the same provider selected for the research run.
         self.client = get_ai_provider(provider_name)
+        self.research_run = research_run
 
     def plan(self, session):
         current_date = timezone.now().date()
@@ -103,7 +104,11 @@ Return this exact shape:
 }}
 """
 
-        output = self.client.generate_text(prompt)
+        output = self.client.generate_text(
+            prompt,
+            task_type="research_planning",
+            research_run=self.research_run,
+        )
         if not output or not output.strip():
             raise ValueError("The research planner returned an empty response.")
 
