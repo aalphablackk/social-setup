@@ -183,7 +183,7 @@
                     for="title"
                     class="form-label fw-semibold"
                 >
-                    Research title
+                    Research name
                 </label>
 
                 <input
@@ -191,6 +191,7 @@
                     name="title"
                     id="title"
                     class="form-control"
+                    maxlength="200"
                     value="{{ form_data.title|default:'' }}"
                     placeholder="e.g. Nigerian SME automation opportunities"
                     required
