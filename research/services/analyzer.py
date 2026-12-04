@@ -146,12 +146,6 @@ IMPORTANT RULES:
 6. Distinguish direct observations from broader conclusions.
 7. Use source URLs when explaining evidence.
 8. If evidence is weak or incomplete, say so.
-9. Each evidence item includes a publication date when the source provides one,
-   and a collection date showing when Workbeam found it.
-10. Never treat the collection date as the date when an event happened.
-11. Do not describe an old source as a new trend just because Workbeam collected
-    it today. Use publication dates and the source content to judge freshness.
-12. If a publication date is missing or unclear, do not guess it.
 9. Keep the final summary concise and useful.
 10. Identify the most important findings first.
 11. Each finding must contain enough context to be useful
@@ -177,9 +171,15 @@ IMPORTANT RULES:
     by the available evidence.
 23. Aim for approximately {finding_limit} useful findings.
 24. Never exceed {finding_limit} findings.
-25. Only return a finding when at least one supplied evidence item
+25. Each evidence item includes a publication date when the source provides one,
+    and a collection date showing when Workbeam found it.
+26. Never treat the collection date as the date when an event happened.
+27. Do not describe an old source as a new trend just because Workbeam collected
+    it today. Use publication dates and the source content to judge freshness.
+28. If a publication date is missing or unclear, do not guess it.
+29. Only return a finding when at least one supplied evidence item
     directly supports it.
-26. For every finding, return evidence_item_ids containing one or more
+30. For every finding, return evidence_item_ids containing one or more
     item_id values of the supplied evidence items that directly support it.
     Only use IDs present in the supplied evidence. Omit unsupported findings.
 
