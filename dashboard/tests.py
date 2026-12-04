@@ -142,6 +142,7 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, "Coming in the Content Engine phase")
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class LandingPageTests(TestCase):
     def test_public_landing_page_is_available_to_anonymous_visitors(self):
         response = self.client.get(reverse("landing"))
