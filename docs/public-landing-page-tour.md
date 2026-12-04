@@ -11,21 +11,28 @@ Provide a public introduction to Workbeam and a guided explanation of the produc
 
 The existing dashboard route name remains `home`, so login, registration and dashboard links continue to resolve to the workspace. The public page uses a separate `landing` route.
 
-## Page sections
-- Hero and primary registration/workspace CTA.
-- Honest product workspace preview built with HTML and CSS.
-- Product principles: brand-aware, research-led and human-directed.
-- Interactive three-step product tour: Brand Brain, Research and the planned Content Engine.
-- Human-review positioning and final CTA.
+## Design direction
+- The public page and application share the Workbeam root design tokens from `static/css/app.css`.
+- Landing-page components use `--wb-primary`, `--wb-secondary`, `--wb-accent`, surface, border, text, radius and shadow tokens rather than introducing a separate brand palette.
+- The landing page is designed as a responsive product introduction, with a workspace preview, value propositions, interactive workflow tour, principles and signup CTA.
+- The dashboard onboarding guide uses the same root tokens and has a dedicated small-screen layout: compact progress summary, clear step markers, stacked cards, status labels and full-width touch-friendly CTAs.
+- Shared stylesheet references include version query strings to reduce stale browser CSS after deployments.
 
-The tour uses accessible tab semantics and supports keyboard navigation. It describes existing Brand Brain and Research workflows, and clearly labels Content Engine functionality as in development. It does not claim that unavailable content-generation features are live.
+## Product tour
+1. Brand Brain — create and maintain the brand profile and knowledge library.
+2. Research — explore audience and niche insights.
+3. Content Engine — described honestly as in development until its workflow is implemented.
+
+The tour uses accessible tab semantics and supports keyboard navigation. It does not claim that unavailable content-generation features are live.
 
 ## Implementation
 - `dashboard/views.py` — public landing view and auth-aware CTA.
 - `setup/urls.py` — public root and authenticated `/app/` dashboard route.
-- `templates/landing.html` — standalone public page.
-- `static/css/landing.css` — responsive landing-page styling.
+- `templates/landing.html` — public page structure.
+- `static/css/landing.css` — token-based landing-page styling.
 - `static/js/landing.js` — accessible interactive tour tabs.
+- `static/css/app.css` — shared design system and responsive dashboard onboarding refinements.
+- `templates/base.html` — versioned shared stylesheet reference.
 
 No database models or migrations are introduced.
 
@@ -39,4 +46,10 @@ python manage.py test accounts
 python manage.py test
 ```
 
-Manual review should cover the public root while logged out and logged in, registration/sign-in CTAs, tour tab switching, keyboard navigation and mobile layout.
+Manual review should cover:
+- Public root while logged out and logged in.
+- Registration and sign-in CTAs.
+- Tour tab switching and keyboard navigation.
+- Desktop, tablet and mobile landing-page layouts.
+- Dashboard onboarding guide at 320px, 375px, 768px and desktop widths.
+- Confirm the refreshed CSS is loaded (hard refresh if the browser has old cached assets).
