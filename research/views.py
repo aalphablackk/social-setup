@@ -1,4 +1,8 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 import threading
 from brands.models import Brand
@@ -44,45 +48,46 @@ def research_home(request):
 
 @login_required
 def research_create(request):
-    if request.method == "POST":
-        mode = request.POST.get("mode")
-        depth = request.POST.get(
-            "depth",
-            ResearchSession.Depth.STANDARD,
-        )
-        title = request.POST.get("title", "").strip()
-        research_brief = request.POST.get(
-            "research_brief",
-            "",
-        ).strip()
-        brand_id = request.POST.get("brand")
+    brands = Brand.objects.filter(
+        created_by=request.user,
+        is_active=True,
+    )
 
-        if not title or not research_brief:
+    if request.method == "POST":
+        mode = request.POST.get("mode", "")
+        depth = request.POST.get("depth", ResearchSession.Depth.STANDARD)
+        title = request.POST.get("title", "").strip()
+        research_brief = request.POST.get("research_brief", "").strip()
+        brand_id = request.POST.get("brand", "").strip()
+
+        error = None
+        if mode not in ResearchSession.Mode.values:
+            error = "Choose how you want to run this research."
+        elif not title or not research_brief:
+            error = "Add a title and describe what you want to research."
+        elif len(title) > 200:
+            error = "Keep the research title to 200 characters or fewer."
+        elif mode == ResearchSession.Mode.CONNECTED and not brand_id:
+            error = "Choose a brand for this research session."
+
+        if error:
             return render(
                 request,
                 "research/research_create.html",
                 {
-                    "brands": Brand.objects.filter(
-                        created_by=request.user,
-                        is_active=True,
-                    ),
-                    "error": "Please provide a title and research brief.",
+                    "brands": brands,
+                    "error": error,
+                    "form_data": request.POST,
                 },
+                status=400,
             )
 
-        # Validate depth
         if depth not in ResearchSession.Depth.values:
             depth = ResearchSession.Depth.STANDARD
 
         brand = None
-
-        if mode == ResearchSession.Mode.CONNECTED and brand_id:
-            brand = get_object_or_404(
-                Brand,
-                pk=brand_id,
-                created_by=request.user,
-                is_active=True,
-            )
+        if mode == ResearchSession.Mode.CONNECTED:
+            brand = get_object_or_404(brands, pk=brand_id)
 
         session = ResearchSession.objects.create(
             created_by=request.user,
@@ -92,24 +97,20 @@ def research_create(request):
             title=title,
             research_brief=research_brief,
         )
-
-        return redirect(
-            "research:home"
+        messages.success(
+            request,
+            "Research session created. Add a source when you are ready to begin.",
         )
-
-    brands = Brand.objects.filter(
-        created_by=request.user,
-        is_active=True,
-    )
+        return redirect("research:detail", pk=session.pk)
 
     return render(
         request,
         "research/research_create.html",
         {
             "brands": brands,
+            "form_data": {},
         },
     )
-
 
 
 @login_required
@@ -259,6 +260,7 @@ def research_source_add(request, pk):
 
 
 @login_required
+@require_POST
 def research_run(request, pk):
     session = get_object_or_404(
         ResearchSession,
@@ -266,8 +268,6 @@ def research_run(request, pk):
         created_by=request.user,
     )
 
-    if request.method != "POST":
-        return redirect("research:detail", pk=session.pk)
     provider_settings = get_provider_settings()
     enabled_providers = get_enabled_providers()
 
@@ -343,9 +343,8 @@ def research_run_status(request, pk):
     })
 
 @login_required
+@require_POST
 def research_source_remove(request, pk, source_pk):
-    if request.method != "POST":
-        return redirect("research:detail", pk=pk)
 
     session = get_object_or_404(
         ResearchSession,
