@@ -1,7 +1,7 @@
 # Workbeam Phase 1 — Brand Brain
 
-**Branch:** `feature/phase-1-brand-brain`  
-**Status:** Implementation committed; local verification and product-owner review pending.
+**Branch:** `feature/public-landing-page-tour`  
+**Status:** Phase 1 implementation and final audit committed; latest local verification and product-owner review pending.
 
 ## Goal
 
@@ -107,3 +107,19 @@ Run:
 python manage.py test dashboard
 python manage.py test
 ```
+
+
+## Final UX and workflow audit
+
+The public landing page, dashboard, Brand Brain, Research pages, account pages and shared application templates have been reviewed for clear language, working destinations, honest feature status and safe data handling.
+
+See [Phase 1 final audit](phase-1-final-audit.md) for the full template inventory, findings, fixes, test coverage and known limitations.
+
+The final audit also:
+- Removed sample dashboard metrics and dead placeholder actions.
+- Made the Research workflow validate modes, brand ownership, source types and URLs.
+- Prevented duplicate run requests and made result persistence atomic.
+- Fixed Research progress polling while a rerun starts.
+- Added readable industry labels without changing the database schema.
+
+The last owner-run full suite passed 67 tests before the final audit. The audit adds 20 tests; the updated suite is expected to contain 87 tests. Confirm the actual count and result locally before merge.
