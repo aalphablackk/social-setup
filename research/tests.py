@@ -773,7 +773,10 @@ class WebResearchServiceTests(TestCase):
         self.assertEqual(general_source.url, "")
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].source, general_source)
-        planner_class.assert_called_once_with(provider_name=self.run.provider)
+        planner_class.assert_called_once_with(
+            provider_name=self.run.provider,
+            research_run=self.run,
+        )
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
