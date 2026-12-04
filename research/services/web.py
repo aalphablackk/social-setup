@@ -161,7 +161,7 @@ class WebResearchService:
         results_per_query = depth_settings["results_per_query"]
 
         # The planner and analyzer must use the same provider for this run.
-        planner = ResearchPlanner(provider_name=run.provider)
+        planner = ResearchPlanner(provider_name=run.provider, research_run=run)
         queries = planner.plan(session)[:max_queries]
 
         run.queries = queries
