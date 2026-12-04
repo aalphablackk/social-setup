@@ -184,6 +184,11 @@ class WebResearchService:
         for query in queries:
             if query in completed_queries:
                 continue
+
+            # Count each external search attempt, including failed requests.
+            run.tavily_request_count += 1
+            run.save(update_fields=["tavily_request_count"])
+
             if include_domains and not general_source:
                 results = self.search(
                     query,
