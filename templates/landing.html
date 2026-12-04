@@ -1,0 +1,174 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Workbeam helps you understand your brand, research your audience and build a stronger foundation for useful social content.">
+    <title>Workbeam — Make content with a reason behind it</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+</head>
+<body class="wb-landing">
+    <header class="wb-landing-nav">
+        <nav class="container d-flex align-items-center justify-content-between py-3" aria-label="Main navigation">
+            <a class="wb-landing-brand" href="{% url 'landing' %}" aria-label="Workbeam home">
+                <span class="wb-brand-mark"><i class="bi bi-bezier2"></i></span>
+                <span>workbeam</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <a class="wb-nav-tour d-none d-sm-inline" href="#product-tour">How it works</a>
+                <a class="wb-nav-login" href="{{ login_url }}">Sign in</a>
+                <a class="btn btn-primary wb-nav-cta" href="{{ primary_url }}">{{ primary_label }}</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="wb-hero">
+            <div class="container">
+                <div class="row align-items-center g-5">
+                    <div class="col-lg-6">
+                        <span class="wb-landing-kicker"><span></span> YOUR BRAND. YOUR IDEAS. A CLEARER CONTENT PROCESS.</span>
+                        <h1>Make content with a <em>reason</em> behind it.</h1>
+                        <p class="wb-hero-copy">Workbeam helps you bring your brand knowledge and audience research together, so your next piece of content starts with understanding — not guesswork.</p>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                            <a class="btn btn-primary btn-lg wb-hero-cta" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right ms-2"></i></a>
+                            <a class="wb-text-link" href="#product-tour">Take the product tour <i class="bi bi-arrow-down ms-1"></i></a>
+                        </div>
+                        <div class="wb-hero-proof mt-4">
+                            <span><i class="bi bi-check2-circle"></i> Start with your brand context</span>
+                            <span><i class="bi bi-check2-circle"></i> Keep human judgement in the loop</span>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="wb-product-preview" aria-label="Illustrative preview of the Workbeam workspace">
+                            <div class="wb-preview-topbar">
+                                <div class="wb-preview-brand"><span class="wb-brand-mark"><i class="bi bi-bezier2"></i></span> workbeam</div>
+                                <div class="wb-preview-user"><span></span> Your workspace</div>
+                            </div>
+                            <div class="wb-preview-body">
+                                <aside class="wb-preview-sidebar">
+                                    <span class="wb-preview-nav active"><i class="bi bi-grid"></i> Overview</span>
+                                    <span class="wb-preview-nav"><i class="bi bi-briefcase"></i> Brand Brain</span>
+                                    <span class="wb-preview-nav"><i class="bi bi-search"></i> Research</span>
+                                    <span class="wb-preview-nav muted"><i class="bi bi-pencil-square"></i> Content</span>
+                                </aside>
+                                <div class="wb-preview-main">
+                                    <div class="wb-preview-greeting">YOUR WORKSPACE</div>
+                                    <h3>Build from what makes you different.</h3>
+                                    <p>One clear foundation for more intentional content.</p>
+                                    <div class="wb-preview-progress">
+                                        <div class="d-flex justify-content-between"><strong>Your brand foundation</strong><span>2 of 3</span></div>
+                                        <div class="progress mt-2"><div class="progress-bar" style="width:66%"></div></div>
+                                        <div class="wb-preview-check"><i class="bi bi-check-circle-fill"></i><span><strong>Brand profile</strong><small>Your identity and goals</small></span><b>Done</b></div>
+                                        <div class="wb-preview-check"><i class="bi bi-check-circle-fill"></i><span><strong>Brand Brain</strong><small>Your story, voice and offers</small></span><b>Done</b></div>
+                                        <div class="wb-preview-check pending"><i class="bi bi-circle"></i><span><strong>Audience research</strong><small>Discover what matters to them</small></span><b>Next</b></div>
+                                    </div>
+                                    <div class="wb-preview-insight"><i class="bi bi-lightbulb"></i><span><strong>Start with context.</strong><small>Useful content begins with knowing who you are speaking to.</small></span></div>
+                                </div>
+                            </div>
+                            <div class="wb-preview-caption"><span></span> A workspace that guides the work, one step at a time.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-value-strip">
+            <div class="container">
+                <div class="row g-3 text-center">
+                    <div class="col-md-4"><i class="bi bi-fingerprint"></i><strong>Brand-aware</strong><span>Grounded in your identity</span></div>
+                    <div class="col-md-4"><i class="bi bi-search"></i><strong>Research-led</strong><span>Built around audience understanding</span></div>
+                    <div class="col-md-4"><i class="bi bi-person-check"></i><strong>Human-directed</strong><span>You stay in control of the work</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-section wb-tour-section" id="product-tour">
+            <div class="container">
+                <div class="wb-section-heading text-center mx-auto">
+                    <span class="wb-section-kicker">A QUICK PRODUCT TOUR</span>
+                    <h2>From scattered ideas to a clearer process.</h2>
+                    <p>Workbeam is designed to help you prepare before you create. Here is how the workflow fits together.</p>
+                </div>
+                <div class="wb-tour-shell">
+                    <div class="wb-tour-tabs" role="tablist" aria-label="Workbeam product tour">
+                        <button class="wb-tour-tab active" id="tour-tab-brand" type="button" role="tab" aria-selected="true" aria-controls="tour-panel-brand" data-tour-tab="brand"><span>01</span><i class="bi bi-person-vcard"></i><b>Know your brand</b><small>Build your Brand Brain</small></button>
+                        <button class="wb-tour-tab" id="tour-tab-research" type="button" role="tab" aria-selected="false" aria-controls="tour-panel-research" data-tour-tab="research" tabindex="-1"><span>02</span><i class="bi bi-search"></i><b>Understand your audience</b><small>Research your niche</small></button>
+                        <button class="wb-tour-tab" id="tour-tab-content" type="button" role="tab" aria-selected="false" aria-controls="tour-panel-content" data-tour-tab="content" tabindex="-1"><span>03</span><i class="bi bi-layout-text-window"></i><b>Prepare to create</b><small>Content workflow ahead</small></button>
+                    </div>
+                    <div class="wb-tour-content">
+                        <article class="wb-tour-panel active" id="tour-panel-brand" role="tabpanel" aria-labelledby="tour-tab-brand" data-tour-panel="brand">
+                            <div class="wb-tour-panel-icon"><i class="bi bi-person-vcard"></i></div>
+                            <span class="wb-section-kicker">STEP 01 · BRAND BRAIN</span>
+                            <h3>Give your ideas a home base.</h3>
+                            <p>Set up your brand profile, then add the details that make your brand distinct: your story, audience, products or services, expertise, tone and preferences. Workbeam keeps this context organised so you do not have to start from zero every time.</p>
+                            <ul><li><i class="bi bi-check2"></i> Create and update your brand profile</li><li><i class="bi bi-check2"></i> Build a reusable knowledge library</li><li><i class="bi bi-check2"></i> Edit or remove information as your brand evolves</li></ul>
+                            <a href="{{ primary_url }}" class="wb-tour-link">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                        </article>
+                        <article class="wb-tour-panel" id="tour-panel-research" role="tabpanel" aria-labelledby="tour-tab-research" data-tour-panel="research" hidden>
+                            <div class="wb-tour-panel-icon"><i class="bi bi-search"></i></div>
+                            <span class="wb-section-kicker">STEP 02 · RESEARCH</span>
+                            <h3>Understand the conversation before joining it.</h3>
+                            <p>Use the research workspace to explore your niche, audience questions, competitors and relevant signals. Research gives your future content a stronger starting point — while you decide what is useful and what deserves attention.</p>
+                            <ul><li><i class="bi bi-check2"></i> Explore topics and audience needs</li><li><i class="bi bi-check2"></i> Review findings and supporting sources</li><li><i class="bi bi-check2"></i> Connect research to your brand context</li></ul>
+                            <a href="{% url 'accounts:register' %}" class="wb-tour-link">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                        </article>
+                        <article class="wb-tour-panel" id="tour-panel-content" role="tabpanel" aria-labelledby="tour-tab-content" data-tour-panel="content" hidden>
+                            <div class="wb-tour-panel-icon"><i class="bi bi-layout-text-window"></i></div>
+                            <span class="wb-section-kicker">STEP 03 · CONTENT ENGINE</span>
+                            <h3>Turn understanding into useful content.</h3>
+                            <p>The planned Content Engine will bring brand context and research into a human-review workflow for captions and carousel content. This part of Workbeam is still being built; we will make it available when the workflow is ready rather than promise features that are not live yet.</p>
+                            <div class="wb-coming-note"><i class="bi bi-hourglass-split"></i><span><strong>In development</strong><small>Content creation is the next product milestone.</small></span></div>
+                            <a href="{{ primary_url }}" class="wb-tour-link">{{ primary_label }} <i class="bi bi-arrow-up-right"></i></a>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-section wb-principles-section">
+            <div class="container">
+                <div class="row align-items-center g-5">
+                    <div class="col-lg-5">
+                        <span class="wb-section-kicker">THE WORKBEAM APPROACH</span>
+                        <h2>AI should support your thinking, not replace it.</h2>
+                        <p>Workbeam is being built around context, evidence and your judgement. It should help you see possibilities and do better work — not make decisions about your brand for you.</p>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="wb-principle-grid">
+                            <div><i class="bi bi-chat-square-text"></i><strong>Your voice matters</strong><p>Keep your brand personality and point of view at the centre.</p></div>
+                            <div><i class="bi bi-journal-check"></i><strong>Evidence over guesswork</strong><p>Use research to inform decisions, not chase every trend.</p></div>
+                            <div><i class="bi bi-hand-thumbs-up"></i><strong>You approve the work</strong><p>Review, shape and decide what is right to publish.</p></div>
+                            <div><i class="bi bi-arrow-repeat"></i><strong>Build context over time</strong><p>Keep improving your brand knowledge as your work evolves.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-final-cta">
+            <div class="container text-center">
+                <span class="wb-section-kicker">START WITH A STRONG FOUNDATION</span>
+                <h2>Make your next content decision a more intentional one.</h2>
+                <p>Set up your brand, build your context and explore what your audience cares about.</p>
+                <a class="btn btn-light btn-lg" href="{{ primary_url }}">{{ primary_label }} <i class="bi bi-arrow-up-right ms-2"></i></a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="wb-landing-footer">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+            <a class="wb-landing-brand" href="{% url 'landing' %}"><span class="wb-brand-mark"><i class="bi bi-bezier2"></i></span><span>workbeam</span></a>
+            <span>Thoughtful content starts with understanding.</span>
+            <span>© {% now "Y" %} Workbeam</span>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/landing.js' %}"></script>
+</body>
+</html>
