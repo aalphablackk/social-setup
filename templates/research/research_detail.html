@@ -1521,58 +1521,24 @@
 
         <div class="research-signal-grid">
 
-            <div class="research-signal-card">
+            {% for signal in signal_counts %}
 
-                <span class="research-signal-value">
-                    {{ signal_counts.problems }}
-                </span>
+                <div class="research-signal-card">
 
-                <span class="research-signal-label">
-                    Problems
-                </span>
+                    <span class="research-signal-value">
+                        {{ signal.count }}
+                    </span>
 
-            </div>
+                    <span class="research-signal-label">
+                        {{ signal.label }}
+                    </span>
 
+                </div>
 
-            <div class="research-signal-card">
-
-                <span class="research-signal-value">
-                    {{ signal_counts.trends }}
-                </span>
-
-                <span class="research-signal-label">
-                    Trends
-                </span>
-
-            </div>
-
-
-            <div class="research-signal-card">
-
-                <span class="research-signal-value">
-                    {{ signal_counts.opportunities }}
-                </span>
-
-                <span class="research-signal-label">
-                    Opportunities
-                </span>
-
-            </div>
-
-
-            <div class="research-signal-card">
-
-                <span class="research-signal-value">
-                    {{ signal_counts.questions }}
-                </span>
-
-                <span class="research-signal-label">
-                    Questions
-                </span>
-
-            </div>
+            {% endfor %}
 
         </div>
+
 
     </section>
 
