@@ -82,7 +82,7 @@
                         <div>
 
                             <span class="research-depth-label">
-                                Research depth
+                                How detailed should the research be?
                             </span>
 
                             <span class="research-depth-hint">
@@ -162,7 +162,7 @@
                                 </div>
 
                                 <p>
-                                    Balanced coverage across multiple research angles.
+                                    A wider look at the topic from several angles.
                                 </p>
 
                             </div>
@@ -231,7 +231,7 @@
                     {% if show_provider_selector %}
                         <div class="mb-3">
                             <label for="researchProvider" class="form-label">
-                                AI provider
+                                AI service
                             </label>
 
                             <select
@@ -252,7 +252,7 @@
                             </select>
 
                             <div class="form-text">
-                                Choose which AI model analyzes your research evidence.
+                                Choose which AI service reviews your research.
                             </div>
                         </div>
                     {% endif %}
@@ -431,7 +431,7 @@
                 </h2>
 
                 <p>
-                    Where Workbeam gathers evidence for this research.
+                    Sources Workbeam uses for this research.
                 </p>
 
             </div>
@@ -626,7 +626,7 @@
             </h2>
 
             <p>
-                The most important signals across your research history.
+                The main patterns and ideas found across your research.
             </p>
 
         </div>
@@ -680,12 +680,12 @@
                                             </span>
 
                                             <span>
-                                                {{ finding.get_confidence_display }}
-                                                confidence
+                                                {{ finding.get_reliability_display }}
+                                                reliability
                                             </span>
 
                                             <span>
-                                                Importance {{ finding.importance }}/10
+                                                Priority {{ finding.importance }}/10
                                             </span>
 
                                             {% if finding.run %}
@@ -789,7 +789,7 @@
                                                 <div class="p-3 bg-light rounded">
 
                                                     <small class="text-muted d-block">
-                                                        Importance
+                                                        Priority
                                                     </small>
 
                                                     <strong>
@@ -806,11 +806,11 @@
                                                 <div class="p-3 bg-light rounded">
 
                                                     <small class="text-muted d-block">
-                                                        Confidence
+                                                        Reliability
                                                     </small>
 
                                                     <strong>
-                                                        {{ ranked.confidence_score|floatformat:0 }}%
+                                                        {{ ranked.reliability_score|floatformat:0 }}%
                                                         </strong>
 
                                                     </div>
@@ -1055,12 +1055,12 @@
                                                 </span>
 
                                                 <span>
-                                                    {{ finding.get_confidence_display }}
-                                                    confidence
+                                                    {{ finding.get_reliability_display }}
+                                                    reliability
                                                 </span>
 
                                                 <span>
-                                                    Importance
+                                                    Priority
                                                     {{ finding.importance }}/10
                                                 </span>
 
@@ -1289,11 +1289,11 @@
                                         </span>
 
                                         <span>
-                                            {{ finding.get_confidence_display }}
-                                            confidence
+                                            {{ finding.get_reliability_display }}
+                                            reliability
                                         </span>
 
-                                        <span>Importance {{ finding.importance }}/10</span>
+                                        <span>Priority {{ finding.importance }}/10</span>
 
                                         {% if finding.run %}
                                             <span>Run #{{ finding.run.pk }}</span>
@@ -1472,7 +1472,7 @@
             </div>
 
             <h3>
-                No intelligence yet
+                No findings yet
             </h3>
 
             <p>
@@ -1590,7 +1590,7 @@
                 </h2>
 
                 <p>
-                    Inspect the source material behind Workbeam's intelligence.
+                    Review the information behind these findings.
                 </p>
 
             </div>
