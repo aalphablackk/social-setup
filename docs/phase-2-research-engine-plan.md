@@ -157,7 +157,7 @@ The implementation is on `feature/research-engine-phase-2`. The local MySQL end-
 
 Automated tests cover provider token accounting, configurable cost estimates, single-attempt provider calls, reuse of completed research angles after interruption, queue retries, stale-run recovery, evidence validation, source ownership and private research sessions.
 
-The user confirmed a successful local MySQL end-to-end workflow through the Workbeam interface. Deep run #28 completed with 8 planned searches, 8 Tavily requests and 32 collected sources. Run #27 also completed using OpenAI. The session-level results currently contain 27 findings across 9 populated categories. The findings overview was redesigned as a compact total with an expandable category breakdown to avoid presenting many large cards at once.
+The user confirmed a successful local MySQL end-to-end workflow through the Workbeam interface. Session #13 (Ajo circle) has four completed runs (#27–#30) and 43 total findings across those runs. Run #28 (Gemini Deep) completed with 8 planned searches, 8 recorded Tavily requests and 32 unique sources. Run #27 (OpenAI Deep) completed earlier, before AI-usage and query-checkpoint telemetry were added; its token usage and actual Tavily request count are therefore unavailable and must not be interpreted as zero. The findings overview was redesigned as a compact total with an expandable category breakdown to avoid presenting many large cards at once.
 
 Latest local validation reported by the user (5 December 2026):
 - `python manage.py check`: no issues.
@@ -219,6 +219,30 @@ The current local test suite is the regression gate. Production PostgreSQL/Huey 
 - Interrupted runs can be identified and safely recovered.
 - Users cannot view or modify another user's sessions, runs, sources or findings.
 - The complete workflow is covered by automated tests and documented operating instructions.
+
+## Observed efficiency baseline — session #13
+
+The user supplied database-derived measurements for four completed runs in the same Ajo circle session. The three Gemini runs were executed after token-usage and query-checkpoint telemetry was introduced. The earlier OpenAI run predates those tracking changes and is not suitable for token/cost or Tavily-request comparisons.
+
+| Run | Depth / provider | Duration (s) | Planned queries | Tavily requests recorded | Unique sources | Findings | Estimated evidence passed to analysis | Input / output / provider total tokens |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| #27 | Deep / OpenAI | 105.1 | 8 | Not tracked | 34 | 15 | 20 (database-derived estimate) | Not tracked |
+| #28 | Deep / Gemini | 210.6 | 8 | 8 | 32 | 12 | 20 (database-derived estimate) | 20,580 / 5,068 / 28,939 |
+| #29 | Quick / Gemini | 124.5 | 2 | 2 | 6 | 6 | 6 (database-derived estimate) | 8,230 / 2,462 / 12,482 |
+| #30 | Standard / Gemini | 169.5 | 5 | 5 | 25 | 10 | 12 (database-derived estimate) | 14,748 / 4,123 / 20,880 |
+
+**Measurement notes**
+
+- Unique sources are distinct saved URLs attached to each run.
+- Evidence counts are estimates reconstructed by sorting saved run items by stored relevance score, applying the analyzer's depth cap (6/12/20), and counting items with non-empty raw content. They are not a separately persisted analyzer-input counter.
+- Provider-reported total tokens are preserved as returned; they are not necessarily equal to input plus output tokens.
+- Estimated USD costs are blank for all four runs because no verified provider/model rates were configured.
+- Run #27 started at 17:57 UTC on 4 December 2026. AI token-usage recording was added in commit `36b9dfe` at 22:00 UTC, and completed-query checkpointing was added shortly after. Its empty usage records and empty `completed_queries` therefore reflect that it predates those telemetry features, not evidence that the current OpenAI path failed to record usage.
+- The estimated evidence count is not proof of the exact payload sent to the analyzer. Treat these figures as reconstructed estimates until a dedicated analyzer-input counter is persisted.
+
+**Interpretation**
+
+The Gemini runs show increasing workload across depths: Quick used 2 searches and 12,482 provider-reported total tokens; Standard used 5 searches and 20,880 tokens; Deep used 8 searches and 28,939 tokens. This is a useful initial workload baseline, not a quality or cost-efficiency verdict. The OpenAI Deep run cannot be compared on token usage or Tavily request count because those metrics were not tracked when it ran. All four runs have no recorded estimated USD cost.
 
 ## Research efficiency benchmark worksheet
 
