@@ -14,6 +14,9 @@ def landing(request):
             "primary_url": primary_url,
             "primary_label": primary_label,
             "login_url": reverse("accounts:login"),
+            "brand_url": reverse("brands:list") if request.user.is_authenticated else reverse("accounts:register"),
+            "research_url": reverse("research:home") if request.user.is_authenticated else reverse("accounts:register"),
+            "is_authenticated": request.user.is_authenticated,
         },
     )
 
