@@ -200,7 +200,7 @@ class ResearchRunService:
                 ResearchRun.Stage.ANALYZING,
                 "Analyzing the research evidence...",
             )
-            analyzer = ResearchAnalyzer(provider_name=run.provider)
+            analyzer = ResearchAnalyzer(provider_name=run.provider, research_run=run)
             analysis = analyzer.analyze(session=session, items=items)
 
             self._update_stage(
