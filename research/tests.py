@@ -232,6 +232,82 @@ class ResearchViewTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.assertTrue(source.is_active)
 
+    def test_source_removal_soft_deletes_the_source(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Remove source test",
+            research_brief="Test removing a source.",
+        )
+        source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Example",
+            url="https://example.com",
+        )
+
+        response = self.client.post(
+            reverse(
+                "research:source_remove",
+                args=[session.pk, source.pk],
+            )
+        )
+
+        source.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertFalse(source.is_active)
+        self.assertTrue(ResearchSource.objects.filter(pk=source.pk).exists())
+
+    def test_source_cannot_be_removed_from_another_users_session(self):
+        session = ResearchSession.objects.create(
+            created_by=self.other_user,
+            title="Private source test",
+            research_brief="Private session.",
+        )
+        source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Private source",
+        )
+
+        response = self.client.post(
+            reverse(
+                "research:source_remove",
+                args=[session.pk, source.pk],
+            )
+        )
+
+        source.refresh_from_db()
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(source.is_active)
+
+    def test_duplicate_active_source_url_is_rejected(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Duplicate source test",
+            research_brief="Test duplicate source URLs.",
+        )
+        ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Existing source",
+            url="https://example.com/shared",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Duplicate source",
+                "url": "https://example.com/shared",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(session.sources.count(), 1)
+
     def test_unsupported_source_type_is_not_saved(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
