@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.test import TestCase, override_settings
@@ -121,7 +122,7 @@ class OpenAIProviderTests(TestCase):
         client = openai_class.return_value
         client.responses.create.return_value = Mock(
             output_text="  Generated research summary  ",
-            usage=Mock(
+            usage=SimpleNamespace(
                 input_tokens=100,
                 output_tokens=50,
                 total_tokens=175,
