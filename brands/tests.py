@@ -256,6 +256,30 @@ class BrandBrainTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+
+    def test_knowledge_delete_requires_post(self):
+        item = self.create_knowledge()
+        response = self.client.get(
+            reverse("brands:knowledge_delete", args=[self.brand.pk, item.pk])
+        )
+        self.assertEqual(response.status_code, 405)
+        item.refresh_from_db()
+        self.assertTrue(item.is_active)
+
+    def test_knowledge_edit_preserves_original_source(self):
+        item = self.create_knowledge(source=BrandKnowledge.Source.WEBSITE)
+        response = self.client.post(
+            reverse("brands:knowledge_update", args=[self.brand.pk, item.pk]),
+            {
+                "knowledge_type": BrandKnowledge.KnowledgeType.STORY,
+                "content": "Updated from verified website information.",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual(item.source, BrandKnowledge.Source.WEBSITE)
+        self.assertEqual(item.content, "Updated from verified website information.")
+
     def test_knowledge_form_requires_non_whitespace_content(self):
         form = BrandKnowledgeForm(data={
             "knowledge_type": BrandKnowledge.KnowledgeType.STORY,
