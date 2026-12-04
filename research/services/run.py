@@ -177,24 +177,24 @@ class ResearchRunService:
 
             with transaction.atomic():
                 session.summary = analysis["summary"]
-    
+
                 item_by_id = {
                     item.pk: item
                     for item in items
                 }
-    
+
                 for finding in analysis["findings"]:
                     evidence_item_ids = finding.get(
                         "evidence_item_ids",
                         [],
                     )
-    
+
                     supporting_items = [
                         item_by_id[item_id]
                         for item_id in evidence_item_ids
                         if item_id in item_by_id
                     ]
-    
+
                     saved_finding = ResearchFinding.objects.create(
                         session=session,
                         run=run,
@@ -221,22 +221,22 @@ class ResearchRunService:
                         confidence=finding["confidence"],
                         importance=finding["importance"],
                     )
-    
+
                     saved_finding.supporting_items.set(supporting_items)
-    
-    
+
+
                 # -------------------------------------------------
                 # 5. COMPLETE
                 # -------------------------------------------------
-    
+
                 run.status = ResearchRun.Status.COMPLETED
-    
+
                 run.stage = ResearchRun.Stage.COMPLETED
-    
+
                 run.stage_message = "Research complete."
-    
+
                 run.completed_at = timezone.now()
-    
+
                 run.save(
                     update_fields=[
                         "search_count",
@@ -247,10 +247,10 @@ class ResearchRunService:
                         "completed_at",
                     ]
                 )
-    
-    
+
+
                 session.status = session.Status.COMPLETED
-    
+
                 session.save(
                     update_fields=[
                         "summary",
@@ -258,7 +258,7 @@ class ResearchRunService:
                         "updated_at",
                     ]
                 )
-    
+
 
             return run
 
