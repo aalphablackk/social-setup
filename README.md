@@ -50,7 +50,7 @@ python manage.py run_research_worker
 
 Keep this worker running while using Research. On local MySQL development, Huey stores queued work in the ignored file `logs/research-queue.db`. When the application is configured to use PostgreSQL, the queue uses the same PostgreSQL service. Set `RESEARCH_WORKER_COUNT` to change the number of worker threads; the default is 2.
 
-For deployment, run the web application and `python manage.py run_research_worker` as separate processes against the same database. The PostgreSQL database role must be able to create Huey queue tables the first time the worker starts.
+For deployment, run the web application and `python manage.py run_research_worker` as separate processes against the same database. The PostgreSQL database role must be able to create Huey queue tables when the application or worker starts for the first time.
 
 ## Environment variables
 
