@@ -1,7 +1,5 @@
 def landing(request):
     """Render the public Workbeam introduction and product tour."""
-    from django.urls import reverse
-
     if request.user.is_authenticated:
         primary_url = reverse("home")
         primary_label = "Go to your workspace"
