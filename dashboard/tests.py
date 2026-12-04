@@ -45,6 +45,13 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, "Taylor")
         self.assertNotContains(response, "Good afternoon, James")
 
+    def test_workspace_uses_shared_brand_mark_and_favicon(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
+
     def test_stepper_starts_with_brand_setup_for_new_user(self):
         response = self.client.get(reverse("home"))
 
@@ -167,6 +174,8 @@ class LandingPageTests(TestCase):
         self.assertEqual(response.context["research_url"], reverse("accounts:register"))
         self.assertContains(response, "Create better content by understanding")
         self.assertContains(response, "THE WORKFLOW")
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
 
     def test_landing_page_remains_public_for_authenticated_users(self):
         user = User.objects.create_user(
