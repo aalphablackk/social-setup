@@ -9,7 +9,10 @@ from brands.models import Brand, BrandKnowledge
 User = get_user_model()
 
 
-@override_settings(LOGIN_URL="/accounts/login/")
+@override_settings(
+    LOGIN_URL="/accounts/login/",
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
 class BrandBrainTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
