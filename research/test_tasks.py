@@ -107,6 +107,20 @@ class ResearchTaskTests(TestCase):
         enqueue_mock.assert_called_once_with(self.run.pk)
 
     @patch("research.tasks.enqueue_research_run")
+    def test_old_pending_run_without_worker_is_requeued(self, enqueue_mock):
+        old_time = timezone.now() - timedelta(minutes=30)
+        self.run.last_activity_at = old_time
+        self.run.save(update_fields=["last_activity_at"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            recovered = recover_stale_research_runs.call_local()
+
+        self.run.refresh_from_db()
+        self.assertEqual(recovered, 1)
+        self.assertEqual(self.run.status, ResearchRun.Status.PENDING)
+        enqueue_mock.assert_called_once_with(self.run.pk)
+
+    @patch("research.tasks.enqueue_research_run")
     def test_recent_run_is_not_recovered(self, enqueue_mock):
         self.run.status = ResearchRun.Status.RUNNING
         self.run.started_at = timezone.now()
