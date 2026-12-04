@@ -1,6 +1,6 @@
 # Workbeam Phase 1 — Brand Brain
 
-**Branch:** `feature/public-landing-page-tour`  
+**Branch:** `feature/public-landing-page-tour`
 **Status:** Phase 1 implementation and final audit committed; latest local verification and product-owner review pending.
 
 ## Goal
