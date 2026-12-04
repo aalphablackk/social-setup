@@ -4,8 +4,8 @@
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest code-validation commit:** `11c14ba3a38ea12aa6794e6a11d4516c2d64ae94` (documentation and CI commits follow this baseline)  
-**Overall status:** Implementation substantially complete; final acceptance gates remain open. PR is open, draft and unmerged.
+**Latest validated head:** `423526b927e5d5bdc28fbf2ede8b52ba1bec7060`  
+**Overall status:** Implementation and automated regression validation complete; research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
 
 ## Phase tracker
 
@@ -19,15 +19,15 @@
 | 2.5 | Background execution | Implemented; production verification pending | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
-| 2.8 | Automated regression and local validation | Passed locally | 113 full-suite tests; 4 provider-focused tests; Django check and migration checks passed. |
+| 2.8 | Automated regression and CI validation | Passed | 115 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. Earlier local baseline: 113 tests. |
 | 2.9 | Research quality acceptance | Pending | Manually score representative Quick/Standard/Deep results for relevance, evidence support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
 | 2.11 | Production worker acceptance | Pending | Deploy the daemon against the actual Prisma Postgres environment; prove queue-table permissions, enqueue/consume, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | In progress | Added `.github/workflows/django-ci.yml` for PRs to `main` and pushes to the Phase 2 branch. The first remote run is not yet visible; inspect its result before marking this gate complete. |
+| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #30](https://github.com/aalphablackk/social-setup/actions/runs/47449882415) passed on head `423526b`; final PR review and acceptance remain. |
 
 ## Verified local validation
 
-Reported against commit `11c14ba` on 5 December 2026:
+Historical local verification reported against commit `11c14ba` on 5 December 2026 (before cached-input accounting was added):
 
 - `python manage.py test ai_providers` — 4 passed.
 - `python manage.py test` — 113 passed.
@@ -38,6 +38,17 @@ Reported against commit `11c14ba` on 5 December 2026:
 - `git status -sb` — clean and synchronized with origin.
 
 Some tests deliberately log simulated provider, analyzer and evidence failures while asserting recovery behavior. Those expected logs did not fail the suite.
+
+## Latest remote CI verification
+
+GitHub Actions run [#30](https://github.com/aalphablackk/social-setup/actions/runs/47449882415), head `423526b927e5d5bdc28fbf2ede8b52ba1bec7060`, completed successfully on 5 December 2026 using MySQL 8.4:
+
+- `python manage.py check` — passed.
+- `python manage.py makemigrations --check --dry-run` — passed.
+- `python manage.py migrate --noinput` — passed, including `ai_providers.0003_aiusage_cached_input_tokens`.
+- `python manage.py test --verbosity 2` — 115 tests passed in 3.798 seconds.
+
+The first CI attempt used MySQL 8.0, which Django 6.1 rejects; the workflow was corrected to MySQL 8.4. The next run exposed that analyzer validation tests instantiate the provider, so CI now supplies non-production placeholder API keys. The final run passed. These placeholders are test-only and do not enable external API calls.
 
 ## Research workload baseline
 
@@ -87,9 +98,9 @@ Sources: [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/prici
 The usage recorder now stores cached input tokens separately for Gemini and OpenAI. The estimator applies standard input rates only to uncached input and applies a separate cached-input rate to cached tokens. It fails closed (keeps cost blank) if cached-token metadata or the applicable cached rate is missing. Set the following model-specific rates in the deployment environment for the current model IDs: `GEMINI_INPUT_COST_PER_MILLION=0.75`, `GEMINI_CACHED_INPUT_COST_PER_MILLION=0.075`, `GEMINI_OUTPUT_COST_PER_MILLION=3.75`, `OPENAI_INPUT_COST_PER_MILLION=5.00`, `OPENAI_CACHED_INPUT_COST_PER_MILLION=0.50`, `OPENAI_OUTPUT_COST_PER_MILLION=30.00`. Google lists Gemini 3.8 Flash input/output rates changing to $1.50/$7.50 from 1 January 2027; update those deployment values then. These are standard-tier USD rates; confirm the account's billing tier and actual model IDs before enabling. Keep fallback-model cost blank unless that exact model's rates are configured.
 
 ### D. CI and final review
-- Ensure GitHub Actions runs on pull requests to `main` and pushes to the Phase 2 branch.
-- Run dependency installation, Django checks, migration consistency checks and the full test suite in CI using a MySQL service matching local development.
-- Inspect the final CI run on the latest head commit.
+- GitHub Actions is configured for pull requests to `main` and pushes to the Phase 2 branch.
+- CI run #30 passed dependency installation, Django checks, migration consistency, migrations and all 115 tests on MySQL 8.4.
+- Re-run CI for any subsequent code changes and inspect the latest head result.
 - Complete code review and confirm PR acceptance criteria.
 - Keep PR #3 unmerged until the acceptance gates above are closed.
 
@@ -99,4 +110,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Verified official model rates and implemented cached-input-aware token accounting with regression tests. The earlier 113-test local run predates this accounting change; latest CI must revalidate the expanded suite. Research quality review and production worker smoke test remain open.
+- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL-backed GitHub Actions workflow; implemented cached-input-aware usage accounting and migration; fixed CI environment compatibility; final CI run #30 passed all 115 tests on MySQL 8.4. Research quality review and production worker smoke test remain open.
