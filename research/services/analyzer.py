@@ -7,10 +7,8 @@ from research.models import ResearchFinding
 
 class ResearchAnalyzer:
     """
-    Analyzes collected research evidence using OpenAI.
+    Analyzes collected research evidence using the selected AI provider.
     """
-
-    MODEL = "gpt-5.6"
 
     EVIDENCE_LIMITS = {
         "quick": 6,
