@@ -153,10 +153,10 @@ Return this exact shape:
     def _apply_freshness(self, query, current_year):
         """Add the current year only when a query clearly asks about current data."""
         current_terms = (
-            "current", "latest", "trend", "trends", "demand",
-            "hiring", "jobs", "market", "performance",
-            "opportunities", "skills", "business", "technology",
-            "ai", "remote", "price", "pricing", "regulation",
+            "current", "latest", "recent", "trend", "trends", "demand",
+            "hiring", "jobs", "job market", "market size", "market growth",
+            "performance", "opportunities", "skills", "ai", "remote work",
+            "price", "prices", "pricing", "regulation", "salary", "wages",
         )
         query_lower = query.lower()
         if (
