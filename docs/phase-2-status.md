@@ -74,10 +74,17 @@ These are workload measurements, not a research-quality or cost-efficiency verdi
 This gate cannot be truthfully marked complete until run against the actual deployment environment.
 
 ### C. Pricing
-- Confirm current official pricing for the exact Gemini and OpenAI model IDs configured in production.
-- Store input and output USD-per-million-token rates in deployment secrets/environment configuration.
-- Verify cost calculations with known token fixtures for each model.
-- Keep fallback-model cost blank unless its own rate is configured. Never substitute the primary model's price.
+
+Official standard-tier text-token rates checked on 5 December 2026 for the model IDs currently configured in `setup/settings.py`:
+
+| Configured model | Input / 1M tokens | Output / 1M tokens | Effective period |
+|---|---:|---:|---|
+| `gemini-3.8-flash` | $0.75 | $3.75 | Through 31 December 2026; Google lists $1.50 / $7.50 from 1 January 2027 |
+| `gpt-5.6` (alias for GPT-5.6 Sol) | $5.00 | $30.00 | Current standard text-token rates |
+
+Sources: [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [OpenAI GPT-5.6 model pricing](https://developers.openai.com/api/docs/models/gpt-5.6-sol).
+
+Do not enable these values blindly yet. The current usage recorder stores aggregate input/output counts and the estimator applies the standard input rate to all input tokens. It does not separately record cached-input tokens or apply cached-input discounts. Before publishing cost estimates, either extend usage accounting and tests to handle cached tokens per provider, or verify and document that cached input is not used for these calls. Then set rates in the deployment environment and add a dated pricing review reminder for 1 January 2027. Keep fallback-model cost blank unless that exact model's rate is configured.
 
 ### D. CI and final review
 - Ensure GitHub Actions runs on pull requests to `main` and pushes to the Phase 2 branch.
@@ -92,4 +99,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Remote execution, quality review, verified pricing and production worker smoke test remain open.
+- **5 Dec 2026:** Updated local acceptance baseline from 112 to 113 passing tests (code-validation commit `11c14ba`); added this delivery tracker and a MySQL-backed GitHub Actions workflow. Verified official model rates and identified cached-input accounting as a prerequisite for trustworthy cost estimates. Remote CI, quality review and production worker smoke test remain open.
