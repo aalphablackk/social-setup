@@ -11,6 +11,7 @@ class AuthenticationViewTests(TestCase):
         self.user = User.objects.create_user(
             username="auth_tester",
             password="Strong-test-password-123",
+            email="tester@example.com",
         )
 
     def test_login_page_is_available(self):
@@ -18,6 +19,7 @@ class AuthenticationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "registration/login.html")
+        self.assertContains(response, reverse("accounts:register"))
 
     def test_valid_login_redirects_to_dashboard(self):
         response = self.client.post(
@@ -46,3 +48,70 @@ class AuthenticationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
         self.assertIn("_auth_user_id", self.client.session)
+
+
+class RegistrationViewTests(TestCase):
+    def valid_registration_data(self, **overrides):
+        data = {
+            "username": "new_member",
+            "first_name": "New",
+            "email": "new.member@example.com",
+            "password1": "A-strong-password-492!",
+            "password2": "A-strong-password-492!",
+        }
+        data.update(overrides)
+        return data
+
+    def test_registration_page_is_available(self):
+        response = self.client.get(reverse("accounts:register"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "registration/register.html")
+
+    def test_valid_registration_creates_user_and_logs_them_in(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            self.valid_registration_data(),
+        )
+
+        user = User.objects.get(username="new_member")
+        self.assertEqual(user.email, "new.member@example.com")
+        self.assertEqual(user.first_name, "New")
+        self.assertTrue(user.check_password("A-strong-password-492!"))
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_registration_rejects_duplicate_email_case_insensitively(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            self.valid_registration_data(email="TESTER@example.com"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "email",
+            "An account with this email address already exists.",
+        )
+        self.assertFalse(User.objects.filter(username="new_member").exists())
+
+    def test_registration_rejects_mismatched_passwords(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            self.valid_registration_data(password2="Different-password-123!"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "password2",
+            "The two password fields didn’t match.",
+        )
+        self.assertFalse(User.objects.filter(username="new_member").exists())
+
+    def test_authenticated_user_is_redirected_away_from_registration(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("accounts:register"))
+
+        self.assertRedirects(response, reverse("home"))
