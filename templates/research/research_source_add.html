@@ -58,6 +58,7 @@
                     name="name"
                     id="name"
                     class="form-control"
+                    maxlength="255"
                     value="{{ form_data.name|default:'' }}"
                     placeholder="e.g. Nigerian Architecture Market"
                     required
@@ -75,6 +76,7 @@
                     name="url"
                     id="url"
                     class="form-control"
+                    maxlength="1000"
                     value="{{ form_data.url|default:'' }}"
                     placeholder="https://example.com"
                 >
