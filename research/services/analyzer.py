@@ -68,17 +68,19 @@ class ResearchAnalyzer:
             reverse=True,
         )
 
-        ranked_items = ranked_items[:evidence_limit]
+        # Apply the evidence cap after removing empty documents. Otherwise,
+        # high-ranked search results without usable content can crowd out
+        # lower-ranked items that actually contain evidence for analysis.
+        ranked_items = [
+            item
+            for item in ranked_items
+            if (item.raw_content or "").strip()
+        ][:evidence_limit]
 
         evidence = []
 
         for item in ranked_items:
-            content = (
-                item.raw_content or ""
-            ).strip()
-
-            if not content:
-                continue
+            content = (item.raw_content or "").strip()
 
             published_at = getattr(item, "published_at", None)
             collected_at = getattr(item, "collected_at", None)
