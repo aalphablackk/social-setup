@@ -174,3 +174,25 @@ Branch: `feature/public-landing-page-tour`
 ### Validation
 - Local checks and tests must be run after pulling this branch. Do not treat the landing page as verified until the owner confirms system checks, tests and manual desktop/mobile review.
 - No merge to `main` has been performed.
+
+
+## Landing page and dashboard mobile design refinement — 2026-12-04
+
+### Landing page
+- Reworked the public page hierarchy and visual presentation with a stronger hero, clearer CTA hierarchy, more polished workspace preview, concise value band, workflow tour, principles grid and closing CTA.
+- Removed the separate green palette. Landing-page colors, surfaces, borders, radii, shadows and transitions now use Workbeam root design tokens from `app.css`.
+- Improved responsive navigation, hero preview, tour navigation and principle cards.
+- Kept Content Engine explicitly marked as in development.
+
+### Dashboard onboarding guide
+- Refined the guide's visual hierarchy, progress summary, card surfaces, current/completed/upcoming states and step markers.
+- Added a dedicated mobile layout with compact progress summary, structured step cards and full-width touch-friendly CTAs.
+- Added a narrow-screen breakpoint for very small devices.
+
+### CSS delivery
+- Added version query strings to the shared stylesheet references so browsers fetch the refreshed styles instead of relying on stale cached copies.
+- No database schema or migrations were changed.
+
+### Validation
+- Landing-page test assertions were updated to match the refreshed copy.
+- Local system checks, tests and desktop/mobile visual review are pending the owner's pull and verification.
