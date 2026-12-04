@@ -2,7 +2,7 @@
 
 **Branch:** `feature/research-engine-phase-2`
 **Base:** `main` at `af302ff375010a92d15fc707143cbd0faeb4c1c0`
-**Status:** In progress
+**Status:** Implementation complete; final acceptance verification pending
 **Product direction:** Complete Research Engine, balanced across research quality, execution reliability and user experience.
 
 ## Goals
@@ -140,7 +140,7 @@ Do not add duplicate models. Audit the existing models first and add fields only
 
 ## Implementation progress
 
-The first implementation work is on `feature/research-engine-phase-2`.
+The implementation is on `feature/research-engine-phase-2`. The local MySQL end-to-end workflow has now been demonstrated successfully. The final review adds a regression fix for complete finding-category totals; run the updated test suite before merging.
 
 - **2.1 Architecture audit:** existing models and services were reviewed. The existing data model is being extended rather than duplicated.
 - **2.2 Research planning:** the planner now uses the AI provider selected for the run, asks for different research angles, validates its JSON response, and removes duplicate queries.
@@ -155,7 +155,25 @@ The first implementation work is on `feature/research-engine-phase-2`.
 - **AI usage visibility:** successful provider calls now store provider, model, task type, input/output/total token counts and an optional estimated USD cost in Django Admin. Costs remain unset unless verified per-million-token rates are configured. Provider SDK retries are disabled so the queue owns bounded retries.
 - **Retry cost reduction:** research plans and completed search angles are persisted and reused after transient failures, preventing repeat planner calls and repeat Tavily searches for already-completed angles. Each run separately records actual Tavily request attempts and planned query count.
 
-Automated tests now also cover provider token accounting, configurable cost estimates, single-attempt provider calls and reuse of completed research angles after an interruption. The latest local test results predate these additional changes; the updated migrations, tests, local one-terminal command and Prisma queue connection still require verification in the user's Windows/MySQL environment. The branch is not ready to merge yet.
+Automated tests cover provider token accounting, configurable cost estimates, single-attempt provider calls, reuse of completed research angles after interruption, queue retries, stale-run recovery, evidence validation, source ownership and private research sessions. The user confirmed a successful local MySQL research run through the interface, including a Deep run with 8 planned searches, 8 Tavily requests and 32 collected sources; a second run using OpenAI is also visible in the run history. The previously reported local baseline was 111 passing tests before the final finding-category regression test was added. Run the current full suite and migration checks on the Windows/MySQL environment before merging. Production PostgreSQL/Huey deployment still requires a deployment smoke test.
+
+## Final acceptance verification
+
+| Check | Evidence / status |
+|---|---|
+| Local MySQL schema | User applied migrations after resolving the missing `completed_queries` column |
+| Local end-to-end research | Confirmed through the Workbeam interface |
+| Deep research | Run #28 completed: 8 planned searches, 8 Tavily requests, 32 sources |
+| Provider selection | Gemini and OpenAI both appear in completed run history |
+| Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
+| Ownership and access | Automated tests cover private sessions and cross-user brand selection |
+| Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
+| Finding category summary | Final review corrected category counts to include every supported finding type; regression test added |
+| Full current test suite | Pending rerun after the final category-count regression test |
+| Migration consistency | Run `makemigrations --check --dry-run` and inspect `migrate --plan` before merge |
+| Production worker | Not yet deployed; verify PostgreSQL queue-table permissions and daemon startup before production use |
+
+The local run is functional evidence, not a substitute for testing all three research depths and both provider configurations under controlled conditions. The current automated suite is the primary regression gate; production deployment remains a separate operational acceptance step.
 
 ## Out of scope
 
