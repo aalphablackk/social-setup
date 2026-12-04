@@ -893,7 +893,19 @@ class ResearchRunServiceTests(TestCase):
     def test_successful_run_saves_findings(
         self, web_service_class, analyzer_class
     ):
-        web_service_class.return_value.collect_for_session.return_value = []
+        source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Supporting website",
+            url="https://example.com/research",
+        )
+        item = ResearchItem.objects.create(
+            source=source,
+            title="Supporting evidence",
+            url="https://example.com/research",
+            raw_content="Evidence about customer time management.",
+        )
+        web_service_class.return_value.collect_for_session.return_value = [item]
 
         analyzer_class.return_value.analyze.return_value = {
             "summary": "Audience research summary.",
@@ -908,6 +920,7 @@ class ResearchRunServiceTests(TestCase):
                     "related_questions": ["How can tasks be automated?"],
                     "content_opportunities": ["A productivity guide"],
                     "evidence": "Repeated audience feedback.",
+                    "evidence_item_ids": [item.pk],
                     "confidence": "high",
                     "importance": 8,
                 }
@@ -990,7 +1003,19 @@ class ResearchRunServiceTests(TestCase):
         web_service_class,
         analyzer_class,
     ):
-        web_service_class.return_value.collect_for_session.return_value = []
+        source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Rollback evidence",
+            url="https://example.com/rollback",
+        )
+        item = ResearchItem.objects.create(
+            source=source,
+            title="Rollback evidence",
+            url="https://example.com/rollback",
+            raw_content="Evidence used to test rollback.",
+        )
+        web_service_class.return_value.collect_for_session.return_value = [item]
         analyzer_class.return_value.analyze.return_value = {
             "summary": "This summary must not be saved.",
             "findings": [
@@ -998,6 +1023,7 @@ class ResearchRunServiceTests(TestCase):
                     "finding_type": "problem",
                     "topic": "First finding",
                     "finding": "A valid first finding.",
+                    "evidence_item_ids": [item.pk],
                     "confidence": "high",
                     "importance": 7,
                 },
@@ -1005,6 +1031,7 @@ class ResearchRunServiceTests(TestCase):
                     "finding_type": "problem",
                     "topic": "Broken finding",
                     # Missing required "finding" value triggers a write error.
+                    "evidence_item_ids": [item.pk],
                     "confidence": "medium",
                     "importance": 5,
                 },
