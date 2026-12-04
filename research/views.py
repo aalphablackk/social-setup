@@ -281,29 +281,10 @@ def research_source_add(request, pk):
 @login_required
 @require_POST
 def research_run(request, pk):
-    provider_settings = get_provider_settings()
-    enabled_providers = get_enabled_providers()
-
-    provider_name = request.POST.get(
-        "provider",
-        provider_settings.default_provider,
-    )
-
-    if provider_name not in enabled_providers:
-        return JsonResponse(
-            {
-                "error": (
-                    "The selected AI provider is disabled "
-                    "or unavailable."
-                )
-            },
-            status=400,
-        )
-
     posted_depth = request.POST.get("depth")
 
-    # Claim the session before starting the worker. The row lock prevents
-    # two requests from starting separate runs for the same session.
+    # Check ownership and claim the session before starting the worker.
+    # The row lock prevents two requests from starting separate runs.
     with transaction.atomic():
         session = get_object_or_404(
             ResearchSession.objects.select_for_update(),
@@ -313,6 +294,24 @@ def research_run(request, pk):
 
         if session.status == ResearchSession.Status.RESEARCHING:
             return redirect("research:detail", pk=session.pk)
+
+        provider_settings = get_provider_settings()
+        enabled_providers = get_enabled_providers()
+        provider_name = request.POST.get(
+            "provider",
+            provider_settings.default_provider,
+        )
+
+        if provider_name not in enabled_providers:
+            return JsonResponse(
+                {
+                    "error": (
+                        "The selected AI provider is disabled "
+                        "or unavailable."
+                    )
+                },
+                status=400,
+            )
 
         if posted_depth in ResearchSession.Depth.values:
             session.depth = posted_depth
