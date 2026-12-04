@@ -21,6 +21,8 @@ class AuthenticationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "registration/login.html")
         self.assertContains(response, reverse("accounts:register"))
+        self.assertContains(response, "wb-brand-lockup")
+        self.assertContains(response, "favicon.svg")
 
     def test_valid_login_redirects_to_dashboard(self):
         response = self.client.post(
