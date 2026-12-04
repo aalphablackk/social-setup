@@ -49,6 +49,16 @@ def get_user_friendly_error(exc):
             "Please check the provider configuration."
         )
 
+    error_name = type(exc).__name__.lower()
+    if any(
+        marker in error_name
+        for marker in ("timeout", "connection", "connecterror")
+    ):
+        return (
+            "Workbeam could not connect to a research service. "
+            "Please try again in a moment."
+        )
+
     if (
         "no research evidence" in message
         or "does not contain usable content" in message
