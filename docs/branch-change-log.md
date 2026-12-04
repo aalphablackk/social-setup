@@ -266,3 +266,21 @@ Branch: `feature/public-landing-page-tour`
 - A single source without a website address represents a general web search. The UI explains this behavior, and duplicate domains or multiple general sources are rejected.
 - Source creation locks the research session while checking duplicates and saving, preventing simultaneous requests from adding the same domain.
 - Added tests for strict domain filtering, correct result-to-source mapping, duplicate domains and the single general source rule.
+
+
+## Shared Workbeam branding and page theme — 2026-12-04
+
+### Branding
+- Added `templates/components/brand_mark.html` as the shared logo component, using the same purple Workbeam symbol and wordmark on the landing page, workspace navigation, mobile navigation, sign-in and registration pages.
+- Added `static/favicon.svg` and included it on the landing page, account pages and shared application shell so the Workbeam mark appears in the browser tab.
+- Added matching theme-color metadata and cache-busting query strings for the favicon and shared stylesheet.
+
+### Visual consistency
+- Extended the existing root-token design system to the shared logo, authentication cards, page headings, cards, accordion items, form controls, buttons, alerts, dropdowns, tables and navigation.
+- Updated sign-in and registration pages to use the same surfaces, typography, controls and spacing as the rest of Workbeam.
+- Applied theme-aware navigation styles for the navbar, dropdowns and mobile offcanvas menu.
+- Preserved the Bootstrap grid sizing for the workspace content area while refining page spacing and responsive behavior.
+
+### Tests and verification
+- Added template assertions for the shared logo and favicon on the dashboard, landing page and sign-in page.
+- Local browser review and the updated full Django test suite are still required after pulling the branch.
