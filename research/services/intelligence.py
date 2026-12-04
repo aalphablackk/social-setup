@@ -107,6 +107,8 @@ class ResearchIntelligenceService:
             return 0.25
 
         age = now - published_at
+        if age < timedelta(0):
+            return 0.25
         if age <= timedelta(days=1):
             return 1.0
         if age <= timedelta(days=7):
