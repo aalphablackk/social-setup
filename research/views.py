@@ -299,12 +299,17 @@ def research_source_add(request, pk):
             )
 
         if url:
-            # A website source focuses future searches on the selected
-            # domains, so it replaces the automatic general-web source.
+            # Website sources focus future searches on selected domains.
             session.sources.filter(
                 source_type=ResearchSource.SourceType.WEB,
                 is_active=True,
                 url="",
+            ).update(is_active=False)
+        else:
+            # A general source switches the session back to wider web search.
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                is_active=True,
             ).update(is_active=False)
 
         ResearchSource.objects.create(
