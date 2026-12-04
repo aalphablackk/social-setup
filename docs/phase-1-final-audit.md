@@ -64,7 +64,17 @@ The review covered the user-facing templates and the views, forms, models, URLs 
 - Uses the selected website domains to restrict Tavily searches when all sources are website-specific; results are stored under the matching source. A single source without a URL enables wider web search.
 - Keeps session, source and status lookups scoped to the signed-in owner.
 
-## Shared branding and visual consistency\n\n- Added one reusable Workbeam logo component and used it in the signed-in workspace navigation, mobile navigation, landing page and account pages.\n- Added a matching SVG favicon and theme-color metadata to every standalone page; pages using the shared base inherit it automatically.\n- Standardised page surfaces, cards, headings, form controls, buttons, alerts, dropdowns, tables and accordion states with the existing Workbeam root tokens.\n- Applied the same visual language to sign-in and registration pages, including dark-theme-ready surfaces and the shared logo.\n- Kept page-specific Brand and Research layouts, but aligned their typography, surfaces, spacing and controls with the shared theme.\n- Added cache-busting versions for the shared stylesheet and favicon.\n- Applied the saved light/dark theme preference on the landing, sign-in and registration pages as well as the signed-in workspace.\n\n## Tests added
+## Shared branding and visual consistency
+
+- Added one reusable Workbeam logo component and used it in the signed-in workspace navigation, mobile navigation, landing page and account pages.
+- Added a matching SVG favicon and theme-color metadata to every standalone page; pages using the shared base inherit it automatically.
+- Standardised page surfaces, cards, headings, form controls, buttons, alerts, dropdowns, tables and accordion states with the existing Workbeam root tokens.
+- Applied the same visual language to sign-in and registration pages, including dark-theme-ready surfaces and the shared logo.
+- Kept page-specific Brand and Research layouts, but aligned their typography, surfaces, spacing and controls with the shared theme.
+- Added cache-busting versions for the shared stylesheet and favicon.
+- Applied the saved light/dark theme preference on the landing, sign-in and registration pages as well as the signed-in workspace.
+
+## Tests added
 
 The audit adds coverage for:
 - Readable industry labels.
@@ -80,7 +90,8 @@ The audit adds coverage for:
 - Web-only source validation, invalid URLs, duplicate website domains and the single general-source rule.
 - Source soft removal and cross-user removal denial.
 - Rolling back partial findings when result persistence fails.
-- Keeping reliability labels connected to the model's confidence values in the Research detail page.\n- Rendering the shared Workbeam logo and favicon on the dashboard, public landing page and sign-in page.
+- Keeping reliability labels connected to the model's confidence values in the Research detail page.
+- Rendering the shared Workbeam logo and favicon on the dashboard, public landing page and sign-in page.
 
 The last owner-run full suite before this audit passed 67 tests. The workflow audit added 24 test methods. The branding and shared-theme update adds 3 more tests, so the expected updated suite count is 94. The exact result must be confirmed by running the commands below on the updated branch.
 
