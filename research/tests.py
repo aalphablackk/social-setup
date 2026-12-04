@@ -1379,3 +1379,80 @@ class ResearchAnalyzerValidationTests(TestCase):
 
         self.assertEqual(result, expected_result)
         provider.generate_text.assert_called_once()
+
+
+class ResearchRetryReuseTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="research_retry_reuse_user",
+            password="test-password",
+        )
+        self.session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Retry-safe research",
+            research_brief="Understand the market.",
+            depth=ResearchSession.Depth.QUICK,
+        )
+        self.source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="General web research",
+        )
+        self.run = ResearchRun.objects.create(
+            session=self.session,
+            provider="gemini",
+            depth=ResearchSession.Depth.QUICK,
+            status=ResearchRun.Status.PENDING,
+            queries=["first research angle", "second research angle"],
+            search_count=2,
+            completed_queries=["first research angle"],
+        )
+        self.first_item = ResearchItem.objects.create(
+            source=self.source,
+            title="Previously collected evidence",
+            url="https://example.com/first",
+            raw_content="Previously collected evidence content.",
+            metadata={"research_query": "first research angle"},
+        )
+        ResearchRunItem.objects.create(
+            run=self.run,
+            item=self.first_item,
+        )
+
+    def test_retry_reuses_saved_plan_and_only_searches_incomplete_angles(self):
+        service = WebResearchService.__new__(WebResearchService)
+
+        with patch.object(
+            service,
+            "search",
+            return_value=[
+                {
+                    "title": "New evidence",
+                    "url": "https://example.com/second",
+                    "raw_content": "New evidence content.",
+                    "published_at": None,
+                    "metadata": {"score": 0.9},
+                }
+            ],
+        ) as search_mock, patch(
+            "research.services.web.ResearchPlanner"
+        ) as planner_mock:
+            items = service.collect_for_session(self.session, self.run)
+
+        planner_mock.assert_not_called()
+        search_mock.assert_called_once_with(
+            "second research angle",
+            max_results=3,
+        )
+        self.run.refresh_from_db()
+        self.assertEqual(
+            self.run.completed_queries,
+            ["first research angle", "second research angle"],
+        )
+        self.assertEqual(len(items), 2)
+        self.assertEqual(
+            {item.pk for item in items},
+            {self.first_item.pk, self.run.run_items.get(
+                item__url="https://example.com/second"
+            ).item_id},
+        )
