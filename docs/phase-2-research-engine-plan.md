@@ -171,7 +171,7 @@ Latest local validation reported by the user (5 December 2026, commit `11c14ba`)
 
 Production PostgreSQL/Huey deployment still requires a separate smoke test.
 
-GitHub Actions run #36 passed on 5 December 2026 at commit `1ba769c0f699fd19a5cd6533798e65113e154fda`: Django check, migration consistency, migration application (including `ai_providers.0003_aiusage_cached_input_tokens`) and the complete 117-test suite passed on MySQL 8.4.
+GitHub Actions run #55 passed on 5 December 2026 at commit `7104880d9158ea6fdc9ad2af914665a4d2034e10`: the MySQL 8.4 job passed Django check, migration consistency, migrations (including `ai_providers.0003_aiusage_cached_input_tokens`) and all 117 tests. The PostgreSQL 16 job created Huey tables with an admin connection and passed queue/schedule/result/counter CRUD using a runtime role without schema CREATE privilege.
 
 ## Final acceptance verification
 
@@ -189,7 +189,7 @@ GitHub Actions run #36 passed on 5 December 2026 at commit `1ba769c0f699fd19a5cd
 | Full current test suite | 113 passed in the earlier local baseline; 117 passed in GitHub Actions run #36 on MySQL 8.4 (commit `1ba769c`) |
 | Django system check | Passed on 5 December 2026 |
 | Migration consistency | Local `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations. CI run #30 also passed migration consistency and applied all migrations including cached-token migration. |
-| Production worker | Packaging exists; production PostgreSQL queue-table permissions and daemon startup have not yet been smoke-tested |
+| Production worker | Explicit queue schema provisioning and PostgreSQL least-privilege CRUD smoke test pass in CI; actual Vercel/Prisma daemon startup and task consumption remain to be verified |
 
 ## Efficiency assessment and remaining validation
 
