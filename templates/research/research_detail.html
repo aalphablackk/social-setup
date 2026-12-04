@@ -1681,9 +1681,18 @@
                                     {% if item.published_at %}
                                         <span class="research-evidence-date">
                                             <i class="bi bi-calendar3"></i>
-                                            {{ item.published_at|date:"M d, Y" }}
+                                            Published {{ item.published_at|date:"M d, Y" }}
+                                        </span>
+                                    {% else %}
+                                        <span class="research-evidence-date">
+                                            Publication date not available
                                         </span>
                                     {% endif %}
+
+                                    <span class="research-evidence-date">
+                                        <i class="bi bi-clock-history"></i>
+                                        Collected {{ item.collected_at|date:"M d, Y" }}
+                                    </span>
 
                                     {% if item.url %}
                                         <a
