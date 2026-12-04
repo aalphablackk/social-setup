@@ -77,5 +77,6 @@ python manage.py test
 - The earlier pending registration-test note above is superseded by this later successful local test run.
 
 ### Acceptance
-- Final local validation after pulling the configuration and documentation updates: `python manage.py check` reported no issues; `python manage.py makemigrations --check --dry-run` reported no changes; `python manage.py test` passed all 43 tests in 101.018 seconds. The local working tree was clean and synchronized with the feature branch.
+- Local validation of the Phase 0 configuration and documentation updates: `python manage.py check` reported no issues; `python manage.py makemigrations --check --dry-run` reported no changes; `python manage.py test` passed all 43 tests in 101.018 seconds, and the working tree was clean and synchronized at that point.
+- A final follow-up added the documented `OPENAI_MODEL` environment setting so the optional model value in `.env.example` is actually consumed by the OpenAI provider. Re-run the system check and full test suite after pulling this last commit before Phase 0 acceptance.
 - No merge to `main` has been performed.
