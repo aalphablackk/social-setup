@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
 import threading
@@ -345,6 +345,7 @@ def research_run(request, pk):
 
 
 @login_required
+@require_GET
 def research_run_status(request, pk):
     session = get_object_or_404(
         ResearchSession,
@@ -367,6 +368,18 @@ def research_run_status(request, pk):
             "search_count": 0,
             "result_count": 0,
             "error": None,
+        })
+
+    if session.status == ResearchSession.Status.FAILED and (
+        not run or run.status != ResearchRun.Status.FAILED
+    ):
+        return JsonResponse({
+            "status": "failed",
+            "stage": "failed",
+            "message": "Research could not be completed. Please try again.",
+            "search_count": 0,
+            "result_count": 0,
+            "error": "Research could not be completed. Please try again.",
         })
 
     if not run:
