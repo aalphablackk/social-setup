@@ -4,7 +4,7 @@
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest validated head:** `1ba769c0f699fd19a5cd6533798e65113e154fda`  
+**Latest validated code commit:** `7104880d9158ea6fdc9ad2af914665a4d2034e10`  
 **Overall status:** Implementation and automated regression validation complete; research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
 
 ## Phase tracker
@@ -102,7 +102,7 @@ The usage recorder now stores cached input tokens separately for Gemini and Open
 
 ### D. CI and final review
 - GitHub Actions is configured for pull requests to `main` and pushes to the Phase 2 branch.
-- CI run #30 passed dependency installation, Django checks, migration consistency, migrations and all 115 tests on MySQL 8.4.
+- CI run #55 passed both jobs: MySQL 8.4 dependency installation, Django checks, migration consistency, migrations and all 117 tests; PostgreSQL 16 queue schema provisioning and CRUD using a runtime role without schema CREATE.
 - Re-run CI for any subsequent code changes and inspect the latest head result.
 - Complete code review and confirm PR acceptance criteria.
 - Keep PR #3 unmerged until the acceptance gates above are closed.
