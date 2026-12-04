@@ -11,6 +11,8 @@ from ai_providers.services import GeminiProvider
     GEMINI_API_KEY="test-key",
     GEMINI_MODEL="gemini-3.8-flash",
     GEMINI_FALLBACK_MODEL="",
+    GEMINI_INPUT_COST_PER_MILLION="2.0",
+    GEMINI_OUTPUT_COST_PER_MILLION="4.0",
 )
 class GeminiProviderTests(TestCase):
     @patch("ai_providers.services.genai.Client")
@@ -40,6 +42,7 @@ class GeminiProviderTests(TestCase):
         self.assertEqual(usage.input_tokens, 120)
         self.assertEqual(usage.output_tokens, 80)
         self.assertEqual(usage.total_tokens, 200)
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00056000")
 
     @patch("ai_providers.services.genai.Client")
     def test_server_error_is_not_retried_inside_provider(self, client_class):
