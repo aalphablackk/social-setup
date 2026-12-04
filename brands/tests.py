@@ -76,6 +76,12 @@ class BrandBrainTests(TestCase):
         self.assertNotContains(response, "Other User Brand")
         self.assertNotContains(response, inactive.name)
 
+    def test_industry_code_has_a_readable_display_label(self):
+        self.brand.industry = "technology"
+        self.brand.save(update_fields=["industry"])
+
+        self.assertEqual(self.brand.industry_display, "Technology")
+
     def test_brand_create_assigns_authenticated_owner(self):
         response = self.client.post(
             reverse("brands:create"),
