@@ -8,19 +8,7 @@ class BrandForm(forms.ModelForm):
 
     INDUSTRY_CHOICES = [
         ("", "Choose an industry"),
-        ("technology", "Technology"),
-        ("beauty", "Beauty & Skincare"),
-        ("fashion", "Fashion"),
-        ("food", "Food & Beverage"),
-        ("education", "Education"),
-        ("finance", "Finance"),
-        ("health", "Health & Wellness"),
-        ("real_estate", "Real Estate"),
-        ("ecommerce", "E-commerce"),
-        ("entertainment", "Entertainment"),
-        ("professional_services", "Professional Services"),
-        ("travel", "Travel"),
-        ("other", "Other"),
+        *Brand.INDUSTRY_CHOICES,
     ]
 
     AUDIENCE_CHOICES = [
