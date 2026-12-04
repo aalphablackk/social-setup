@@ -121,5 +121,7 @@ Branch: `feature/phase-1-brand-brain`
 - Do not treat Phase 1 as accepted or merge-ready until the local checks and full test suite pass and the owner reviews the UI.
 - No merge to `main` has been performed.
 
-- Follow-up UX improvement: successful brand creation/profile updates and knowledge add/edit/remove actions now display confirmation alerts using the project's existing Django messages/alerts component.
+
+### Brand Brain UX and test follow-up
+- Successful brand creation/profile updates and knowledge add/edit/remove actions now display confirmation alerts using the project's existing Django messages/alerts component.
 - Added explicit tests for POST-only knowledge removal and preservation of the original source when editing imported/website-derived knowledge.
