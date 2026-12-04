@@ -38,3 +38,15 @@ python manage.py check
 python manage.py test accounts
 python manage.py test
 ```
+
+## Registration test-fixture correction — 2026-12-04
+
+### Changes
+- Added a per-test existing user fixture to `RegistrationViewTests`.
+- The fixture supplies the account needed by the case-insensitive duplicate-email test and the authenticated-user redirect test.
+- Kept the registration view and duplicate-email validation behavior unchanged; the failures were caused by incomplete test setup.
+
+### Validation status
+- The correction has been committed to `feature/social-setup-foundation`.
+- Local execution of `python manage.py test accounts` and the full suite is pending after the developer pulls this commit.
+- Do not mark the test suite as passing until those local commands complete successfully.
