@@ -64,7 +64,7 @@ The review covered the user-facing templates and the views, forms, models, URLs 
 - Uses the selected website domains to restrict Tavily searches when all sources are website-specific; results are stored under the matching source. A single source without a URL enables wider web search.
 - Keeps session, source and status lookups scoped to the signed-in owner.
 
-## Tests added
+## Shared branding and visual consistency\n\n- Added one reusable Workbeam logo component and used it in the signed-in workspace navigation, mobile navigation, landing page and account pages.\n- Added a matching SVG favicon and theme-color metadata to every standalone page; pages using the shared base inherit it automatically.\n- Standardised page surfaces, cards, headings, form controls, buttons, alerts, dropdowns, tables and accordion states with the existing Workbeam root tokens.\n- Applied the same visual language to sign-in and registration pages, including dark-theme-ready surfaces and the shared logo.\n- Kept page-specific Brand and Research layouts, but aligned their typography, surfaces, spacing and controls with the shared theme.\n- Added cache-busting versions for the shared stylesheet and favicon.\n\n## Tests added
 
 The audit adds coverage for:
 - Readable industry labels.
@@ -80,9 +80,9 @@ The audit adds coverage for:
 - Web-only source validation, invalid URLs, duplicate website domains and the single general-source rule.
 - Source soft removal and cross-user removal denial.
 - Rolling back partial findings when result persistence fails.
-- Keeping reliability labels connected to the model's confidence values in the Research detail page.
+- Keeping reliability labels connected to the model's confidence values in the Research detail page.\n- Rendering the shared Workbeam logo and favicon on the dashboard, public landing page and sign-in page.
 
-The last owner-run full suite before this audit passed 67 tests. The audit adds 24 test methods, so the expected updated suite count is 91. The exact result must be confirmed by running the commands below on the updated branch.
+The last owner-run full suite before this audit passed 67 tests. The workflow audit added 24 test methods. The branding and shared-theme update adds 3 more tests, so the expected updated suite count is 94. The exact result must be confirmed by running the commands below on the updated branch.
 
 ## Validation commands
 
