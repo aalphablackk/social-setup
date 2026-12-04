@@ -41,6 +41,9 @@ if DATABASE_ENGINE == "django.db.backends.postgresql":
     huey = PostgresHuey(
         "workbeam-research",
         connection=_postgres_queue_connection,
+        # Prisma Postgres application traffic uses a transaction pooler.
+        # LISTEN/NOTIFY requires session affinity, so use Huey polling.
+        blocking=False,
     )
 else:
     # Local MySQL development uses a durable SQLite queue file. This keeps
