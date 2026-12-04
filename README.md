@@ -67,7 +67,7 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `GEMINI_API_KEY`: required only when Gemini is enabled/selected.
 - `OPENAI_API_KEY`: required only when OpenAI is enabled/selected.
 - `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `OPENAI_MODEL`: optional model selection.
-- `GEMINI_INPUT_COST_PER_MILLION`, `GEMINI_OUTPUT_COST_PER_MILLION`, `OPENAI_INPUT_COST_PER_MILLION`, `OPENAI_OUTPUT_COST_PER_MILLION`: optional verified USD pricing rates. Token counts are recorded even when rates are blank; estimated costs remain blank rather than using guessed prices. Configure rates for the primary model currently selected; fallback-model token usage is recorded without applying the primary model's price.
+- `GEMINI_INPUT_COST_PER_MILLION`, `GEMINI_CACHED_INPUT_COST_PER_MILLION`, `GEMINI_OUTPUT_COST_PER_MILLION`, `OPENAI_INPUT_COST_PER_MILLION`, `OPENAI_CACHED_INPUT_COST_PER_MILLION`, `OPENAI_OUTPUT_COST_PER_MILLION`: optional verified USD pricing rates. Cached input tokens are tracked separately; estimated costs remain blank if cached-token metadata or the matching cached rate is unavailable. Configure rates for the primary model currently selected; fallback-model token usage is recorded without applying the primary model's price.
 
 - `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`: Django environment configuration.
 - `EMAIL_BACKEND`: environment variable consumed by the Django 6.1 `MAILERS["default"]["BACKEND"]` configuration. Defaults to the console backend for local development.
