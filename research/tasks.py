@@ -225,6 +225,8 @@ def recover_stale_research_runs():
                 run.save(
                     update_fields=["stage_message", "last_activity_at"]
                 )
+                run.session.status = ResearchSession.Status.RESEARCHING
+                run.session.save(update_fields=["status", "updated_at"])
                 transaction.on_commit(
                     lambda queued_run_id=run.pk: enqueue_research_run(
                         queued_run_id
