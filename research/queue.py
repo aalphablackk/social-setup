@@ -11,12 +11,30 @@ if DATABASE_ENGINE == "django.db.backends.postgresql":
 
     def _postgres_queue_connection():
         database = settings.DATABASES["default"]
+        allowed_options = {
+            "sslmode",
+            "sslrootcert",
+            "sslcert",
+            "sslkey",
+            "connect_timeout",
+            "application_name",
+            "options",
+            "hostaddr",
+            "target_session_attrs",
+            "channel_binding",
+        }
+        connection_options = {
+            key: value
+            for key, value in database.get("OPTIONS", {}).items()
+            if key in allowed_options
+        }
         return psycopg.connect(
             dbname=database["NAME"],
             user=database.get("USER") or None,
             password=database.get("PASSWORD") or None,
             host=database.get("HOST") or None,
             port=database.get("PORT") or None,
+            **connection_options,
         )
 
     # Reuse the production PostgreSQL service for the task queue.
