@@ -218,14 +218,31 @@ def research_source_add(request, pk):
         name = request.POST.get("name", "").strip()
         url = request.POST.get("url", "").strip()
 
-        if source_type != ResearchSource.SourceType.WEB or not name:
+        error = None
+        if source_type != ResearchSource.SourceType.WEB:
+            error = "Web sources are the only source type supported right now."
+        elif not name:
+            error = "Enter a name for this source."
+        elif len(name) > 255:
+            error = "Keep the source name to 255 characters or fewer."
+        elif len(url) > 1000:
+            error = "The source URL is too long."
+        elif url:
+            try:
+                URLValidator(schemes=["http", "https"])(url)
+            except ValidationError:
+                error = "Enter a valid web address starting with http:// or https://."
+
+        if error:
             return render(
                 request,
                 "research/research_source_add.html",
                 {
                     "session": session,
-                    "error": "Only Web research sources are currently supported.",
+                    "error": error,
+                    "form_data": request.POST,
                 },
+                status=400,
             )
 
         # Prevent duplicate URLs within the same session.
