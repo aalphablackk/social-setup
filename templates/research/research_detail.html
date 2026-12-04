@@ -624,7 +624,7 @@
             </span>
 
             <h2>
-                What Matters Now
+                Key findings
             </h2>
 
             <p>
@@ -682,7 +682,7 @@
                                             </span>
 
                                             <span>
-                                                {{ finding.get_reliability_display }}
+                                                {{ finding.get_confidence_display }}
                                                 reliability
                                             </span>
 
@@ -812,7 +812,7 @@
                                                     </small>
 
                                                     <strong>
-                                                        {{ ranked.reliability_score|floatformat:0 }}%
+                                                        {{ ranked.confidence_score|floatformat:0 }}%
                                                         </strong>
 
                                                     </div>
@@ -1057,7 +1057,7 @@
                                                 </span>
 
                                                 <span>
-                                                    {{ finding.get_reliability_display }}
+                                                    {{ finding.get_confidence_display }}
                                                     reliability
                                                 </span>
 
@@ -1291,7 +1291,7 @@
                                         </span>
 
                                         <span>
-                                            {{ finding.get_reliability_display }}
+                                            {{ finding.get_confidence_display }}
                                             reliability
                                         </span>
 
@@ -1478,7 +1478,7 @@
             </h3>
 
             <p>
-                Run the research to generate key insights.
+                Start research to see the key findings.
             </p>
 
         </div>
@@ -1499,15 +1499,15 @@
             <div>
 
                 <span class="research-section-eyebrow">
-                    Signals
+                    Findings
                 </span>
 
                 <h2>
-                    Research Signals
+                    What we found
                 </h2>
 
                 <p>
-                    A quick view of what surfaced during research.
+                    A quick summary of the main things found.
                 </p>
 
             </div>
@@ -1588,7 +1588,7 @@
                 </span>
 
                 <h2>
-                    Research Evidence
+                    Research details
                 </h2>
 
                 <p>
@@ -1729,11 +1729,11 @@
                 </div>
 
                 <h3>
-                    No research evidence yet
+                    No information collected yet
                 </h3>
 
                 <p>
-                    Run the research to collect evidence from your selected sources.
+                    Start research to collect information from your selected sources.
                 </p>
 
             </div>
