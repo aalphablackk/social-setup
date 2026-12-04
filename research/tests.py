@@ -490,6 +490,41 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_adding_a_website_replaces_general_web_source(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Focus research",
+            research_brief="Research this website.",
+        )
+        general_source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="General web research",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Example website",
+                "url": "https://example.com",
+            },
+        )
+
+        general_source.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertFalse(general_source.is_active)
+        self.assertTrue(
+            session.sources.filter(
+                url="https://example.com",
+                is_active=True,
+            ).exists()
+        )
+
+
 @override_settings(
     TAVILY_API_KEY="test-key",
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
