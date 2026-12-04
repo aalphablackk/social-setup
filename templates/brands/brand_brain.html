@@ -10,7 +10,7 @@
                 <i class="bi bi-arrow-left me-1"></i> Back to {{ brand.name }}
             </a>
             <h1 class="h3 mt-2 mb-1">Brand Brain</h1>
-            <p class="text-muted mb-0">A living reference of what Workbeam should know about {{ brand.name }}.</p>
+            <p class="text-muted mb-0">A place to keep useful information about {{ brand.name }}.</p>
         </div>
         <a href="{% url 'brands:update' brand.pk %}" class="btn btn-outline-secondary">
             <i class="bi bi-pencil me-2"></i>Edit brand profile
@@ -32,7 +32,7 @@
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100"><div class="card-body">
-                <div class="small text-muted">Knowledge items</div>
+                <div class="small text-muted">Saved details</div>
                 <div class="fw-semibold">{{ knowledge|length }}</div>
             </div></div>
         </div>
@@ -69,8 +69,8 @@
 
             <section class="card">
                 <div class="card-header bg-transparent py-3">
-                    <h2 class="h5 mb-1">Knowledge library</h2>
-                    <p class="small text-muted mb-0">Keep useful details organized. You can edit or remove an item at any time.</p>
+                    <h2 class="h5 mb-1">Your brand information</h2>
+                    <p class="small text-muted mb-0">Keep useful details here. You can edit or remove them at any time.</p>
                 </div>
                 <div class="card-body">
                     {% if knowledge %}
@@ -105,8 +105,8 @@
                     {% else %}
                         <div class="text-center py-4">
                             <div class="mb-2"><i class="bi bi-journal-text fs-2 text-muted"></i></div>
-                            <h3 class="h6">Your knowledge library is empty</h3>
-                            <p class="text-muted mb-0">Start with your brand story, audience, products, expertise or preferred tone of voice.</p>
+                            <h3 class="h6">You have not added any brand information yet</h3>
+                            <p class="text-muted mb-0">Start with your story, audience, products, services or preferred tone of voice.</p>
                         </div>
                     {% endif %}
                 </div>
@@ -116,8 +116,8 @@
         <div class="col-lg-5">
             <section class="card">
                 <div class="card-header bg-transparent py-3">
-                    <h2 class="h5 mb-1">Add brand knowledge</h2>
-                    <p class="small text-muted mb-0">Share one useful piece of context at a time.</p>
+                    <h2 class="h5 mb-1">Add information to your Brand Brain</h2>
+                    <p class="small text-muted mb-0">Add one useful detail at a time.</p>
                 </div>
                 <div class="card-body">
                     <form method="post" action="{% url 'brands:knowledge_save' brand.pk %}" novalidate>
