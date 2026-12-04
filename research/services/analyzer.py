@@ -177,10 +177,11 @@ IMPORTANT RULES:
     by the available evidence.
 23. Aim for approximately {finding_limit} useful findings.
 24. Never exceed {finding_limit} findings.
-25. For every finding, return evidence_item_ids containing the
-    item_id values of the supplied evidence items that directly
-    support that finding. Only use IDs present in the supplied
-    evidence. Return an empty list if no item directly supports it.
+25. Only return a finding when at least one supplied evidence item
+    directly supports it.
+26. For every finding, return evidence_item_ids containing one or more
+    item_id values of the supplied evidence items that directly support it.
+    Only use IDs present in the supplied evidence. Omit unsupported findings.
 
 IMPORTANCE SCORE:
 
@@ -401,6 +402,12 @@ Research evidence:
                     "Evidence item IDs must be integers."
                 )
 
+            # Every finding must point to at least one source.
+            if not evidence_item_ids:
+                raise ValueError(
+                    "A finding must include at least one supporting evidence item."
+                )
+
             # 3. Ensure the AI only references evidence it received.
             if (
                 allowed_item_ids is not None
@@ -422,7 +429,10 @@ Research evidence:
                 )
 
             # 5. Validate the main finding content.
-            if not finding.get("finding"):
+            if (
+                not isinstance(finding.get("finding"), str)
+                or not finding["finding"].strip()
+            ):
                 raise ValueError(
                     "A finding is missing its main content."
                 )
@@ -461,7 +471,11 @@ Research evidence:
             )
 
             for field in list_fields:
-                if not isinstance(finding.get(field, []), list):
+                values = finding.get(field, [])
+                if not isinstance(values, list) or any(
+                    not isinstance(value, str) or not value.strip()
+                    for value in values
+                ):
                     raise ValueError(
                         f"A finding has invalid {field.replace('_', ' ')}."
                     )
