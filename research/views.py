@@ -112,7 +112,7 @@ def research_create(request):
         )
         messages.success(
             request,
-            "Research session created. Add a source when you are ready to begin.",
+            "Research session created. You can start general web research now, or add websites to focus the search.",
         )
         return redirect("research:detail", pk=session.pk)
 
