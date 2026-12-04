@@ -159,11 +159,15 @@ Automated tests cover provider token accounting, configurable cost estimates, si
 
 The user confirmed a successful local MySQL end-to-end workflow through the Workbeam interface. Session #13 (Ajo circle) has four completed runs (#27–#30) and 43 total findings across those runs. Run #28 (Gemini Deep) completed with 8 planned searches, 8 recorded Tavily requests and 32 unique sources. Run #27 (OpenAI Deep) completed earlier, before AI-usage and query-checkpoint telemetry were added; its token usage and actual Tavily request count are therefore unavailable and must not be interpreted as zero. The findings overview was redesigned as a compact total with an expandable category breakdown to avoid presenting many large cards at once.
 
-Latest local validation reported by the user (5 December 2026):
-- `python manage.py check`: no issues.
-- `python manage.py test research`: 64 tests passed.
-- `python manage.py test`: 112 tests passed.
+Latest local validation reported by the user (5 December 2026, commit `11c14ba`):
+- `python manage.py test ai_providers`: 4 tests passed.
+- `python manage.py test`: 113 tests passed.
+- `python manage.py check`: passed.
+- `python manage.py makemigrations --check --dry-run`: no changes detected.
+- `python manage.py migrate --plan`: no planned migration operations.
+- `git diff --check`: clean; working tree clean and branch synchronized with origin.
 - The test output includes expected simulated exceptions for retry, provider outage, malformed analyzer output and evidence validation; the suite completed successfully.
+- GitHub reported no Actions workflow runs or commit status checks for this head at the time of review; local verification is not a substitute for remote CI.
 
 Production PostgreSQL/Huey deployment still requires a separate smoke test.
 
@@ -180,11 +184,10 @@ Production PostgreSQL/Huey deployment still requires a separate smoke test.
 | Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
 | Ownership and access | Automated tests cover private sessions and cross-user brand selection |
 | Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
-| Research app tests | 64 passed on 5 December 2026 |
-| Full current test suite | 112 passed on 5 December 2026 |
+| Full current test suite | 113 passed on 5 December 2026 (commit `11c14ba`) |
 | Django system check | Passed on 5 December 2026 |
-| Migration consistency | Previously reported clean before the latest UI-only commits; rerun `makemigrations --check --dry-run` and inspect `migrate --plan` at final merge gate |
-| Production worker | Not yet deployed; verify PostgreSQL queue-table permissions and daemon startup before production use |
+| Migration consistency | `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations (5 December 2026) |
+| Production worker | Packaging exists; production PostgreSQL queue-table permissions and daemon startup have not yet been smoke-tested |
 
 ## Efficiency assessment and remaining validation
 
