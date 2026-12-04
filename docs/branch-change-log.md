@@ -12,7 +12,7 @@ Branch: `feature/social-setup-foundation`
 - Made allowed hosts and CSRF trusted origins environment-configurable instead of allowing every host by default.
 - Protected the dashboard with `login_required` and replaced the hardcoded personal greeting with the authenticated user's first name or username.
 - Changed the navbar sign-out action to a CSRF-protected POST form, as required by Django's logout view.
-- Added focused dashboard access and personalized-greeting tests.
+- Added focused authentication login/logout tests and dashboard access/personalized-greeting tests.
 
 ### Known follow-ups
 - Dashboard opportunity and content-status figures are still demonstration data; they must be connected to real content models before being treated as operational metrics.
