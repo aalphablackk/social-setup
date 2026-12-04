@@ -76,6 +76,21 @@ class ResearchViewTests(TestCase):
             ResearchSession.objects.filter(created_by=self.user).exists()
         )
 
+    def test_connected_research_rejects_malformed_brand_id(self):
+        response = self.client.post(
+            reverse("research:create"),
+            {
+                "mode": ResearchSession.Mode.CONNECTED,
+                "brand": "not-a-number",
+                "title": "Test research",
+                "research_brief": "Understand the market.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Choose a valid brand", status_code=400)
+        self.assertFalse(ResearchSession.objects.exists())
+
     def test_connected_research_cannot_use_another_users_brand(self):
         response = self.client.post(
             reverse("research:create"),
