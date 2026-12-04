@@ -35,8 +35,9 @@ class ResearchAnalyzer:
     }
 
 
-    def __init__(self, provider_name=None):
+    def __init__(self, provider_name=None, research_run=None):
         self.client = get_ai_provider(provider_name)
+        self.research_run = research_run
 
     def analyze(self, session, items):
         """
@@ -311,7 +312,11 @@ Research evidence:
 """
 
 
-        output = self.client.generate_text(prompt)
+        output = self.client.generate_text(
+            prompt,
+            task_type="research_analysis",
+            research_run=self.research_run,
+        )
 
         if not output or not output.strip():
             raise ValueError("The AI returned an empty response.")
