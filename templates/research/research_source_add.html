@@ -46,6 +46,9 @@
                     </label>
                 </div>
                 <p class="form-text mb-0">Web sources are supported now. Other source types are not available yet.</p>
+            </div>
+
+            <div class="mb-3">
                 <label for="name" class="form-label">
                     Source name
                 </label>
@@ -55,6 +58,7 @@
                     name="name"
                     id="name"
                     class="form-control"
+                    value="{{ form_data.name|default:'' }}"
                     placeholder="e.g. Nigerian Architecture Market"
                     required
                 >
@@ -71,6 +75,7 @@
                     name="url"
                     id="url"
                     class="form-control"
+                    value="{{ form_data.url|default:'' }}"
                     placeholder="https://example.com"
                 >
             </div>
