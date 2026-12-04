@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -23,6 +24,7 @@ def brand_create(request):
             brand = form.save(commit=False)
             brand.created_by = request.user
             brand.save()
+            messages.success(request, f'"{brand.name}" has been created.')
             return redirect("brands:detail", pk=brand.pk)
     else:
         form = BrandForm()
@@ -63,6 +65,7 @@ def brand_update(request, pk):
         form = BrandForm(request.POST, instance=brand)
         if form.is_valid():
             form.save()
+            messages.success(request, "Your brand profile has been updated.")
             return redirect("brands:detail", pk=brand.pk)
     else:
         form = BrandForm(instance=brand)
@@ -122,6 +125,7 @@ def brand_knowledge_save(request, pk):
         item.brand = brand
         item.source = BrandKnowledge.Source.USER
         item.save()
+        messages.success(request, "Knowledge added to your Brand Brain.")
         return redirect("brands:knowledge", pk=brand.pk)
 
     knowledge = brand.knowledge.filter(is_active=True)
@@ -164,6 +168,7 @@ def brand_knowledge_update(request, pk, knowledge_pk):
         form = BrandKnowledgeForm(request.POST, instance=item)
         if form.is_valid():
             form.save()
+            messages.success(request, "Your knowledge entry has been updated.")
             return redirect("brands:knowledge", pk=brand.pk)
     else:
         form = BrandKnowledgeForm(instance=item)
@@ -192,4 +197,5 @@ def brand_knowledge_delete(request, pk, knowledge_pk):
     # Preserve the record and its provenance; hide it from the active Brand Brain.
     item.is_active = False
     item.save(update_fields=["is_active", "updated_at"])
+    messages.success(request, "The knowledge entry was removed from your active Brand Brain.")
     return redirect("brands:knowledge", pk=brand.pk)
