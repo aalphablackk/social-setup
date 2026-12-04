@@ -1811,10 +1811,25 @@ document.addEventListener("DOMContentLoaded", function () {
         const status = data.status;
 
 
-        if (
-            status === "idle" ||
-            status === "pending"
-        ) {
+        if (status === "idle") {
+            return;
+        }
+
+        if (status === "pending") {
+            progressCard.classList.remove("d-none");
+
+            if (data.message) {
+                document.getElementById(
+                    "researchProgressTitle"
+                ).textContent = data.message;
+            }
+
+            const planningStep = document.querySelector(
+                '[data-stage="planning"]'
+            );
+            if (planningStep) {
+                planningStep.classList.add("is-active");
+            }
             return;
         }
 
