@@ -4,14 +4,14 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
   <div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p></div>
   <div class="d-flex flex-wrap gap-2">
-    <form method="post" action="{% url 'content:status' draft.pk 'approved' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
-    <form method="post" action="{% url 'content:duplicate' draft.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
-    <form method="post" action="{% url 'content:delete' draft.pk %}" onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+    <form method="post" action="{% url 'content:status' draft.pk 'approved' %}" data-loading-text="Approving...">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
+    <form method="post" action="{% url 'content:duplicate' draft.pk %}" data-loading-text="Duplicating...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
+    <form method="post" action="{% url 'content:delete' draft.pk %}" data-loading-text="Deleting..." onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
   </div>
 </div>
 <div class="alert alert-info"><strong>Why this angle:</strong> {{ draft.selected_angle.why_it_stands_out }}<span class="d-block small mt-1">{{ draft.package.explanation }}</span></div>
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">
-{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-2">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p><form method="post" action="{% url 'content:select_angle' draft.pk %}">{% csrf_token %}<input type="hidden" name="angle_index" value="{{ forloop.counter0 }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% if idea.title == draft.selected_angle.title %}Selected angle{% else %}Build around this angle{% endif %}</button></form></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
+{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-2">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p><form method="post" action="{% url 'content:select_angle' draft.pk %}" data-loading-overlay="true" data-loading-title="Rebuilding your content" data-loading-copy="Workbeam is reshaping the package around this angle. Please keep this page open." data-loading-text="Building...">{% csrf_token %}<input type="hidden" name="angle_index" value="{{ forloop.counter0 }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% if idea.title == draft.selected_angle.title %}Selected angle{% else %}Build around this angle{% endif %}</button></form></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
 </div></div></div>
 
 {% if draft.package.hook %}<div class="card mb-3"><div class="card-body"><div class="small text-uppercase text-secondary fw-semibold">Opening hook</div><p class="fs-5 mb-0">{{ draft.package.hook }}</p></div></div>{% endif %}
@@ -23,13 +23,13 @@
 <div class="card mb-4"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Content package</h2>
     <div class="d-flex flex-wrap gap-1">
-      <form method="post" action="{% url 'content:regenerate' draft.pk 'all' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Regenerate package</button></form>
-      {% if draft.package.carousel %}<form method="post" action="{% url 'content:regenerate' draft.pk 'carousel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate carousel</button></form>{% endif %}
-      <form method="post" action="{% url 'content:regenerate' draft.pk 'caption' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate caption</button></form>
-      {% if draft.package.talking_head %}<form method="post" action="{% url 'content:regenerate' draft.pk 'talking_head' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate script</button></form>{% endif %}
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'all' %}" data-loading-overlay="true" data-loading-title="Regenerating your package" data-loading-copy="Workbeam is developing a fresh version of your content. This may take a little while." data-loading-text="Regenerating...">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Regenerate package</button></form>
+      {% if draft.package.carousel %}<form method="post" action="{% url 'content:regenerate' draft.pk 'carousel' %}" data-loading-overlay="true" data-loading-title="Regenerating your carousel" data-loading-copy="Workbeam is refreshing the carousel while preserving the rest of your package." data-loading-text="Regenerating...">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate carousel</button></form>{% endif %}
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'caption' %}" data-loading-overlay="true" data-loading-title="Regenerating your caption" data-loading-copy="Workbeam is refreshing the caption. Please keep this page open." data-loading-text="Regenerating...">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate caption</button></form>
+      {% if draft.package.talking_head %}<form method="post" action="{% url 'content:regenerate' draft.pk 'talking_head' %}" data-loading-overlay="true" data-loading-title="Regenerating your script" data-loading-copy="Workbeam is refining the face-to-camera script. Please keep this page open." data-loading-text="Regenerating...">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate script</button></form>{% endif %}
     </div>
   </div>
-  <form method="post" action="{% url 'content:update' draft.pk %}">{% csrf_token %}
+  <form method="post" action="{% url 'content:update' draft.pk %}" data-loading-text="Saving changes...">{% csrf_token %}
     <label class="form-label" for="draft-title">Draft title</label><input id="draft-title" class="form-control mb-4" name="title" maxlength="200" value="{{ draft.title }}" required>
     <h3 class="h6">Core message</h3>
     <label class="form-label" for="edit-hook">Hook</label><textarea id="edit-hook" class="form-control mb-3" name="hook" rows="2">{{ draft.package.hook }}</textarea>
