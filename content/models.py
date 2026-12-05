@@ -74,7 +74,7 @@ class ContentDraftResearchSource(models.Model):
     )
     finding = models.ForeignKey(
         "research.ResearchFinding",
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         related_name="content_draft_sources",
     )
     created_at = models.DateTimeField(auto_now_add=True)
