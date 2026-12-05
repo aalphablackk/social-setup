@@ -53,7 +53,7 @@ class ContentDraft(models.Model):
     class Meta:
         ordering = ["-updated_at"]
         indexes = [
-            models.Index(fields=["owner", "status", "-updated_at"]),
+            models.Index(fields=["owner", "status", "-updated_at"], name="content_owner_status_updated"),
         ]
 
     def clean(self):
