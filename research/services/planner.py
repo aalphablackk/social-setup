@@ -160,7 +160,7 @@ Return this exact shape:
         current_terms = (
             "current", "latest", "recent", "trend", "trends", "demand",
             "hiring", "jobs", "job market", "market size", "market growth",
-            "performance", "opportunities", "skills", "ai", "remote work",
+            "performance", "opportunities", "skills", "remote work",
             "price", "prices", "pricing", "regulation", "salary", "wages",
         )
         query_lower = query.lower()
