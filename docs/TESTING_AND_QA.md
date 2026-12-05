@@ -15,7 +15,7 @@
 | View and permission tests | Session creation, owner-scoped access, provider validation, POST-only actions and duplicate-run protection |
 | Queue tests | Retry classification, bounded attempts, stale recovery and task state transitions |
 | PostgreSQL smoke test | Huey schema provisioning and queue/schedule/result/counter operations under a restricted runtime role |
-| Deployment configuration tests | Vercel console-only logging and production PostgreSQL queue enforcement |
+| Deployment configuration tests | Vercel console-only logging, production PostgreSQL queue enforcement, secure Vercel HTTPS/cookie defaults and local-mode preservation |
 
 ## Reproducible commands
 
@@ -36,9 +36,17 @@ For production PostgreSQL queue checks, configure the direct/admin URL and run p
 
 ## Verified remote evidence
 
-- GitHub Actions run #55 passed on code commit 7104880d9158ea6fdc9ad2af914665a4d2034e10: Django check, migration consistency, migration application and 117 tests on MySQL 8.4; PostgreSQL 16 queue/schedule/result/counter CRUD passed using a runtime role without schema CREATE.
-- Run #63 passed on the later documentation-only head 1a5e9ed; it did not include the subsequent Vercel logging and production queue safeguards.
-- Five deployment-configuration regression tests have now been added for Vercel logging, local file logging and production/local queue backend selection. Their result on the latest code head is pending a new Actions run. Do not report 122 tests as passing until that run completes.
+GitHub Actions run [#94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503) passed on code commit c86a74ad93b1618d4eaa922eb150ce59bd082669:
+
+- Django system check — passed.
+- Migration consistency check — passed.
+- MySQL 8.4 migration application — passed.
+- MySQL 8.4 full suite: python manage.py test --verbosity 2 — **127 tests passed in 4.826 seconds**.
+- PostgreSQL 16 job provisioned the Huey schema with an admin connection and passed queue, schedule, result-store and counter CRUD using a runtime role without schema CREATE.
+- The suite includes ten recent regression tests for Vercel logging, production queue enforcement, secure Vercel production defaults and planner date handling.
+- No migrations were added by the latest deployment/security/planner fixes.
+
+Earlier run #55 passed 117 tests before these ten regression tests were added. Run #94 is the current source of truth.
 
 ## Manual acceptance still required
 
