@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("draft", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="research_sources", to="content.contentdraft")),
-                ("finding", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="content_draft_sources", to="research.researchfinding")),
+                ("finding", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="content_draft_sources", to="research.researchfinding")),
             ],
             options={"ordering": ["created_at"]},
         ),
