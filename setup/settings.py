@@ -15,6 +15,8 @@ from pathlib import Path
 from decouple import config
 import dj_database_url
 
+from setup.logging_config import build_logging_config
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -364,47 +366,10 @@ OPENAI_OUTPUT_COST_PER_MILLION = config(
 # SECURE_HSTS_PRELOAD = True
 
 
-LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "verbose": {
-            "format": (
-                "{asctime} {levelname} "
-                "{name}: {message}"
-            ),
-            "style": "{",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "verbose",
-        },
-        "file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(
-                LOG_DIR / "workbeam.log"
-            ),
-            "maxBytes": 5 * 1024 * 1024,
-            "backupCount": 3,
-            "encoding": "utf-8",
-            "formatter": "verbose",
-        },
-    },
-    "loggers": {
-        "research.services.run": {
-            "handlers": ["console", "file"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "ai_providers.services": {
-            "handlers": ["console", "file"],
-            "level": "INFO",
-            "propagate": False,
-        },
-    },
-}
+# Vercel Functions have a read-only application filesystem. Use platform
+# runtime logs (stdout/stderr) there; local development also writes a
+# rotating log file for convenience.
+LOGGING = build_logging_config(
+    BASE_DIR,
+    vercel=config("VERCEL", default=False, cast=bool),
+)
