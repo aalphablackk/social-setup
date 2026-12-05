@@ -261,3 +261,8 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Changes are committed on the Phase 3 feature branch.
 - Django template tests, full suite and GitHub Actions for the exact final head must pass before this UI work is considered verified.
 - Manual desktop/mobile browser review remains required, including dark mode and long-running provider responses.
+
+
+### Draft review visual consistency follow-up
+- Applied the same Content Studio page width, Workbeam surface treatments, dark-mode-aware text colors and form-control styling to the saved-draft review/editor page.
+- Refreshed the stylesheet cache key again after the final detail-page CSS additions.
