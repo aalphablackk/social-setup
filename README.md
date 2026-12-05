@@ -91,9 +91,17 @@ python manage.py collectstatic
 
 The full test suite may take a few minutes. Some tests intentionally simulate provider/network failures and log those exceptions while asserting the expected error handling.
 
-## Research Engine
+## Engineering documentation
 
-See [the Phase 2 implementation and acceptance plan](docs/phase-2-research-engine-plan.md) for the research workflow, background worker operations, migration notes, testing coverage and final acceptance checklist.
+- [Phase 2 implementation plan](docs/phase-2-research-engine-plan.md) — product decisions, architecture, workflow and acceptance criteria.
+- [Phase 2 status tracker](docs/phase-2-status.md) — workstream status, verification evidence and open gates.
+- [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) — application modules, research data flow, queue and deployment topology.
+- [Testing and QA](docs/TESTING_AND_QA.md) — test strategy, reproducible commands and verified results.
+- [Security audit](docs/SECURITY_AUDIT.md) — findings, remediation status and production hardening checklist.
+- [Project handover](docs/PROJECT_HANDOVER.md) — current branch state and exact next actions.
+- [Engineering worklog](docs/WORKLOG.md) — chronological changes and validation notes.
+
+The Phase 2 plan and status tracker are the canonical project plan and phase tracker for this delivery; the supporting documents above provide architecture, QA, security and handover detail.
 
 ## Project layout
 
