@@ -6,7 +6,7 @@
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
 **Latest CI-validated code commit:** `c86a74ad93b1618d4eaa922eb150ce59bd082669`  
 **Latest CI run:** [#94 — 127 tests + PostgreSQL queue smoke](https://github.com/aalphablackk/social-setup/actions/runs/47486421503)  
-**Overall status:** Phase 2 code implementation and CI regression validation passed. Manual research-quality review and the real Vercel/Prisma worker smoke test remain open. PR is open, draft and unmerged.
+**Overall status:** Phase 2 implementation and prior CI regression validation passed. A further research collection hot-path optimization and regression test are now pushed and awaiting CI. Manual research-quality review and the real Vercel/Prisma worker smoke test remain open. PR is open, draft and unmerged.
 
 ## Full audit follow-up — 5 December 2026
 
@@ -39,7 +39,7 @@ Supporting audit documents:
 | 2.5 | Background execution | Implemented; CI integration verified | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. PostgreSQL schema provisioning is explicit; runtime roles do not need CREATE. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
-| 2.8 | Automated regression and CI validation | Passed | 127 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. PostgreSQL 16 queue/schedule/result/counter smoke also passed. |
+| 2.8 | Automated regression and CI validation | Prior run passed; latest change pending | 127 tests passed in run #94 and branch run #119 passed on the documentation head. One additional regression test now covers reusing an existing source item; the latest commit's CI must pass before counting it. |
 | 2.9 | Research quality acceptance | Manual review pending | Empty evidence is filtered before the depth cap; the planner preserves user-specified years and avoids forcing a year onto historical AI queries. Still score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
 | 2.11 | Production worker acceptance | CI verified; deployment smoke pending | PostgreSQL 16 CI job provisioned the schema with an admin role and passed queue/schedule/result/counter CRUD as a runtime role without CREATE. Still deploy the Vercel Daemon against the actual Prisma database and verify worker startup, task consumption, retry and recovery. |
