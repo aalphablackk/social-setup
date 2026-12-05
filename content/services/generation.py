@@ -1,5 +1,8 @@
 import json
 import logging
+from datetime import timedelta
+
+from django.utils import timezone
 
 from ai_providers.factory import get_ai_provider
 from brands.models import BrandKnowledge
@@ -141,7 +144,32 @@ def _validate_package(data, content_format):
     return {"ideas": clean_ideas, "package": clean}
 
 
+
+def _requires_fresh_research(brief):
+    text = f"{brief.get('topic', '')} {brief.get('direction', '')}".lower()
+    signals = (" news", "latest ", "breaking ", "current events", "trending ", "this week")
+    return any(signal in text for signal in signals) or text.startswith("news ")
+
+
+def _ensure_news_evidence(brief, finding):
+    if not _requires_fresh_research(brief):
+        return
+    if not finding:
+        raise ContentGenerationError(
+            "For current-news content, select a completed Research finding with dated source evidence first. Run a fresh Research session, then return here."
+        )
+    items = list(finding.supporting_items.all())
+    if finding.research_item_id and all(item.pk != finding.research_item_id for item in items):
+        items.append(finding.research_item)
+    cutoff = timezone.now() - timedelta(days=30)
+    if not any(item.published_at and item.published_at >= cutoff for item in items):
+        raise ContentGenerationError(
+            "This research does not contain source publication dates from the last 30 days. Refresh the research before creating current-news content."
+        )
+
+
 def generate_content_package(*, user, brief, brand=None, finding=None):
+    _ensure_news_evidence(brief, finding)
     context = _build_context(user=user, brand=brand, finding=finding)
     payload = {
         "topic": brief["topic"],
