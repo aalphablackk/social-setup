@@ -147,3 +147,5 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Latest angle-selection implementation and tests are committed after that validated head; their CI run is pending.
 - Added `docs/phase-3-acceptance-checklist.md` with automated commands, browser workflow, content-quality scenarios, ownership/security checks and known boundaries.
 - The JSON package editor is functional but not yet a polished field-by-field editing experience. Keep that UX improvement in the Phase 3 completion gate.
+
+- Replaced the initial raw-JSON draft editor with field-level editing for title, hook, carousel slides, caption, CTA, talking-head script, explanation, presentation and evidence notes. Added length/required-field validation and an editing regression test.
