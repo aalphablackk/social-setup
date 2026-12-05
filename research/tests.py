@@ -1470,6 +1470,46 @@ class ResearchRetryReuseTests(TestCase):
             item=self.first_item,
         )
 
+    def test_existing_source_item_is_linked_to_run_without_duplicate_item(self):
+        existing_item = ResearchItem.objects.create(
+            source=self.source,
+            title="Existing shared evidence",
+            url="https://example.com/shared-existing",
+            raw_content="Existing evidence content.",
+        )
+        service = WebResearchService.__new__(WebResearchService)
+
+        with patch.object(
+            service,
+            "search",
+            return_value=[
+                {
+                    "title": "Existing shared evidence",
+                    "url": existing_item.url,
+                    "raw_content": "Existing evidence content.",
+                    "published_at": None,
+                    "metadata": {},
+                }
+            ],
+        ):
+            items = service.collect_for_session(self.session, self.run)
+
+        self.assertEqual(
+            [item.pk for item in items],
+            [self.first_item.pk, existing_item.pk],
+        )
+        self.assertEqual(
+            ResearchItem.objects.filter(url=existing_item.url).count(),
+            1,
+        )
+        self.assertTrue(
+            ResearchRunItem.objects.filter(
+                run=self.run,
+                item=existing_item,
+            ).exists()
+        )
+        self.assertEqual(self.run.result_count, 2)
+
     def test_retry_reuses_saved_plan_and_only_searches_incomplete_angles(self):
         service = WebResearchService.__new__(WebResearchService)
 
