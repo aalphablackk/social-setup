@@ -5818,3 +5818,24 @@ footer {
     .wb-content-feature,.wb-content-draft { transition:none; }
     .wb-content-feature:hover,.wb-content-draft:hover { transform:none; }
 }
+
+.wb-content-page > .card,
+.wb-content-page .card {
+    color:var(--wb-text); background:var(--wb-surface);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-lg);
+    box-shadow:var(--wb-shadow-sm);
+}
+.wb-content-page .card-body { padding:clamp(1rem,2vw,1.5rem); }
+.wb-content-page .border.rounded { border-color:var(--wb-border) !important; border-radius:var(--wb-radius-md) !important; }
+.wb-content-page .alert-info {
+    color:var(--wb-text); background:var(--wb-primary-soft);
+    border-color:color-mix(in srgb,var(--wb-primary) 20%,var(--wb-border));
+}
+.wb-content-page .alert-warning {
+    color:var(--wb-text); background:var(--wb-warning-soft);
+    border-color:color-mix(in srgb,var(--wb-warning) 25%,var(--wb-border));
+}
+.wb-content-page .text-secondary { color:var(--wb-text-muted) !important; }
+.wb-content-page .form-label { margin-bottom:.4rem; }
+.wb-content-page .card h2,
+.wb-content-page .card h3 { font-weight:720; }
