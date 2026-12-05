@@ -34,6 +34,8 @@ Do not generate or commit another migration unless the migration consistency che
 - [ ] Confirm the caption adds context rather than repeating the slide copy.
 - [ ] Confirm CTA is appropriate to the selected objective.
 - [ ] Confirm the talking-head script expresses the same idea naturally without reading the carousel verbatim.
+- [ ] Review speaking beats and on-screen text cues; edit each list and confirm it persists after saving and reopening.
+- [ ] Confirm the primary research item and supporting source links, including publication dates where available, appear in provenance.
 - [ ] Regenerate the carousel, caption and script separately; confirm unrelated sections are preserved.
 - [ ] Regenerate the full package; confirm the new package and selected angle stay aligned.
 - [ ] Edit the title, hook, slide copy, caption, CTA, script, explanation and presentation notes individually; save, reopen and confirm persistence.
@@ -64,5 +66,5 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 
 - Current-news detection is a conservative keyword guard, not a general fact-checker. Users must verify factual claims and sources.
 - Generation is synchronous in this delivery; asynchronous jobs, cancellation and retry UX are not included yet.
-- The editor currently exposes the structured package as JSON. A polished field-by-field editor remains a UX improvement before Phase 3 can be considered fully finished.
+- The editor uses field-level controls for the title, hook, carousel slide copy and visual direction, caption, CTA, talking-head script, speaking beats, on-screen text cues, explanation, presentation and evidence notes. The local browser walkthrough must verify these controls on desktop and mobile.
 - No auto-publishing, scheduling, social-account integrations, analytics, project ingestion or rendered video/voice is part of Phase 3.
