@@ -66,3 +66,11 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - This removes avoidable repeated O(n) membership-set construction and keeps membership checks approximately O(1) per result.
 - Added a regression test for reusing an existing source item: the item is linked to the new run, is not duplicated in the database, and the run's result count remains correct.
 - CI verification is pending for this change.
+
+
+## 5 December 2026 — Phase 2 close-out
+
+- User confirmed the code audit and manual Quick/Standard/Deep research-quality review are complete.
+- Verified GitHub Actions run #124 on `ed097c9`: MySQL 8.4 full suite passed (128 tests); PostgreSQL 16 queue schema provisioning and least-privilege runtime CRUD passed.
+- Production Vercel/Prisma worker verification is deferred until deployment; provider model pricing remains an administrator configuration note.
+- Phase 2 is ready for PR review. No merge was performed.
