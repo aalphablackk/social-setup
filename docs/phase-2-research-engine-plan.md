@@ -140,7 +140,7 @@ Do not add duplicate models. Audit the existing models first and add fields only
 
 ## Implementation progress
 
-The implementation is on `feature/research-engine-phase-2`. The local MySQL end-to-end workflow has now been demonstrated successfully. The final review adds a regression fix for complete finding-category totals; run the updated test suite before merging.
+The implementation is on `feature/research-engine-phase-2`. The local MySQL end-to-end workflow was previously demonstrated through the Workbeam interface. The latest code-level audit added deployment logging, queue-backend, production security and planner date-preservation safeguards; GitHub Actions run #94 is the current regression evidence.
 
 - **2.1 Architecture audit:** existing models and services were reviewed. The existing data model is being extended rather than duplicated.
 - **2.2 Research planning:** the planner now uses the AI provider selected for the run, asks for different research angles, validates its JSON response, and removes duplicate queries.
@@ -154,12 +154,15 @@ The implementation is on `feature/research-engine-phase-2`. The local MySQL end-
 - **Vercel worker packaging:** added a dedicated worker Dockerfile, Docker ignore rules and a Vercel Daemon configuration. The initial daemon region is London (`lhr1`) and should be aligned with the actual Prisma Postgres region before deployment.
 - **AI usage visibility:** successful provider calls now store provider, model, task type, input/cached-input/output/total token counts and an optional estimated USD cost in Django Admin. Cached input is priced separately; estimates remain unset if cached-token metadata or its rate is missing, or if the provider/model rate is not configured. Provider SDK retries are disabled so the queue owns bounded retries.
 - **Retry cost reduction:** research plans and completed search angles are persisted and reused after transient failures, preventing repeat planner calls and repeat Tavily searches for already-completed angles. Each run separately records actual Tavily request attempts and planned query count.
+- **Deployment audit:** Vercel Functions now use console-only logs rather than writing to the read-only application filesystem. Production defaults require PostgreSQL queue storage, enable secure session/CSRF cookies and use Vercel's X-Forwarded-Proto header for HTTPS detection and redirect.
+- **Planner date safety:** historical research years explicitly present in the user's brief are preserved; the current year is not appended merely because a query mentions AI.
+- **Manual quality acceptance:** added `docs/RESEARCH_QUALITY_REVIEW_TEMPLATE.md` to compare Quick, Standard and Deep outputs using evidence traceability, source independence, freshness, contradictions, duplicates and confidence calibration.
 
 Automated tests cover provider token accounting (including cached-input pricing and fail-closed cost behavior), configurable cost estimates, single-attempt provider calls, reuse of completed research angles after interruption, queue retries, stale-run recovery, evidence validation, source ownership and private research sessions.
 
 The user confirmed a successful local MySQL end-to-end workflow through the Workbeam interface. Session #13 (Ajo circle) has four completed runs (#27–#30) and 43 total findings across those runs. Run #28 (Gemini Deep) completed with 8 planned searches, 8 recorded Tavily requests and 32 unique sources. Run #27 (OpenAI Deep) completed earlier, before AI-usage and query-checkpoint telemetry were added; its token usage and actual Tavily request count are therefore unavailable and must not be interpreted as zero. The findings overview was redesigned as a compact total with an expandable category breakdown to avoid presenting many large cards at once.
 
-Latest local validation reported by the user (5 December 2026, commit `11c14ba`):
+Historical local validation reported by the user (5 December 2026, commit `11c14ba`, before the final audit changes):
 - `python manage.py test ai_providers`: 4 tests passed.
 - `python manage.py test`: 113 tests passed.
 - `python manage.py check`: passed.
@@ -167,11 +170,11 @@ Latest local validation reported by the user (5 December 2026, commit `11c14ba`)
 - `python manage.py migrate --plan`: no planned migration operations.
 - `git diff --check`: clean; working tree clean and branch synchronized with origin.
 - The test output includes expected simulated exceptions for retry, provider outage, malformed analyzer output and evidence validation; the suite completed successfully.
-- GitHub reported no Actions workflow runs or commit status checks for this head at the time of review; local verification is not a substitute for remote CI.
+- The historical local result is superseded by the latest remote verification below.
 
 Production PostgreSQL/Huey deployment still requires a separate smoke test.
 
-GitHub Actions run #55 passed on 5 December 2026 at commit `7104880d9158ea6fdc9ad2af914665a4d2034e10`: the MySQL 8.4 job passed Django check, migration consistency, migrations (including `ai_providers.0003_aiusage_cached_input_tokens`) and all 117 tests. The PostgreSQL 16 job created Huey tables with an admin connection and passed queue/schedule/result/counter CRUD using a runtime role without schema CREATE privilege.
+GitHub Actions run [#94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503) passed on 5 December 2026 at code commit `c86a74ad93b1618d4eaa922eb150ce59bd082669`: Django check, migration consistency, MySQL 8.4 migration application and **127 tests passed in 4.826 seconds**. The PostgreSQL 16 job provisioned Huey tables with an admin connection and passed queue/schedule/result/counter CRUD using a runtime role without schema CREATE privilege.
 
 ## Final acceptance verification
 
@@ -186,10 +189,10 @@ GitHub Actions run #55 passed on 5 December 2026 at commit `7104880d9158ea6fdc9a
 | Finding evidence | UI shows source titles and supporting source URLs; automated tests validate evidence IDs belong to the current run |
 | Ownership and access | Automated tests cover private sessions and cross-user brand selection |
 | Retry and recovery | Automated tests cover temporary failures, bounded retries and stale pending/running jobs |
-| Full current test suite | 113 passed in the earlier local baseline; 117 passed in GitHub Actions run #55 on MySQL 8.4 (commit `7104880`) |
+| Full current test suite | 127 passed in GitHub Actions run #94 on MySQL 8.4 (code commit `c86a74a`) |
 | Django system check | Passed on 5 December 2026 |
-| Migration consistency | Local `makemigrations --check --dry-run`: no changes; `migrate --plan`: no operations. CI run #55 passed migration consistency and applied all migrations including cached-token migration. |
-| Production worker | Explicit queue schema provisioning and PostgreSQL least-privilege CRUD smoke test pass in CI; actual Vercel/Prisma daemon startup and task consumption remain to be verified |
+| Migration consistency | GitHub Actions run #94 passed `makemigrations --check --dry-run` and applied all migrations. The final audit fixes introduced no new migrations. |
+| Production worker | PostgreSQL 16 queue/schedule/result/counter smoke passed with a runtime role without schema CREATE; actual Vercel/Prisma Daemon startup, task consumption, retry and recovery remain to be verified |
 
 ## Efficiency assessment and remaining validation
 
