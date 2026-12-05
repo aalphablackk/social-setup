@@ -223,3 +223,12 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Code and tests are committed on this feature branch.
 - Local Django checks and GitHub Actions for these exact commits must still be run; do not treat this UI fix as verified until they pass.
 - Browser acceptance should confirm that both dashboard entry points open the content creation form.
+
+
+### Follow-up — dashboard regression assertion correction
+
+- The first local dashboard test run exposed an over-broad assertion: it rejected the phrase "Coming soon" anywhere on the dashboard, including intentionally deferred sidebar modules such as Strategy and Analytics.
+- The Content Studio card itself was already rendered as "Available now" and linked to `/content/create/` in the captured test response.
+- Removed only the global "Coming soon" assertion. The test continues to verify the active content step, its URL, its CTA, and the workspace Content Studio link.
+- This is a test correction, not a rollback of the dashboard feature.
+- Re-run dashboard and full-suite tests on the updated commit before treating the fix as verified.
