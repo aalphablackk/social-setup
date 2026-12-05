@@ -36,7 +36,7 @@ Do not generate or commit another migration unless the migration consistency che
 - [ ] Confirm the talking-head script expresses the same idea naturally without reading the carousel verbatim.
 - [ ] Regenerate the carousel, caption and script separately; confirm unrelated sections are preserved.
 - [ ] Regenerate the full package; confirm the new package and selected angle stay aligned.
-- [ ] Edit the package and title, save, reopen and confirm persistence.
+- [ ] Edit the title, hook, slide copy, caption, CTA, script, explanation and presentation notes individually; save, reopen and confirm persistence.
 - [ ] Approve, duplicate and delete a draft.
 - [ ] Confirm one user cannot view, edit, regenerate, duplicate or delete another user's draft.
 
