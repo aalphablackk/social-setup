@@ -155,3 +155,47 @@ def content_delete(request, pk):
     draft.delete()
     messages.success(request, "Content draft deleted.")
     return redirect("content:home")
+
+
+
+@login_required
+@require_POST
+def content_regenerate(request, pk, section):
+    draft = get_object_or_404(
+        ContentDraft.objects.select_related("brand").prefetch_related("research_sources__finding"),
+        pk=pk,
+        owner=request.user,
+    )
+    allowed = {"all", "carousel", "caption", "talking_head", "hook", "cta", "explanation", "presentation"}
+    if section not in allowed:
+        messages.error(request, "That content section cannot be regenerated.")
+        return redirect("content:detail", pk=pk)
+    finding_link = draft.research_sources.first()
+    finding = finding_link.finding if finding_link else None
+    brief = {
+        "topic": draft.topic, "direction": "", "brief": draft.brief,
+        "objective": draft.objective, "platform": draft.platform,
+        "content_format": draft.content_format, "tone": draft.tone,
+        "audience": draft.audience, "recognition_goal": draft.recognition_goal,
+    }
+    try:
+        generated = generate_content_package(
+            user=request.user, brief=brief, brand=draft.brand, finding=finding
+        )
+    except ContentGenerationError as exc:
+        messages.error(request, str(exc))
+        return redirect("content:detail", pk=pk)
+
+    package = dict(draft.package)
+    if section == "all":
+        package = {**generated["package"], "ideas": generated["ideas"]}
+        draft.selected_angle = generated["ideas"][0]
+        draft.title = generated["ideas"][0]["title"]
+    elif section in ("carousel", "talking_head"):
+        package[section] = generated["package"][section]
+    else:
+        package[section] = generated["package"][section]
+    draft.package = package
+    draft.save(update_fields=["package", "selected_angle", "title", "updated_at"])
+    messages.success(request, f"{section.replace('_', ' ').title()} regenerated. Other sections were preserved.")
+    return redirect("content:detail", pk=pk)
