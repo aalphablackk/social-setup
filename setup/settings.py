@@ -110,6 +110,7 @@ INSTALLED_APPS = [
     "ai_providers",
     "dashboard",
     "research",
+    "content.apps.ContentConfig",
 
 ]
 
