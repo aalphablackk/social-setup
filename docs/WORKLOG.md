@@ -140,3 +140,10 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 
 - Added an explicit angle-selection action: choosing a different recommendation rebuilds the package around that selected perspective; subsequent section regeneration receives the stored selected angle.
 - Added regression coverage for blocked news generation without a research finding and angle selection preserving the chosen angle.
+
+
+### Phase 3 CI and acceptance tracking
+- GitHub Actions run #140 passed on commit `6453eb70`: both MySQL full-suite/migration checks and PostgreSQL queue smoke checks succeeded. This run predates the latest angle-selection endpoint and its tests.
+- Latest angle-selection implementation and tests are committed after that validated head; their CI run is pending.
+- Added `docs/phase-3-acceptance-checklist.md` with automated commands, browser workflow, content-quality scenarios, ownership/security checks and known boundaries.
+- The JSON package editor is functional but not yet a polished field-by-field editing experience. Keep that UX improvement in the Phase 3 completion gate.
