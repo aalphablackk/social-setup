@@ -57,3 +57,12 @@ Never put secrets into shell transcripts, commits, docs or support messages.
 ## Continuation rules
 
 Read docs/phase-2-status.md, docs/phase-2-research-engine-plan.md, docs/TECHNICAL_ARCHITECTURE.md, docs/TESTING_AND_QA.md, docs/SECURITY_AUDIT.md and docs/RESEARCH_QUALITY_REVIEW_TEMPLATE.md before the next implementation session. Inspect Git status and branch head first. Continue with the highest-priority open acceptance gate; do not reimplement completed work or mark external verification complete without evidence.
+
+## Continuation update — 5 December 2026
+
+- Latest verified branch before this update: `d5bca84e661ed994e13fc262698c5bac22c6aa65`; PR #3 remains open/draft and targets `main`.
+- Latest branch workflow run #119 passed on that head: MySQL test job and PostgreSQL queue smoke job both succeeded.
+- Continued the research pipeline audit and found an avoidable repeated set reconstruction in `WebResearchService.collect_for_session`.
+- Optimized collected-item membership tracking using a maintained set and added a regression test for linking a pre-existing shared source item without duplicating it.
+- This new code change is pending its own CI run. Do not use the previous 127-test result as evidence for this new commit.
+- Manual Quick/Standard/Deep output review and real Vercel/Prisma Daemon smoke test remain blocked on access to actual run outputs and deployment configuration.
