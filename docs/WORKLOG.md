@@ -131,3 +131,9 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Tests have been authored but have not yet been executed locally or by GitHub Actions.
 - The CI workflow was updated to run for the stacked Phase 3 PR/base branch and direct Phase 3 pushes.
 - Do not mark Phase 3 complete until migration consistency, full regression suite, browser workflows, manual output-quality scenarios and CI pass.
+
+
+### Phase 3 quality guardrails added
+- Current-news/latest/trending briefs now require a selected completed research finding with source publication dates within the last 30 days; otherwise generation is blocked with a clear refresh-research instruction.
+- The draft review screen now previews the hook, carousel narrative, caption/CTA, talking-head script and presentation/evidence notes before the structured editor.
+- Added initial tests for news-intent detection and evergreen-topic handling.
