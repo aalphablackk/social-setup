@@ -1,0 +1,139 @@
+import logging
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+from huey import RetryTask, crontab
+
+from research.queue import huey
+from research.models import ResearchFinding
+from brands.models import Brand
+from .models import ContentDraft, ContentDraftResearchSource, ContentGenerationJob
+from .services.generation import ContentGenerationError, generate_content_package
+
+logger = logging.getLogger(__name__)
+MAX_ATTEMPTS = 3
+STALE_AFTER = timedelta(minutes=45)
+
+
+def _retryable(exc):
+    current = exc
+    while current:
+        status = getattr(current, "status_code", None) or getattr(current, "code", None)
+        try:
+            if int(status) in (408, 425, 429, 500, 502, 503, 504):
+                return True
+        except (TypeError, ValueError):
+            pass
+        if isinstance(current, (TimeoutError, ConnectionError)):
+            return True
+        name = type(current).__name__.lower()
+        if any(word in name for word in ("timeout", "connection", "ratelimit", "servererror")):
+            return True
+        current = current.__cause__
+    return False
+
+
+@huey.task()
+def execute_content_generation(job_id):
+    now = timezone.now()
+    with transaction.atomic():
+        job = ContentGenerationJob.objects.select_for_update().filter(pk=job_id).first()
+        if not job or job.status in (ContentGenerationJob.Status.COMPLETED, ContentGenerationJob.Status.FAILED):
+            return job_id
+        if job.status == ContentGenerationJob.Status.RUNNING:
+            return job_id
+        job.status = ContentGenerationJob.Status.RUNNING
+        job.attempt_count += 1
+        job.started_at = job.started_at or now
+        job.last_activity_at = now
+        job.error_message = ""
+        job.save(update_fields=["status", "attempt_count", "started_at", "last_activity_at", "error_message"])
+        owner_id = job.owner_id
+        payload = dict(job.payload)
+
+    try:
+        brand = Brand.objects.filter(pk=payload.get("brand_id"), created_by_id=owner_id, is_active=True).first() if payload.get("brand_id") else None
+        finding = ResearchFinding.objects.filter(pk=payload.get("finding_id"), session__created_by_id=owner_id, session__status="completed").select_related("session").first() if payload.get("finding_id") else None
+        if payload.get("brand_id") and not brand:
+            raise ContentGenerationError("The selected brand is no longer available. Please create a new request.")
+        if payload.get("finding_id") and not finding:
+            raise ContentGenerationError("The selected research finding is no longer available. Please create a new request.")
+
+        brief = payload["brief"]
+        result = generate_content_package(user=job.owner, brief=brief, brand=brand, finding=finding)
+        selected = result["ideas"][0]
+        with transaction.atomic():
+            draft = ContentDraft(
+                owner=job.owner, brand=brand, title=selected["title"], topic=brief["topic"],
+                brief=brief.get("brief", ""), objective=brief["objective"], platform=brief["platform"],
+                content_format=brief["content_format"], tone=brief.get("tone", ""),
+                audience=brief.get("audience") or (brand.target_audience if brand else ""),
+                recognition_goal=brief.get("recognition_goal", ""), selected_angle=selected,
+                package={**result["package"], "ideas": result["ideas"]},
+            )
+            draft.full_clean()
+            draft.save()
+            if finding:
+                ContentDraftResearchSource.objects.create(draft=draft, finding=finding)
+            ContentGenerationJob.objects.filter(pk=job_id).update(
+                status=ContentGenerationJob.Status.COMPLETED, draft=draft,
+                completed_at=timezone.now(), last_activity_at=timezone.now(), error_message="",
+            )
+        return draft.pk
+    except Exception as exc:
+        job = ContentGenerationJob.objects.get(pk=job_id)
+        if _retryable(exc) and job.attempt_count < MAX_ATTEMPTS:
+            ContentGenerationJob.objects.filter(pk=job_id).update(
+                status=ContentGenerationJob.Status.QUEUED,
+                last_activity_at=timezone.now(),
+                error_message="A temporary provider issue occurred. Workbeam will retry shortly.",
+            )
+            logger.warning("Content generation job %s will retry (attempt %s/%s).", job_id, job.attempt_count, MAX_ATTEMPTS)
+            raise RetryTask(delay=30 * job.attempt_count)
+        logger.exception("Content generation job %s failed.", job_id)
+        message = str(exc) if isinstance(exc, ContentGenerationError) else "Workbeam could not create this content. Please try again."
+        ContentGenerationJob.objects.filter(pk=job_id).update(
+            status=ContentGenerationJob.Status.FAILED,
+            error_message=message[:500],
+            completed_at=timezone.now(),
+            last_activity_at=timezone.now(),
+        )
+        return None
+
+
+def enqueue_content_generation(job_id):
+    result = execute_content_generation(job_id)
+    ContentGenerationJob.objects.filter(pk=job_id).update(task_id=result.id)
+    return result
+
+
+@huey.periodic_task(crontab(minute="*/5"))
+def recover_stale_content_jobs():
+    cutoff = timezone.now() - STALE_AFTER
+    ids = list(ContentGenerationJob.objects.filter(
+        status__in=[ContentGenerationJob.Status.QUEUED, ContentGenerationJob.Status.RUNNING],
+        last_activity_at__lt=cutoff,
+    ).values_list("pk", flat=True))
+    recovered = 0
+    for job_id in ids:
+        with transaction.atomic():
+            job = ContentGenerationJob.objects.select_for_update().filter(pk=job_id).first()
+            if not job or job.status not in (ContentGenerationJob.Status.QUEUED, ContentGenerationJob.Status.RUNNING):
+                continue
+            if job.attempt_count >= MAX_ATTEMPTS:
+                job.status = ContentGenerationJob.Status.FAILED
+                job.error_message = "Content generation stopped unexpectedly. Please submit a new request."
+                job.completed_at = timezone.now()
+                job.last_activity_at = timezone.now()
+                job.save(update_fields=["status", "error_message", "completed_at", "last_activity_at"])
+                continue
+            job.status = ContentGenerationJob.Status.QUEUED
+            job.error_message = ""
+            job.last_activity_at = timezone.now()
+            job.save(update_fields=["status", "error_message", "last_activity_at"])
+            transaction.on_commit(lambda queued_id=job.pk: enqueue_content_generation(queued_id))
+            recovered += 1
+    if recovered:
+        logger.info("Re-enqueued %s stale content generation job(s).", recovered)
+    return recovered
