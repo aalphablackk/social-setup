@@ -4,9 +4,9 @@
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest CI-validated code commit:** `c86a74ad93b1618d4eaa922eb150ce59bd082669`  
-**Latest CI run:** [#94 — 127 tests + PostgreSQL queue smoke](https://github.com/aalphablackk/social-setup/actions/runs/47486421503)  
-**Overall status:** Phase 2 implementation and prior CI regression validation passed. A further research collection hot-path optimization and regression test are now pushed and awaiting CI. Manual research-quality review and the real Vercel/Prisma worker smoke test remain open. PR is open, draft and unmerged.
+**Latest CI-validated commit:** `ed097c924871fd01551b25995a61d239b2249529`  
+**Latest CI run:** [#124 — 128 tests + PostgreSQL queue smoke](https://github.com/aalphablackk/social-setup/actions/runs/47490924843)  
+**Overall status:** Phase 2 code audit and user-reported manual Quick/Standard/Deep quality review are complete. CI passes on the latest branch head. Production Vercel/Prisma worker verification is intentionally deferred until deployment. Provider pricing values are an administrator configuration note, not a development blocker. PR #3 is being prepared for review and remains unmerged.
 
 ## Full audit follow-up — 5 December 2026
 
@@ -39,11 +39,11 @@ Supporting audit documents:
 | 2.5 | Background execution | Implemented; CI integration verified | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. PostgreSQL schema provisioning is explicit; runtime roles do not need CREATE. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
-| 2.8 | Automated regression and CI validation | Prior run passed; latest change pending | 127 tests passed in run #94 and branch run #119 passed on the documentation head. One additional regression test now covers reusing an existing source item; the latest commit's CI must pass before counting it. |
-| 2.9 | Research quality acceptance | Manual review pending | Empty evidence is filtered before the depth cap; the planner preserves user-specified years and avoids forcing a year onto historical AI queries. Still score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
+| 2.8 | Automated regression and CI validation | Complete | Latest run #124 passed 128 MySQL tests and the PostgreSQL 16 queue smoke on `ed097c9`. |
+| 2.9 | Research quality acceptance | User-confirmed complete | User confirms the Quick/Standard/Deep quality review has been completed. Production verification is a separate later gate. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
 | 2.11 | Production worker acceptance | CI verified; deployment smoke pending | PostgreSQL 16 CI job provisioned the schema with an admin role and passed queue/schedule/result/counter CRUD as a runtime role without CREATE. Still deploy the Vercel Daemon against the actual Prisma database and verify worker startup, task consumption, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503) passed both MySQL 8.4 and PostgreSQL 16 jobs on code head `c86a74a`; final PR review and production acceptance remain. |
+| 2.12 | Remote CI and final PR acceptance | Ready for review | [GitHub Actions run #124](https://github.com/aalphablackk/social-setup/actions/runs/47490924843) passed 128 MySQL tests and PostgreSQL queue smoke on `ed097c9`. Production worker verification remains a later deployment task. |
 
 ## Verified local validation
 
@@ -144,3 +144,13 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 ## Change log
 
 - **5 Dec 2026:** Completed the Phase 2 deployment/security/planner audit. Added Vercel console logging, production PostgreSQL queue enforcement, secure production cookie/HTTPS defaults, and planner date-preservation fixes. Added ten regression tests. CI run #94 passed 127 tests on MySQL 8.4 and PostgreSQL queue/schedule/result/counter CRUD on a runtime role without schema CREATE. Manual research quality review and Vercel/Prisma production worker smoke test remain open.
+
+
+## Phase 2 close-out update — 5 December 2026
+
+- User confirms the code audit and controlled Quick/Standard/Deep research-quality review have been completed.
+- Latest GitHub Actions run [#124](https://github.com/aalphablackk/social-setup/actions/runs/47490924843) passed on branch head `ed097c924871fd01551b25995a61d239b2249529`: 128 tests on MySQL 8.4, Django checks and migration checks, plus PostgreSQL 16 queue schema provisioning and least-privilege runtime CRUD.
+- The additional source-item reuse optimization and regression test are included in this passing run.
+- Actual Vercel/Prisma worker deployment, region alignment, production task consumption/retry/recovery, and live security-header verification are deferred until deployment.
+- Provider model pricing is an administrator configuration note. Keep estimated cost blank until deployment rates match the actual provider account/model.
+- Phase 2 is ready for PR review; do not merge without the user's explicit approval.
