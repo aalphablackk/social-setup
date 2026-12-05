@@ -64,6 +64,7 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `DATABASE_URL_POOLED`: pooled Prisma Postgres connection string for runtime traffic.
 - `WORKBEAM_USE_DIRECT_DATABASE_URL`: temporary switch for one-off direct-URL migration and Huey schema provisioning commands.
 - `WORKBEAM_ALLOW_SQLITE_QUEUE`: optional queue-backend override; defaults to the original `DEBUG` value at settings load (SQLite allowed locally, PostgreSQL required by default in production). Do not enable SQLite queue storage for Vercel production.
+- `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`: optional security overrides. Production defaults enable secure cookies; Vercel production also trusts `X-Forwarded-Proto` and redirects to HTTPS.
 - `DATABASE_SSL_REQUIRE`: optional database TLS requirement; defaults to enabled when `DEBUG=False`.
 - `TAVILY_API_KEY`: required for web research.
 - `GEMINI_API_KEY`: required only when Gemini is enabled/selected.

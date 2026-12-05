@@ -6,6 +6,7 @@ from django.test import SimpleTestCase
 
 from research.queue import validate_queue_backend
 from setup.logging_config import build_logging_config
+from setup.security_config import build_security_settings
 
 
 class DeploymentConfigurationTests(SimpleTestCase):
@@ -52,3 +53,30 @@ class DeploymentConfigurationTests(SimpleTestCase):
             "django.db.backends.postgresql",
             allow_sqlite=False,
         )
+
+    def test_production_vercel_defaults_to_secure_cookies_and_https_redirect(self):
+        config = build_security_settings(debug=False, vercel=True)
+
+        self.assertEqual(
+            config["SECURE_PROXY_SSL_HEADER"],
+            ("HTTP_X_FORWARDED_PROTO", "https"),
+        )
+        self.assertTrue(config["SECURE_SSL_REDIRECT"])
+        self.assertTrue(config["SESSION_COOKIE_SECURE"])
+        self.assertTrue(config["CSRF_COOKIE_SECURE"])
+
+    def test_local_development_does_not_force_https_or_secure_cookies(self):
+        config = build_security_settings(debug=True, vercel=False)
+
+        self.assertIsNone(config["SECURE_PROXY_SSL_HEADER"])
+        self.assertFalse(config["SECURE_SSL_REDIRECT"])
+        self.assertFalse(config["SESSION_COOKIE_SECURE"])
+        self.assertFalse(config["CSRF_COOKIE_SECURE"])
+
+    def test_non_vercel_production_secures_cookies_without_assuming_proxy(self):
+        config = build_security_settings(debug=False, vercel=False)
+
+        self.assertIsNone(config["SECURE_PROXY_SSL_HEADER"])
+        self.assertFalse(config["SECURE_SSL_REDIRECT"])
+        self.assertTrue(config["SESSION_COOKIE_SECURE"])
+        self.assertTrue(config["CSRF_COOKIE_SECURE"])

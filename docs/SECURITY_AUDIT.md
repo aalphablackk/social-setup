@@ -9,7 +9,7 @@
 | ID | Severity | Finding | Status | Verification / next action |
 |---|---|---|---|---|
 | WB-SEC-001 | High | Vercel Functions have a read-only application filesystem, while the previous settings created logs/ under the project and configured a rotating file handler there. | Fix committed; CI pending | Vercel now uses console-only logging; local development retains the rotating file handler. Five regression tests cover both modes. Verify the latest CI run and a real Vercel cold start. |
-| WB-SEC-002 | High | Production HTTPS redirect, secure session/CSRF cookies and HSTS settings remain commented in setup/settings.py. | Open | Configure only after confirming Vercel proxy/HTTPS behavior and the production domain. Verify redirects, cookies and security headers on the deployed site. |
+| WB-SEC-002 | High | Production HTTPS redirect and secure session/CSRF cookies were not enabled by default. | Fix committed; CI pending | Production defaults now enable secure cookies; Vercel production trusts its documented x-forwarded-proto header and enables HTTPS redirect. Vercel supplies a default HSTS response header; verify the actual production response and custom-domain behavior. |
 | WB-SEC-003 | High | Production queue durability depends on PostgreSQL being configured correctly. A non-PostgreSQL production backend could otherwise select a local SQLite queue on an ephemeral/read-only function filesystem. | Guard committed; CI pending | Production defaults WORKBEAM_ALLOW_SQLITE_QUEUE to false (derived from DEBUG at settings import); local DEBUG=True defaults it to true. An explicit setting avoids Django's test runner changing DEBUG during system checks. Verify the corrected tests and production environment. |
 | WB-SEC-004 | Medium | Actual production database grants and queue schema have not been inspected. | Open | Provision with a direct/admin role; grant runtime schema USAGE and only the required Huey table/sequence DML permissions. Confirm runtime has no schema CREATE privilege. |
 | WB-SEC-005 | Medium | Production worker secrets/configuration parity has not been verified. | Open | Confirm the web and Daemon share the same secret, provider keys, Tavily key and pooled/direct database configuration. Never paste secret values into tickets or logs. |
@@ -30,13 +30,15 @@
 ## Production hardening checklist
 
 - [ ] Set DEBUG=False, exact ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS.
-- [ ] Confirm proxy HTTPS detection before enabling SECURE_SSL_REDIRECT; configure secure session and CSRF cookies and HSTS.
+- [ ] Verify Vercel x-forwarded-proto behavior, HTTPS redirects and secure session/CSRF cookies on the deployed domain; confirm the platform HSTS response header is present.
 - [ ] Confirm database TLS is required in production.
 - [ ] Confirm direct/admin schema provisioning and least-privilege runtime grants.
 - [ ] Confirm the Vercel Daemon has the required environment variables without exposing them in logs.
 - [ ] Confirm real Vercel runtime logs show startup and task execution.
 - [ ] Confirm production email, error monitoring, backup and recovery settings.
 - [ ] Review account registration and research-run abuse/rate-control requirements before public launch.
+
+Vercel documents x-forwarded-proto as the forwarded protocol header, typically https in production. The Django Vercel production defaults now trust this header for request security checks and redirect to HTTPS. See https://vercel.com/docs/headers/request-headers.
 
 ## Audit limitations
 

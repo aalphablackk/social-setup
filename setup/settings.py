@@ -16,6 +16,7 @@ from decouple import config
 import dj_database_url
 
 from setup.logging_config import build_logging_config
+from setup.security_config import build_security_settings
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -40,6 +41,28 @@ DEBUG = config(
 WORKBEAM_ALLOW_SQLITE_QUEUE = config(
     "WORKBEAM_ALLOW_SQLITE_QUEUE",
     default=DEBUG,
+    cast=bool,
+)
+
+VERCEL_DEPLOYMENT = config("VERCEL", default=False, cast=bool)
+SECURITY_DEFAULTS = build_security_settings(
+    debug=DEBUG,
+    vercel=VERCEL_DEPLOYMENT,
+)
+SECURE_PROXY_SSL_HEADER = SECURITY_DEFAULTS["SECURE_PROXY_SSL_HEADER"]
+SECURE_SSL_REDIRECT = config(
+    "SECURE_SSL_REDIRECT",
+    default=SECURITY_DEFAULTS["SECURE_SSL_REDIRECT"],
+    cast=bool,
+)
+SESSION_COOKIE_SECURE = config(
+    "SESSION_COOKIE_SECURE",
+    default=SECURITY_DEFAULTS["SESSION_COOKIE_SECURE"],
+    cast=bool,
+)
+CSRF_COOKIE_SECURE = config(
+    "CSRF_COOKIE_SECURE",
+    default=SECURITY_DEFAULTS["CSRF_COOKIE_SECURE"],
     cast=bool,
 )
 
@@ -380,5 +403,5 @@ OPENAI_OUTPUT_COST_PER_MILLION = config(
 # rotating log file for convenience.
 LOGGING = build_logging_config(
     BASE_DIR,
-    vercel=config("VERCEL", default=False, cast=bool),
+    vercel=VERCEL_DEPLOYMENT,
 )
