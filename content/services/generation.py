@@ -161,8 +161,9 @@ def _ensure_news_evidence(brief, finding):
     items = list(finding.supporting_items.all())
     if finding.research_item_id and all(item.pk != finding.research_item_id for item in items):
         items.append(finding.research_item)
-    cutoff = timezone.now() - timedelta(days=30)
-    if not any(item.published_at and item.published_at >= cutoff for item in items):
+    now = timezone.now()
+    cutoff = now - timedelta(days=30)
+    if not any(item.published_at and cutoff <= item.published_at <= now for item in items):
         raise ContentGenerationError(
             "This research does not contain source publication dates from the last 30 days. Refresh the research before creating current-news content."
         )
