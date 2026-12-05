@@ -1,20 +1,23 @@
 # Workbeam Phase 2 — Delivery Status
 
-**Last updated:** 5 December 2026 (deployment audit follow-up)  
+**Last updated:** 5 December 2026 (full code and deployment-configuration audit)  
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest previously validated code commit:** `7104880d9158ea6fdc9ad2af914665a4d2034e10`  
-**Latest code changes awaiting CI:** `7c285985607f924d8841fe7163ce61919d73711f`  
-**Overall status:** Research Engine implementation is present; the new deployment safeguards are awaiting CI. Research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
+**Latest CI-validated code commit:** `c86a74ad93b1618d4eaa922eb150ce59bd082669`  
+**Latest CI run:** [#94 — 127 tests + PostgreSQL queue smoke](https://github.com/aalphablackk/social-setup/actions/runs/47486421503)  
+**Overall status:** Phase 2 code implementation and CI regression validation passed. Manual research-quality review and the real Vercel/Prisma worker smoke test remain open. PR is open, draft and unmerged.
 
-## Deployment audit follow-up — 5 December 2026
+## Full audit follow-up — 5 December 2026
 
-A repository audit found that Vercel Functions have a read-only application filesystem apart from /tmp. The previous settings unconditionally created a project-local logs directory and enabled a rotating file handler. The latest code changes now use console-only logging when the Vercel environment variable is set while retaining local rotating-file logging.
+The latest audit corrected four issues:
 
-The audit also found that a non-PostgreSQL production configuration could select the local SQLite Huey queue. Production now fails configuration unless PostgreSQL is selected when DEBUG=False.
+1. Vercel Functions have a read-only application filesystem apart from /tmp. Workbeam now uses console-only logging on Vercel and keeps rotating file logging for local development.
+2. A non-PostgreSQL production configuration could previously select a local SQLite Huey queue. Production now defaults to rejecting SQLite queue storage; the default is captured from the original DEBUG value so Django's test runner cannot accidentally change the policy.
+3. Production now defaults to secure session and CSRF cookies. Vercel production also trusts the platform's documented X-Forwarded-Proto header and redirects to HTTPS. HSTS is supplied at the Vercel edge and must be verified on the deployed domain.
+4. The planner no longer adds the current year merely because a query contains “AI”. It preserves years explicitly present in the user's research brief and avoids adding the current year to explicitly dated historical queries.
 
-Five regression tests were added for these behaviors. They are **pending CI on code head 7c28598**. The last passing 117-test MySQL run and PostgreSQL queue smoke test remain evidence for code commit 7104880, not for these new changes. No migrations were added.
+Ten regression tests were added across logging, queue selection, production security defaults and planner date handling. GitHub Actions run #94 passed all 127 tests on MySQL 8.4 and the PostgreSQL 16 queue/schedule/result/counter smoke test. These code changes add no new database migrations.
 
 Supporting audit documents:
 - docs/TECHNICAL_ARCHITECTURE.md
@@ -22,6 +25,7 @@ Supporting audit documents:
 - docs/SECURITY_AUDIT.md
 - docs/PROJECT_HANDOVER.md
 - docs/WORKLOG.md
+- docs/RESEARCH_QUALITY_REVIEW_TEMPLATE.md
 
 ## Phase tracker
 
@@ -35,11 +39,11 @@ Supporting audit documents:
 | 2.5 | Background execution | Implemented; CI integration verified | Huey, SQLite local queue, PostgreSQL queue path, bounded retries, duplicate protection and stale-run recovery. PostgreSQL schema provisioning is explicit; runtime roles do not need CREATE. |
 | 2.6 | Research workspace UX | Implemented | Progress stages, failed-run retry, source date labels, run history and collapsible finding-category totals. |
 | 2.7 | Content handoff preparation | Implemented at data-contract level | Structured content opportunities are stored; downstream Content Engine integration is outside Phase 2. |
-| 2.8 | Automated regression and CI validation | Passed | 117 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. Earlier local baseline: 113 tests. |
-| 2.9 | Research quality acceptance | Partially addressed; manual review pending | Analyzer now filters empty documents before applying the depth evidence cap, with two regression tests. Still manually score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
+| 2.8 | Automated regression and CI validation | Passed | 127 full-suite tests passed in GitHub Actions on MySQL 8.4; Django check, migration consistency and migration application passed. PostgreSQL 16 queue/schedule/result/counter smoke also passed. |
+| 2.9 | Research quality acceptance | Manual review pending | Empty evidence is filtered before the depth cap; the planner preserves user-specified years and avoids forcing a year onto historical AI queries. Still score representative Quick/Standard/Deep outputs for relevance, support, freshness, disagreement and duplication. |
 | 2.10 | Provider cost visibility | Cached-token-aware implementation added; deployment config pending | Records cached input counts and applies separate cached rates; leaves estimates blank when cached-token details or the matching rate are unavailable. Configure verified model rates in deployment. |
-| 2.11 | Production worker acceptance | Partially verified; deployment smoke pending | PostgreSQL 16 CI job provisioned the schema with an admin role and passed queue/schedule/result/counter CRUD as a runtime role without CREATE. Still deploy the Vercel Daemon against the actual Prisma database and verify worker startup, task consumption, retry and recovery. |
-| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #55](https://github.com/aalphablackk/social-setup/actions/runs/47450806090) passed both MySQL 8.4 and PostgreSQL 16 jobs on head `7104880`; final PR review and production acceptance remain. |
+| 2.11 | Production worker acceptance | CI verified; deployment smoke pending | PostgreSQL 16 CI job provisioned the schema with an admin role and passed queue/schedule/result/counter CRUD as a runtime role without CREATE. Still deploy the Vercel Daemon against the actual Prisma database and verify worker startup, task consumption, retry and recovery. |
+| 2.12 | Remote CI and final PR acceptance | CI passed; final review pending | [GitHub Actions run #94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503) passed both MySQL 8.4 and PostgreSQL 16 jobs on code head `c86a74a`; final PR review and production acceptance remain. |
 
 ## Verified local validation
 
@@ -57,16 +61,17 @@ Some tests deliberately log simulated provider, analyzer and evidence failures w
 
 ## Latest remote CI verification
 
-GitHub Actions run [#55](https://github.com/aalphablackk/social-setup/actions/runs/47450806090), head `7104880d9158ea6fdc9ad2af914665a4d2034e10`, completed successfully on 5 December 2026:
+GitHub Actions run [#94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503), code head `c86a74ad93b1618d4eaa922eb150ce59bd082669`, completed successfully on 5 December 2026:
 
-- `python manage.py check` — passed.
-- `python manage.py makemigrations --check --dry-run` — passed.
-- `python manage.py migrate --noinput` — passed, including `ai_providers.0003_aiusage_cached_input_tokens`.
-- MySQL 8.4 job: `python manage.py test --verbosity 2` — 117 tests passed in 4.877 seconds.
-- PostgreSQL 16 job: queue schema provisioned with the admin connection, then queue/schedule/result/counter CRUD passed with a runtime role that had no schema `CREATE` privilege.
-- Includes two analyzer evidence-selection tests covering empty high-ranked results and all-empty collections.
+- Django system check — passed.
+- Migration consistency check — passed.
+- MySQL 8.4 migration application — passed.
+- MySQL 8.4 full suite: `python manage.py test --verbosity 2` — **127 tests passed in 4.826 seconds**.
+- PostgreSQL 16 job: Huey schema provisioned with the admin connection; queue, schedule, result-store and counter CRUD passed with a runtime role that had no schema `CREATE` privilege.
+- The suite includes regression coverage for Vercel console-only logging, local rotating-file logging, production PostgreSQL queue enforcement, secure Vercel production defaults, and research-planner date handling.
+- No migrations were added by the latest deployment/security/planner fixes.
 
-The first CI attempt used MySQL 8.0, which Django 6.1 rejects; the workflow was corrected to MySQL 8.4. The next run exposed that analyzer validation tests instantiate the provider, so CI now supplies non-production placeholder API keys. The final run passed. These placeholders are test-only and do not enable external API calls.
+Earlier run #55 passed 117 tests before the latest ten regression tests were added. Run #94 is the current source of truth.
 
 ## Research workload baseline
 
@@ -107,10 +112,10 @@ This gate cannot be truthfully marked complete until run against the actual depl
 
 Official standard-tier text-token rates checked on 5 December 2026 for the model IDs currently configured in `setup/settings.py`:
 
-| Configured model | Input / 1M tokens | Output / 1M tokens | Effective period |
+| Configured model | Input / 1M tokens | Cached input / 1M tokens | Output / 1M tokens | Effective period |
 |---|---:|---:|---|
-| `gemini-3.8-flash` | $0.75 | $3.75 | Through 31 December 2026; Google lists $1.50 / $7.50 from 1 January 2027 |
-| `gpt-5.6` (alias for GPT-5.6 Sol) | $5.00 | $30.00 | Current standard text-token rates |
+| `gemini-3.8-flash` | $0.75 | $0.075 | $3.75 | Through 31 December 2026; Google lists $1.50 / $0.15 / $7.50 from 1 January 2027 |
+| `gpt-5.6` (alias for GPT-5.6 Sol) | $5.00 | $0.50 | $30.00 | Current standard text-token rates |
 
 Sources: [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [OpenAI GPT-5.6 model pricing](https://developers.openai.com/api/docs/models/gpt-5.6-sol).
 
@@ -138,4 +143,4 @@ Direct social-platform integrations, automated publishing/scheduling, video gene
 
 ## Change log
 
-- **5 Dec 2026:** Updated local baseline from 112 to 113 tests; added this tracker and MySQL/PostgreSQL GitHub Actions jobs; implemented cached-input-aware usage accounting and migration; improved analyzer evidence selection; introduced explicit Huey schema provisioning and runtime least-privilege checks. CI run #55 passed 117 tests on MySQL 8.4 and PostgreSQL queue CRUD on a restricted runtime role. Manual research quality review and Vercel/Prisma production worker smoke test remain open.
+- **5 Dec 2026:** Completed the Phase 2 deployment/security/planner audit. Added Vercel console logging, production PostgreSQL queue enforcement, secure production cookie/HTTPS defaults, and planner date-preservation fixes. Added ten regression tests. CI run #94 passed 127 tests on MySQL 8.4 and PostgreSQL queue/schedule/result/counter CRUD on a runtime role without schema CREATE. Manual research quality review and Vercel/Prisma production worker smoke test remain open.
