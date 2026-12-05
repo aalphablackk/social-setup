@@ -67,6 +67,14 @@
 
     {% block extra_js %}{% endblock %}
 
+    <div class="wb-loading-overlay" id="wbLoadingOverlay" hidden aria-hidden="true">
+        <div class="wb-loading-panel" role="status" aria-live="polite" aria-atomic="true">
+            <div class="wb-loading-mark"><span class="spinner-border" aria-hidden="true"></span></div>
+            <p class="wb-loading-title mb-1" id="wbLoadingTitle">Working on your request</p>
+            <p class="wb-loading-copy mb-0" id="wbLoadingCopy">Please keep this page open. This may take a moment.</p>
+        </div>
+    </div>
+
 </body>
 
 </html>
