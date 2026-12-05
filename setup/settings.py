@@ -34,6 +34,15 @@ DEBUG = config(
     cast=bool,
 )
 
+# Queue backend policy is derived once from the deployment environment.
+# Django's test runner temporarily changes settings.DEBUG to False, so queue
+# selection must not depend on the mutable runtime DEBUG value.
+WORKBEAM_ALLOW_SQLITE_QUEUE = config(
+    "WORKBEAM_ALLOW_SQLITE_QUEUE",
+    default=DEBUG,
+    cast=bool,
+)
+
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS",
     default="localhost,127.0.0.1",
