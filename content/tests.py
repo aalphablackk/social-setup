@@ -9,7 +9,7 @@ from django.urls import reverse
 from brands.models import Brand
 from research.models import ResearchFinding, ResearchSession
 from .models import ContentDraft
-from .services.generation import ContentGenerationError, _requires_fresh_research, _validate_package
+from .services.generation import ContentGenerationError, _ensure_news_evidence, _requires_fresh_research, _validate_package
 
 
 User = get_user_model()
@@ -94,3 +94,51 @@ class CurrentNewsEvidenceTests(TestCase):
 
     def test_evergreen_topic_does_not_require_news_research(self):
         self.assertFalse(_requires_fresh_research({"topic": "How to learn Python", "direction": "education"}))
+
+
+class CurrentNewsEvidenceGuardTests(TestCase):
+    def test_news_content_without_research_is_blocked(self):
+        with self.assertRaises(ContentGenerationError):
+            _ensure_news_evidence({"topic": "AI news", "direction": ""}, None)
+
+
+class AngleSelectionViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="creator", password="pass12345")
+        self.ideas = [
+            {
+                "title": "Angle one", "angle": "A first perspective",
+                "audience_tension": "Audience problem", "why_it_stands_out": "Distinct",
+                "brand_fit": "Good fit",
+            },
+            {
+                "title": "Angle two", "angle": "A different perspective",
+                "audience_tension": "Another problem", "why_it_stands_out": "More distinctive",
+                "brand_fit": "Good fit",
+            },
+        ]
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="Angle one", topic="AI",
+            selected_angle=self.ideas[0], package={"ideas": self.ideas},
+        )
+
+    @patch("content.views.generate_content_package")
+    def test_selecting_an_angle_rebuilds_the_package_around_it(self, generate):
+        generate.return_value = {
+            "ideas": self.ideas,
+            "package": {
+                "hook": "New hook", "carousel": [], "caption": "New caption",
+                "cta": "Comment", "explanation": "Reason", "presentation": "Present clearly",
+                "talking_head": None, "claim_notes": "",
+            },
+        }
+        self.client.login(username="creator", password="pass12345")
+        response = self.client.post(
+            reverse("content:select_angle", args=[self.draft.pk]),
+            {"angle_index": "1"},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.selected_angle["title"], "Angle two")
+        self.assertEqual(self.draft.title, "Angle two")
+        self.assertEqual(self.draft.package["hook"], "New hook")
