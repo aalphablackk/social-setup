@@ -1,0 +1,88 @@
+import json
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from brands.models import Brand
+from research.models import ResearchFinding, ResearchSession
+from .models import ContentDraft
+from .services.generation import ContentGenerationError, _validate_package
+
+
+User = get_user_model()
+
+
+class ContentOwnershipTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="owner", password="pass12345")
+        self.other = User.objects.create_user(username="other", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.owner, title="Draft", topic="AI", package={"caption": "Hello"}
+        )
+
+    def test_other_user_cannot_view_draft(self):
+        self.client.login(username="other", password="pass12345")
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_other_user_cannot_delete_draft(self):
+        self.client.login(username="other", password="pass12345")
+        response = self.client.post(reverse("content:delete", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(ContentDraft.objects.filter(pk=self.draft.pk).exists())
+
+    def test_owner_can_view_draft(self):
+        self.client.login(username="owner", password="pass12345")
+        self.assertEqual(self.client.get(reverse("content:detail", args=[self.draft.pk])).status_code, 200)
+
+    def test_brand_must_belong_to_owner(self):
+        brand = Brand.objects.create(
+            name="Other brand", brand_type="personal", created_by=self.other
+        )
+        draft = ContentDraft(owner=self.owner, brand=brand, title="Bad", topic="Test")
+        with self.assertRaises(ValidationError):
+            draft.full_clean()
+
+
+class ContentOutputValidationTests(TestCase):
+    def valid_payload(self):
+        return {
+            "ideas": [{
+                "title": "A better AI workflow", "angle": "Hidden cost",
+                "audience_tension": "Time pressure", "why_it_stands_out": "Specific",
+                "brand_fit": "Relevant",
+            }],
+            "package": {
+                "hook": "A clear hook", "caption": "Context", "cta": "Share your view",
+                "explanation": "It helps", "presentation": "Use a simple visual",
+                "carousel": [
+                    {"number": 1, "heading": "Start", "body": "Context"},
+                    {"number": 2, "heading": "Problem", "body": "Why"},
+                    {"number": 3, "heading": "Action", "body": "How"},
+                ],
+                "talking_head": {
+                    "spoken_hook": "Start here", "script": "A short script",
+                    "closing": "Your turn", "delivery_notes": "Speak naturally",
+                },
+            },
+        }
+
+    def test_valid_package_is_normalized(self):
+        clean = _validate_package(self.valid_payload(), "both")
+        self.assertEqual(len(clean["package"]["carousel"]), 3)
+        self.assertEqual(clean["ideas"][0]["title"], "A better AI workflow")
+
+    def test_missing_carousel_is_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["carousel"] = []
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+    def test_malformed_idea_is_not_saved_as_success(self):
+        payload = self.valid_payload()
+        payload["ideas"] = [{"title": "", "angle": "", "audience_tension": "", "why_it_stands_out": ""}]
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
