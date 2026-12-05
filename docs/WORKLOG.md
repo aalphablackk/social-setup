@@ -187,3 +187,9 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - The above CI run validates the pre-follow-up code at `425e251`.
 - CI for the editor-hardening commits is pending and must pass before calling the code follow-up verified.
 - Local desktop/mobile browser walkthrough and real-provider output-quality review remain outstanding owner acceptance tasks. No production deployment or publishing integration was attempted.
+
+
+### Additional service-boundary hardening — 5 December 2026
+- Added direct generation-service authorization checks for selected brands and completed research sessions, so callers outside the form/view path cannot accidentally pass another user's brand or an incomplete/foreign research finding into the prompt context.
+- Added regression tests for foreign brand access, foreign research access and incomplete research sessions.
+- The follow-up CI run is tracked on the latest Phase 3 branch head; do not treat these new tests as verified until that run completes successfully.
