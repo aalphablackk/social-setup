@@ -9,7 +9,7 @@ from django.urls import reverse
 from brands.models import Brand
 from research.models import ResearchFinding, ResearchSession
 from .models import ContentDraft
-from .services.generation import ContentGenerationError, _validate_package
+from .services.generation import ContentGenerationError, _requires_fresh_research, _validate_package
 
 
 User = get_user_model()
@@ -86,3 +86,11 @@ class ContentOutputValidationTests(TestCase):
         payload["ideas"] = [{"title": "", "angle": "", "audience_tension": "", "why_it_stands_out": ""}]
         with self.assertRaises(ContentGenerationError):
             _validate_package(payload, "both")
+
+
+class CurrentNewsEvidenceTests(TestCase):
+    def test_news_direction_requires_fresh_research(self):
+        self.assertTrue(_requires_fresh_research({"topic": "AI", "direction": "latest AI news"}))
+
+    def test_evergreen_topic_does_not_require_news_research(self):
+        self.assertFalse(_requires_fresh_research({"topic": "How to learn Python", "direction": "education"}))
