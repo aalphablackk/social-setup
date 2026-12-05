@@ -179,6 +179,7 @@ class WebResearchService:
         saved_items = list(
             ResearchItem.objects.filter(research_runs__run=run).distinct()
         )
+        saved_item_ids = {item.pk for item in saved_items}
         seen_urls = {item.url for item in saved_items if item.url}
 
         for query in queries:
@@ -244,8 +245,9 @@ class WebResearchService:
                     run=run,
                     item=item,
                 )
-                if item.pk not in {saved.pk for saved in saved_items}:
+                if item.pk not in saved_item_ids:
                     saved_items.append(item)
+                    saved_item_ids.add(item.pk)
 
             # Mark a query complete only after all its returned evidence has
             # been persisted. Empty-result searches are also remembered.
