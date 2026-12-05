@@ -3,6 +3,8 @@
 **Last reviewed:** 5 December 2026  
 **Repository:** aalphablackk/social-setup  
 **Active branch:** feature/research-engine-phase-2  
+**Latest branch head (documentation-only after code validation):** aa3ce8b67ed6430191f6b02ffbf9cb95bd0025f2  
+**Latest CI-validated code commit:** c86a74ad93b1618d4eaa922eb150ce59bd082669  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
 **PR state:** Open, draft, unmerged. Do not merge without explicit approval.
 
