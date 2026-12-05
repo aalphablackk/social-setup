@@ -1,20 +1,32 @@
 {% extends "base.html" %}
 {% block title %}{{ draft.title }} | Content Studio{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"><div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p></div><div class="d-flex flex-wrap gap-2">
-<form method="post" action="{% url 'content:status' draft.pk 'approved' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
-<form method="post" action="{% url 'content:duplicate' draft.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
-<form method="post" action="{% url 'content:delete' draft.pk %}" onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p></div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="{% url 'content:status' draft.pk 'approved' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
+    <form method="post" action="{% url 'content:duplicate' draft.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
+    <form method="post" action="{% url 'content:delete' draft.pk %}" onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+  </div>
+</div>
+<div class="alert alert-info"><strong>Why this angle:</strong> {{ draft.selected_angle.why_it_stands_out }}<span class="d-block small mt-1">{{ draft.package.explanation }}</span></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">
+{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-0">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
+</div></div></div>
+<div class="card mb-4"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Content package</h2>
+    <div class="d-flex flex-wrap gap-1">
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'all' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Regenerate package</button></form>
+      {% if draft.package.carousel %}<form method="post" action="{% url 'content:regenerate' draft.pk 'carousel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate carousel</button></form>{% endif %}
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'caption' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate caption</button></form>
+      {% if draft.package.talking_head %}<form method="post" action="{% url 'content:regenerate' draft.pk 'talking_head' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate script</button></form>{% endif %}
+    </div>
+  </div>
+  <form method="post" action="{% url 'content:update' draft.pk %}">{% csrf_token %}
+    <label class="form-label" for="draft-title">Draft title</label><input id="draft-title" class="form-control mb-3" name="title" maxlength="200" value="{{ draft.title }}" required>
+    <label class="form-label" for="draft-package">Edit content package (JSON)</label><textarea id="draft-package" class="form-control font-monospace" rows="28" name="package" required>{{ package_json }}</textarea>
+    <p class="form-text">Edit the structured content and keep the JSON valid when saving.</p><button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
 </div></div>
-<div class="alert alert-info"><strong>Why this angle:</strong> {{ draft.selected_angle.why_it_stands_out }} <span class="d-block small mt-1">{{ draft.package.explanation }}</span></div>
-<div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-0">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}</div></div></div>
-<form method="post" action="{% url 'content:update' draft.pk %}">{% csrf_token %}
-<div class="card mb-4"><div class="card-body"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><h2 class="h5 mb-0">Content package</h2><div class="d-flex flex-wrap gap-1">
-<form method="post" action="{% url 'content:regenerate' draft.pk 'all' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Regenerate package</button></form>
-<form method="post" action="{% url 'content:regenerate' draft.pk 'carousel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate carousel</button></form>
-<form method="post" action="{% url 'content:regenerate' draft.pk 'caption' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate caption</button></form>
-{% if draft.package.talking_head %}<form method="post" action="{% url 'content:regenerate' draft.pk 'talking_head' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Regenerate script</button></form>{% endif %}
-</div></div><label class="form-label">Draft title</label><input class="form-control mb-3" name="title" maxlength="200" value="{{ draft.title }}" required>
-<label class="form-label">Edit package (JSON)</label><textarea class="form-control font-monospace" rows="28" name="package" required>{{ package_json }}</textarea><p class="form-text">You can edit the structured content here. Keep the JSON valid when saving.</p><button class="btn btn-primary" type="submit">Save changes</button></div></div></form>
-{% with sources=draft.research_sources.all %}{% if sources %}<div class="card"><div class="card-body"><h2 class="h6">Research provenance</h2>{% for source in draft.research_sources.all %}<p class="mb-1">{{ source.finding.topic|default:source.finding.finding }} <span class="small text-secondary">({{ source.finding.confidence }} confidence)</span></p>{% for item in source.finding.supporting_items.all %}{% if item.url %}<a class="small d-block" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title|default:item.url }}</a>{% endif %}{% endfor %}{% endfor %}</div></div>{% endif %}{% endwith %}
+{% with sources=draft.research_sources.all %}{% if sources %}<div class="card"><div class="card-body"><h2 class="h6">Research provenance</h2>{% for source in sources %}<p class="mb-1">{{ source.finding.topic|default:source.finding.finding }} <span class="small text-secondary">({{ source.finding.confidence }} confidence)</span></p>{% for item in source.finding.supporting_items.all %}{% if item.url %}<a class="small d-block" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title|default:item.url }}</a>{% endif %}{% endfor %}{% endfor %}</div></div>{% endif %}{% endwith %}
 {% endblock %}
