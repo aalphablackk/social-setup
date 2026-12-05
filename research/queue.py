@@ -8,11 +8,11 @@ from huey import PostgresHuey, SqliteHuey
 DATABASE_ENGINE = settings.DATABASES["default"]["ENGINE"]
 
 
-def validate_queue_backend(database_engine, debug):
+def validate_queue_backend(database_engine, allow_sqlite):
     """Prevent production from silently using a non-durable local queue."""
     if (
         database_engine != "django.db.backends.postgresql"
-        and not debug
+        and not allow_sqlite
     ):
         raise ImproperlyConfigured(
             "Production research workers require PostgreSQL queue storage. "
@@ -21,7 +21,7 @@ def validate_queue_backend(database_engine, debug):
         )
 
 
-validate_queue_backend(DATABASE_ENGINE, settings.DEBUG)
+validate_queue_backend(DATABASE_ENGINE, settings.WORKBEAM_ALLOW_SQLITE_QUEUE)
 
 
 def _postgres_queue_connection():
