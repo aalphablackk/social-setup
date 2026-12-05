@@ -85,3 +85,20 @@ class ResearchPlannerTests(SimpleTestCase):
 
         self.assertIn(str(current_year), queries[0])
         self.assertNotIn(str(current_year), queries[1])
+
+    @patch("research.services.planner.get_ai_provider")
+    def test_ai_keyword_alone_does_not_force_current_year(self, provider_factory):
+        provider_factory.return_value.generate_text.return_value = json.dumps({
+            "queries": [
+                "history of AI research and early expert systems",
+                "latest AI tools for small business marketing",
+            ]
+        })
+
+        from django.utils import timezone
+
+        current_year = str(timezone.now().year)
+        queries = ResearchPlanner().plan(self.make_session())
+
+        self.assertNotIn(current_year, queries[0])
+        self.assertIn(current_year, queries[1])
