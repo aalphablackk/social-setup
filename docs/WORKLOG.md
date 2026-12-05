@@ -201,3 +201,25 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - This head includes the talking-head cue validation/editing and display, research primary-source provenance, and direct service authorization checks for brand and completed research ownership.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47547125416
 - The remaining Phase 3 gates are local desktop/mobile browser walkthrough, responsive UI review, and manual output-quality review using the documented scenarios with a real configured provider. Automated CI does not validate generated content quality.
+
+
+## 5 December 2026 — Enable the Phase 3 Content Studio from the dashboard
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)
+
+### Finding
+- The dashboard onboarding checklist still hard-coded the first-content step as unavailable and rendered a disabled button.
+- The dashboard workspace actions also described content creation as still being built and exposed no navigation link.
+- The Phase 3 Content Engine routes already exist under `/content/`; the dashboard had not been updated when Phase 3 shipped.
+
+### Fix
+- Connected the onboarding content step to `reverse("content:create")`.
+- Replaced the disabled “Not available yet” control with an active “Create content” link.
+- Updated the workspace content card to open the Content Studio and accurately describe the available content package workflow.
+- Added dashboard regression coverage for the active onboarding and workspace links.
+
+### Verification
+- Code and tests are committed on this feature branch.
+- Local Django checks and GitHub Actions for these exact commits must still be run; do not treat this UI fix as verified until they pass.
+- Browser acceptance should confirm that both dashboard entry points open the content creation form.
