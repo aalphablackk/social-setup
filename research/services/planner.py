@@ -125,12 +125,19 @@ Return this exact shape:
                 "Research planner did not return a valid query list."
             )
 
+        explicit_brief_years = set(
+            re.findall(r"\b(?:19|20)\d{2}\b", session.research_brief)
+        )
         cleaned_queries = []
         seen = set()
         for query in queries:
             if not isinstance(query, str):
                 continue
-            query = self._clean_query(query.strip(), current_year)
+            query = self._clean_query(
+                query.strip(),
+                current_year,
+                preserve_years=explicit_brief_years,
+            )
             if not query:
                 continue
             normalized = " ".join(query.casefold().split())
@@ -149,10 +156,12 @@ Return this exact shape:
         # Do not invent filler queries if the planner returns fewer than asked.
         return cleaned_queries[:query_limit]
 
-    def _clean_query(self, query, current_year):
-        """Remove stale recent years without changing older historical years."""
+    def _clean_query(self, query, current_year, preserve_years=None):
+        """Remove stale generated years, but preserve years in the user's brief."""
+        preserve_years = preserve_years or set()
         for year in range(current_year - 3, current_year):
-            query = re.sub(rf"\b{year}\b", "", query)
+            if str(year) not in preserve_years:
+                query = re.sub(rf"\b{year}\b", "", query)
         return re.sub(r"\s+", " ", query).strip()
 
     def _apply_freshness(self, query, current_year):
@@ -164,12 +173,15 @@ Return this exact shape:
             "price", "prices", "pricing", "regulation", "salary", "wages",
         )
         query_lower = query.lower()
+        query_has_explicit_year = bool(
+            re.search(r"\b(?:19|20)\d{2}\b", query)
+        )
         if (
             any(
                 re.search(rf"\b{re.escape(term)}\b", query_lower)
                 for term in current_terms
             )
-            and str(current_year) not in query
+            and not query_has_explicit_year
         ):
             return f"{query} {current_year}"
         return query
