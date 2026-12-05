@@ -149,3 +149,5 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - The JSON package editor is functional but not yet a polished field-by-field editing experience. Keep that UX improvement in the Phase 3 completion gate.
 
 - Replaced the initial raw-JSON draft editor with field-level editing for title, hook, carousel slides, caption, CTA, talking-head script, explanation, presentation and evidence notes. Added length/required-field validation and an editing regression test.
+
+- Fresh-news evidence checks also reject future publication dates; only dated sources between 30 days ago and the current time qualify as fresh.
