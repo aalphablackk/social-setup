@@ -162,3 +162,28 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - This run includes the field-level content editor and its regression test, angle selection, regeneration, current-news evidence guard and the final cleanup.
 - Browser-level workflow and manual generated-content quality review remain owner acceptance tasks; automated CI does not establish real-provider output quality.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47541334662
+
+
+## 5 December 2026 — Phase 3 CI verification and content-editor hardening
+
+**Branch:** feature/content-engine-phase-3  
+**PR:** #4 (open, draft, unmerged)  
+**Validated head before this follow-up:** `425e251073a16482d171542f43cad141a70ed546`
+
+### Automated verification
+- GitHub Actions run #170 passed on the exact branch head `425e251073a16482d171542f43cad141a70ed546`.
+- MySQL 8.4 job passed Django system checks, migration consistency, migration application and the complete Django test suite.
+- PostgreSQL 16 job passed queue schema provisioning and runtime queue operations under the restricted runtime role.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47541523585
+
+### Code review follow-up
+- Added server-side validation for talking-head speaking-beat and on-screen-text arrays rather than accepting arbitrary provider values.
+- Added field-level editing and review display for those script cues, preserving the text-only script companion scope.
+- Added primary research item links and publication dates to the saved draft's provenance display.
+- Added regression coverage for cue validation and editing.
+- Updated the Phase 3 acceptance checklist to remove the obsolete JSON-editor note and include these fields.
+
+### Validation state
+- The above CI run validates the pre-follow-up code at `425e251`.
+- CI for the editor-hardening commits is pending and must pass before calling the code follow-up verified.
+- Local desktop/mobile browser walkthrough and real-provider output-quality review remain outstanding owner acceptance tasks. No production deployment or publishing integration was attempted.
