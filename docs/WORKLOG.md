@@ -193,3 +193,11 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Added direct generation-service authorization checks for selected brands and completed research sessions, so callers outside the form/view path cannot accidentally pass another user's brand or an incomplete/foreign research finding into the prompt context.
 - Added regression tests for foreign brand access, foreign research access and incomplete research sessions.
 - The follow-up CI run is tracked on the latest Phase 3 branch head; do not treat these new tests as verified until that run completes successfully.
+
+### Final code validation for the hardening follow-up
+- GitHub Actions run #184 passed on the exact latest Phase 3 head `b62ea6ee62ef2799db65f1fffdeaf1b2b5cc2135`.
+- MySQL 8.4 passed Django system checks, migration consistency, migration application and the complete Django test suite.
+- PostgreSQL 16 passed queue schema provisioning and queue operations using the restricted runtime role.
+- This head includes the talking-head cue validation/editing and display, research primary-source provenance, and direct service authorization checks for brand and completed research ownership.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47547125416
+- The remaining Phase 3 gates are local desktop/mobile browser walkthrough, responsive UI review, and manual output-quality review using the documented scenarios with a real configured provider. Automated CI does not validate generated content quality.
