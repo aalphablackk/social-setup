@@ -2,11 +2,12 @@ name: Workbeam Django CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/research-engine-phase-2]
   push:
     branches:
       - main
       - feature/research-engine-phase-2
+      - feature/content-engine-phase-3
 
 permissions:
   contents: read
