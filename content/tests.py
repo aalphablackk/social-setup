@@ -66,6 +66,7 @@ class ContentOutputValidationTests(TestCase):
                 "talking_head": {
                     "spoken_hook": "Start here", "script": "A short script",
                     "closing": "Your turn", "delivery_notes": "Speak naturally",
+                    "beats": ["Explain the problem"], "on_screen_text": ["One useful idea"],
                 },
             },
         }
@@ -78,6 +79,12 @@ class ContentOutputValidationTests(TestCase):
     def test_missing_carousel_is_rejected(self):
         payload = self.valid_payload()
         payload["package"]["carousel"] = []
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+    def test_malformed_talking_head_cue_list_is_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["talking_head"]["beats"] = "not-a-list"
         with self.assertRaises(ContentGenerationError):
             _validate_package(payload, "both")
 
@@ -173,9 +180,19 @@ class ContentFieldEditingTests(TestCase):
             "slide_visual_0": "New visual", "script_spoken_hook": "New spoken hook",
             "script_body": "New script", "script_closing": "New closing",
             "script_delivery_notes": "New notes",
+            "script_beats": "Open with a question\nExplain the trade-off",
+            "script_on_screen_text": "One clear headline\nThree practical steps",
         })
         self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
         self.draft.refresh_from_db()
         self.assertEqual(self.draft.package["carousel"][0]["body"], "New body")
         self.assertEqual(self.draft.package["talking_head"]["script"], "New script")
+        self.assertEqual(
+            self.draft.package["talking_head"]["beats"],
+            ["Open with a question", "Explain the trade-off"],
+        )
+        self.assertEqual(
+            self.draft.package["talking_head"]["on_screen_text"],
+            ["One clear headline", "Three practical steps"],
+        )
         self.assertEqual(self.draft.package["caption"], "New caption")
