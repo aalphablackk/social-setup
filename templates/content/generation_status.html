@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Generating content | Workbeam{% endblock %}
+{% block content %}
+<div class="wb-content-page">
+    <section class="wb-content-hero mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <div class="wb-content-hero-mark"><i class="bi bi-stars"></i></div>
+            <div>
+                <div class="wb-content-eyebrow mb-2">Content generation</div>
+                <h1 class="h2 mb-2">We're building your content.</h1>
+                <p class="mb-0">Your request is saved. You can keep this page open while Workbeam processes it, or safely return to it later.</p>
+            </div>
+        </div>
+    </section>
+    <div class="wb-content-panel p-4" aria-live="polite">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div id="job-spinner" class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading</span></div>
+            <div>
+                <h2 class="h5 mb-1" id="job-heading">Preparing your request</h2>
+                <p class="wb-content-muted mb-0" id="job-message">Checking the generation queue…</p>
+            </div>
+        </div>
+        <div class="progress mb-3" style="height: 6px;"><div class="progress-bar progress-bar-striped progress-bar-animated" id="job-progress" style="width: 35%"></div></div>
+        <div id="job-error" class="alert alert-danger d-none" role="alert"></div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary d-none" id="job-open" href="#">Open generated content</a>
+            <a class="btn btn-outline-secondary" href="{% url 'content:home' %}">Back to Content Studio</a>
+            <a class="btn btn-outline-secondary d-none" id="job-retry" href="{% url 'content:create' %}">Start a new request</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+    const endpoint = "{% url 'content:generation_poll' job.pk %}";
+    const message = document.getElementById("job-message");
+    const heading = document.getElementById("job-heading");
+    const spinner = document.getElementById("job-spinner");
+    const progress = document.getElementById("job-progress");
+    const error = document.getElementById("job-error");
+    const open = document.getElementById("job-open");
+    const retry = document.getElementById("job-retry");
+    let stopped = false;
+    let failures = 0;
+
+    async function poll() {
+        if (stopped) return;
+        try {
+            const response = await fetch(endpoint, {
+                headers: {"Accept": "application/json"},
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+            if (!response.ok) throw new Error("Status request failed");
+            const data = await response.json();
+            failures = 0;
+            message.textContent = data.message;
+            if (data.status === "completed" && data.redirect_url) {
+                stopped = true;
+                heading.textContent = "Your content is ready";
+                spinner.classList.add("d-none");
+                progress.classList.remove("progress-bar-animated", "progress-bar-striped");
+                progress.style.width = "100%";
+                open.href = data.redirect_url;
+                open.classList.remove("d-none");
+                window.location.assign(data.redirect_url);
+                return;
+            }
+            if (data.status === "failed") {
+                stopped = true;
+                heading.textContent = "We couldn't finish this request";
+                spinner.classList.add("d-none");
+                progress.classList.remove("progress-bar-animated", "progress-bar-striped");
+                progress.classList.add("bg-danger");
+                progress.style.width = "100%";
+                error.textContent = data.message;
+                error.classList.remove("d-none");
+                retry.classList.remove("d-none");
+                return;
+            }
+        } catch (err) {
+            failures += 1;
+            message.textContent = failures >= 3
+                ? "Connection interrupted. Workbeam is still processing your saved request; reconnecting…"
+                : "Reconnecting to the content worker…";
+        }
+        window.setTimeout(poll, Math.min(5000 + failures * 2000, 15000));
+    }
+    poll();
+})();
+</script>
+{% endblock %}
