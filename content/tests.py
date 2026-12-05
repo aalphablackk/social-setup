@@ -142,3 +142,40 @@ class AngleSelectionViewTests(TestCase):
         self.assertEqual(self.draft.selected_angle["title"], "Angle two")
         self.assertEqual(self.draft.title, "Angle two")
         self.assertEqual(self.draft.package["hook"], "New hook")
+
+
+class ContentFieldEditingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="editor", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="Old title", topic="AI",
+            package={
+                "hook": "Old hook", "caption": "Old caption", "cta": "Old CTA",
+                "explanation": "Old explanation", "presentation": "Old presentation",
+                "claim_notes": "", "carousel": [
+                    {"number": 1, "heading": "Old heading", "body": "Old body", "visual_direction": "Old visual"}
+                ],
+                "talking_head": {
+                    "spoken_hook": "Old spoken hook", "script": "Old script",
+                    "closing": "Old closing", "delivery_notes": "Old notes",
+                    "beats": [], "on_screen_text": [],
+                },
+            },
+        )
+
+    def test_owner_can_edit_assets_without_json_manipulation(self):
+        self.client.login(username="editor", password="pass12345")
+        response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
+            "title": "Updated title", "hook": "New hook", "caption": "New caption",
+            "cta": "New CTA", "explanation": "New explanation",
+            "presentation": "New presentation", "claim_notes": "Checked",
+            "slide_heading_0": "New heading", "slide_body_0": "New body",
+            "slide_visual_0": "New visual", "script_spoken_hook": "New spoken hook",
+            "script_body": "New script", "script_closing": "New closing",
+            "script_delivery_notes": "New notes",
+        })
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.package["carousel"][0]["body"], "New body")
+        self.assertEqual(self.draft.package["talking_head"]["script"], "New script")
+        self.assertEqual(self.draft.package["caption"], "New caption")
