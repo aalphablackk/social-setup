@@ -74,3 +74,33 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Verified GitHub Actions run #124 on `ed097c9`: MySQL 8.4 full suite passed (128 tests); PostgreSQL 16 queue schema provisioning and least-privilege runtime CRUD passed.
 - Production Vercel/Prisma worker verification is deferred until deployment; provider model pricing remains an administrator configuration note.
 - Phase 2 is ready for PR review. No merge was performed.
+
+
+## 5 December 2026 — Phase 3 repository audit and expanded product direction
+
+**Branch:** feature/content-engine-phase-3
+
+### Repository audit
+- Inspected the Phase 3 branch tree, Django installed apps and root URL configuration.
+- Confirmed existing apps: accounts, brands, ai_providers, dashboard and research.
+- Confirmed no content app, content models, content generation service, Content Studio routes or saved-content workflow currently exist.
+- Inspected Brand/BrandKnowledge ownership and data fields, ResearchSession/ResearchFinding/evidence relationships, ResearchIntelligenceService, AI provider factory/services and AIUsageRecord.
+- Confirmed the existing AI provider layer supports Gemini and OpenAI, emits JSON text, and records task type/token usage. AIUsageRecord.research_run is nullable, so content generation can be accounted for without inventing a research run.
+- Confirmed research findings expose content opportunities, audience, why-it-matters, limitations, confidence, importance and supporting evidence references. Content must authorize findings through the owning ResearchSession and retain provenance.
+- Confirmed existing UI conventions are Django templates and Bootstrap with shared base/navigation and Workbeam CSS/JS.
+
+### Product direction clarified by owner
+- Phase 3 must be the core value-validation phase: idea discovery, distinctive angles, audience relevance, recognizable positioning, and practical content creation.
+- Support news/current-affairs explainers, business content, motivation grounded in useful lessons, education, authority and other brand-relevant directions.
+- Add a companion face-to-camera script and presentation guidance when appropriate, aligned with the same carousel/content idea. This is text/script support only; actual video generation remains Phase 8.
+- Maintain evidence discipline for current news and factual claims. Do not invent trends, dates, statistics or promise virality.
+- Keep full content strategy/pillars/calendar in Phase 5, project ingestion in Phase 4, publishing in Phase 6, analytics in Phase 7 and video rendering in Phase 8.
+
+### Documentation
+- Added `docs/phase-3-repository-audit.md`.
+- Expanded `docs/phase-3-content-engine-plan.md` to reflect the owner-approved scope, engine responsibilities, workflows, data design, acceptance criteria and manual quality evaluation.
+
+### Validation status
+- This was a repository/documentation audit only. No application code or migrations have been changed.
+- Django tests and local runtime checks have not been run during this audit.
+- The local developer checkout must pull the documentation commits before implementation continues.
