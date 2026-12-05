@@ -9,7 +9,13 @@ from django.urls import reverse
 from brands.models import Brand
 from research.models import ResearchFinding, ResearchSession
 from .models import ContentDraft
-from .services.generation import ContentGenerationError, _ensure_news_evidence, _requires_fresh_research, _validate_package
+from .services.generation import (
+    ContentGenerationError,
+    _build_context,
+    _ensure_news_evidence,
+    _requires_fresh_research,
+    _validate_package,
+)
 
 
 User = get_user_model()
@@ -45,6 +51,49 @@ class ContentOwnershipTests(TestCase):
         draft = ContentDraft(owner=self.owner, brand=brand, title="Bad", topic="Test")
         with self.assertRaises(ValidationError):
             draft.full_clean()
+
+
+class ContentContextAuthorizationTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="context-owner", password="pass12345")
+        self.other = User.objects.create_user(username="context-other", password="pass12345")
+
+    def test_generation_rejects_another_users_brand(self):
+        brand = Brand.objects.create(
+            name="Private brand", brand_type="personal", created_by=self.other
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=brand, finding=None)
+
+    def test_generation_rejects_another_users_research_finding(self):
+        session = ResearchSession.objects.create(
+            title="Private research",
+            research_brief="Private brief",
+            created_by=self.other,
+            status=ResearchSession.Status.COMPLETED,
+        )
+        finding = ResearchFinding.objects.create(
+            session=session,
+            finding_type=ResearchFinding.FindingType.TOPIC,
+            finding="Private finding",
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=None, finding=finding)
+
+    def test_generation_rejects_incomplete_research_session(self):
+        session = ResearchSession.objects.create(
+            title="Incomplete research",
+            research_brief="Brief",
+            created_by=self.owner,
+            status=ResearchSession.Status.DRAFT,
+        )
+        finding = ResearchFinding.objects.create(
+            session=session,
+            finding_type=ResearchFinding.FindingType.TOPIC,
+            finding="Unfinished finding",
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=None, finding=finding)
 
 
 class ContentOutputValidationTests(TestCase):
