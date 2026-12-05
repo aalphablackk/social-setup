@@ -1,10 +1,27 @@
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from huey import PostgresHuey, SqliteHuey
 
 
 DATABASE_ENGINE = settings.DATABASES["default"]["ENGINE"]
+
+
+def validate_queue_backend(database_engine, debug):
+    """Prevent production from silently using a non-durable local queue."""
+    if (
+        database_engine != "django.db.backends.postgresql"
+        and not debug
+    ):
+        raise ImproperlyConfigured(
+            "Production research workers require PostgreSQL queue storage. "
+            "Configure DATABASE_URL or DATABASE_URL_POOLED; SQLite is for "
+            "local DEBUG=True development only."
+        )
+
+
+validate_queue_backend(DATABASE_ENGINE, settings.DEBUG)
 
 
 def _postgres_queue_connection():
