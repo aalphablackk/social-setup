@@ -42,13 +42,13 @@ class DeploymentConfigurationTests(SimpleTestCase):
             ImproperlyConfigured,
             "Production research workers require PostgreSQL queue storage.",
         ):
-            validate_queue_backend("django.db.backends.mysql", debug=False)
+            validate_queue_backend("django.db.backends.mysql", allow_sqlite=False)
 
     def test_local_development_allows_sqlite_queue(self):
-        validate_queue_backend("django.db.backends.mysql", debug=True)
+        validate_queue_backend("django.db.backends.mysql", allow_sqlite=True)
 
     def test_production_allows_postgresql_queue(self):
         validate_queue_backend(
             "django.db.backends.postgresql",
-            debug=False,
+            allow_sqlite=False,
         )
