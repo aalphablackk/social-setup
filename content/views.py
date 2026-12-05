@@ -180,7 +180,8 @@ def content_regenerate(request, pk, section):
     }
     try:
         generated = generate_content_package(
-            user=request.user, brief=brief, brand=draft.brand, finding=finding
+            user=request.user, brief=brief, brand=draft.brand, finding=finding,
+            selected_angle=draft.selected_angle,
         )
     except ContentGenerationError as exc:
         messages.error(request, str(exc))
@@ -198,4 +199,42 @@ def content_regenerate(request, pk, section):
     draft.package = package
     draft.save(update_fields=["package", "selected_angle", "title", "updated_at"])
     messages.success(request, f"{section.replace('_', ' ').title()} regenerated. Other sections were preserved.")
+    return redirect("content:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def content_select_angle(request, pk):
+    draft = get_object_or_404(
+        ContentDraft.objects.select_related("brand").prefetch_related("research_sources__finding"),
+        pk=pk,
+        owner=request.user,
+    )
+    angle_index = request.POST.get("angle_index", "")
+    ideas = draft.package.get("ideas", [])
+    if not angle_index.isdigit() or int(angle_index) >= len(ideas):
+        messages.error(request, "Choose one of the available content angles.")
+        return redirect("content:detail", pk=pk)
+    selected = ideas[int(angle_index)]
+    finding_link = draft.research_sources.first()
+    finding = finding_link.finding if finding_link else None
+    brief = {
+        "topic": draft.topic, "direction": "", "brief": draft.brief,
+        "objective": draft.objective, "platform": draft.platform,
+        "content_format": draft.content_format, "tone": draft.tone,
+        "audience": draft.audience, "recognition_goal": draft.recognition_goal,
+    }
+    try:
+        generated = generate_content_package(
+            user=request.user, brief=brief, brand=draft.brand, finding=finding,
+            selected_angle=selected,
+        )
+    except ContentGenerationError as exc:
+        messages.error(request, str(exc))
+        return redirect("content:detail", pk=pk)
+    draft.selected_angle = selected
+    draft.title = selected["title"]
+    draft.package = {**generated["package"], "ideas": ideas}
+    draft.save(update_fields=["selected_angle", "title", "package", "updated_at"])
+    messages.success(request, "Content has been rebuilt around your selected angle.")
     return redirect("content:detail", pk=pk)
