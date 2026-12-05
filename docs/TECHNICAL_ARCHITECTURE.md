@@ -58,11 +58,11 @@ All user-facing session/source/evidence access must remain scoped through the au
 
 ## Deployment topology
 
-The repository includes vercel.toml and Dockerfile.research-worker for a Vercel Daemon. The daemon and web application must share the same Django secret, provider credentials, Tavily key and PostgreSQL database configuration. Confirm the actual Prisma Postgres region and align the daemon region; lhr1 is only the current configured default, not verified deployment metadata.
+The repository includes vercel.toml and Dockerfile.research-worker for a Vercel Daemon. Vercel Daemons entered public beta in October 2026; they run in production, use a configured instance count and do not provide persistent local storage. The queue and all durable task state therefore remain in PostgreSQL. The daemon and web application must share the same Django secret, provider credentials, Tavily key and PostgreSQL database configuration. Confirm the actual Prisma Postgres region and align the daemon region; lhr1 is only the current configured default, not verified deployment metadata. See https://vercel.com/changelog/vercel-daemons-is-now-in-public-beta.
 
 ## Logging
 
-Local development writes to console and a rotating file under logs/. Vercel Functions have a read-only application filesystem except for temporary /tmp storage. Workbeam now selects console-only logging when the Vercel environment variable is set, allowing platform runtime logs to capture output without attempting to create or write inside the deployed application directory.
+Local development writes to console and a rotating file under logs/. Vercel Functions have a read-only application filesystem except for temporary /tmp storage. Workbeam now selects console-only logging when the Vercel environment variable is set, allowing platform runtime logs to capture output without attempting to create or write inside the deployed application directory. In production, secure session and CSRF cookies are enabled; Vercel deployments also trust the documented X-Forwarded-Proto header and redirect to HTTPS. Vercel's edge supplies HSTS by default, but the actual production domain must still be checked. See https://vercel.com/docs/headers/request-headers and https://vercel.com/docs/headers/response-headers.
 
 ## Configuration source of truth
 
