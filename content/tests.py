@@ -1,0 +1,284 @@
+import json
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from brands.models import Brand
+from research.models import ResearchFinding, ResearchSession
+from .models import ContentDraft
+from .services.generation import (
+    ContentGenerationError,
+    _build_context,
+    _ensure_news_evidence,
+    _requires_fresh_research,
+    _validate_package,
+)
+
+
+User = get_user_model()
+
+
+class ContentOwnershipTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="owner", password="pass12345")
+        self.other = User.objects.create_user(username="other", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.owner, title="Draft", topic="AI", package={"caption": "Hello"}
+        )
+
+    def test_other_user_cannot_view_draft(self):
+        self.client.login(username="other", password="pass12345")
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_other_user_cannot_delete_draft(self):
+        self.client.login(username="other", password="pass12345")
+        response = self.client.post(reverse("content:delete", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(ContentDraft.objects.filter(pk=self.draft.pk).exists())
+
+    def test_owner_can_view_draft(self):
+        self.client.login(username="owner", password="pass12345")
+        self.assertEqual(self.client.get(reverse("content:detail", args=[self.draft.pk])).status_code, 200)
+
+    def test_brand_must_belong_to_owner(self):
+        brand = Brand.objects.create(
+            name="Other brand", brand_type="personal", created_by=self.other
+        )
+        draft = ContentDraft(owner=self.owner, brand=brand, title="Bad", topic="Test")
+        with self.assertRaises(ValidationError):
+            draft.full_clean()
+
+
+class ContentContextAuthorizationTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="context-owner", password="pass12345")
+        self.other = User.objects.create_user(username="context-other", password="pass12345")
+
+    def test_generation_rejects_another_users_brand(self):
+        brand = Brand.objects.create(
+            name="Private brand", brand_type="personal", created_by=self.other
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=brand, finding=None)
+
+    def test_generation_rejects_another_users_research_finding(self):
+        session = ResearchSession.objects.create(
+            title="Private research",
+            research_brief="Private brief",
+            created_by=self.other,
+            status=ResearchSession.Status.COMPLETED,
+        )
+        finding = ResearchFinding.objects.create(
+            session=session,
+            finding_type=ResearchFinding.FindingType.TOPIC,
+            finding="Private finding",
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=None, finding=finding)
+
+    def test_generation_rejects_incomplete_research_session(self):
+        session = ResearchSession.objects.create(
+            title="Incomplete research",
+            research_brief="Brief",
+            created_by=self.owner,
+            status=ResearchSession.Status.DRAFT,
+        )
+        finding = ResearchFinding.objects.create(
+            session=session,
+            finding_type=ResearchFinding.FindingType.TOPIC,
+            finding="Unfinished finding",
+        )
+        with self.assertRaises(ContentGenerationError):
+            _build_context(user=self.owner, brand=None, finding=finding)
+
+
+class ContentOutputValidationTests(TestCase):
+    def valid_payload(self):
+        return {
+            "ideas": [{
+                "title": "A better AI workflow", "angle": "Hidden cost",
+                "audience_tension": "Time pressure", "why_it_stands_out": "Specific",
+                "brand_fit": "Relevant",
+            }],
+            "package": {
+                "hook": "A clear hook", "caption": "Context", "cta": "Share your view",
+                "explanation": "It helps", "presentation": "Use a simple visual",
+                "carousel": [
+                    {"number": 1, "heading": "Start", "body": "Context"},
+                    {"number": 2, "heading": "Problem", "body": "Why"},
+                    {"number": 3, "heading": "Action", "body": "How"},
+                ],
+                "talking_head": {
+                    "spoken_hook": "Start here", "script": "A short script",
+                    "closing": "Your turn", "delivery_notes": "Speak naturally",
+                    "beats": ["Explain the problem"], "on_screen_text": ["One useful idea"],
+                },
+            },
+        }
+
+    def test_valid_package_is_normalized(self):
+        clean = _validate_package(self.valid_payload(), "both")
+        self.assertEqual(len(clean["package"]["carousel"]), 3)
+        self.assertEqual(clean["ideas"][0]["title"], "A better AI workflow")
+
+    def test_missing_carousel_is_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["carousel"] = []
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+    def test_malformed_talking_head_cue_list_is_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["talking_head"]["beats"] = "not-a-list"
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+    def test_malformed_idea_is_not_saved_as_success(self):
+        payload = self.valid_payload()
+        payload["ideas"] = [{"title": "", "angle": "", "audience_tension": "", "why_it_stands_out": ""}]
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+
+class CurrentNewsEvidenceTests(TestCase):
+    def test_news_direction_requires_fresh_research(self):
+        self.assertTrue(_requires_fresh_research({"topic": "AI", "direction": "latest AI news"}))
+
+    def test_evergreen_topic_does_not_require_news_research(self):
+        self.assertFalse(_requires_fresh_research({"topic": "How to learn Python", "direction": "education"}))
+
+
+class CurrentNewsEvidenceGuardTests(TestCase):
+    def test_news_content_without_research_is_blocked(self):
+        with self.assertRaises(ContentGenerationError):
+            _ensure_news_evidence({"topic": "AI news", "direction": ""}, None)
+
+
+class AngleSelectionViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="creator", password="pass12345")
+        self.ideas = [
+            {
+                "title": "Angle one", "angle": "A first perspective",
+                "audience_tension": "Audience problem", "why_it_stands_out": "Distinct",
+                "brand_fit": "Good fit",
+            },
+            {
+                "title": "Angle two", "angle": "A different perspective",
+                "audience_tension": "Another problem", "why_it_stands_out": "More distinctive",
+                "brand_fit": "Good fit",
+            },
+        ]
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="Angle one", topic="AI",
+            selected_angle=self.ideas[0], package={"ideas": self.ideas},
+        )
+
+    @patch("content.views.generate_content_package")
+    def test_selecting_an_angle_rebuilds_the_package_around_it(self, generate):
+        generate.return_value = {
+            "ideas": self.ideas,
+            "package": {
+                "hook": "New hook", "carousel": [], "caption": "New caption",
+                "cta": "Comment", "explanation": "Reason", "presentation": "Present clearly",
+                "talking_head": None, "claim_notes": "",
+            },
+        }
+        self.client.login(username="creator", password="pass12345")
+        response = self.client.post(
+            reverse("content:select_angle", args=[self.draft.pk]),
+            {"angle_index": "1"},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.selected_angle["title"], "Angle two")
+        self.assertEqual(self.draft.title, "Angle two")
+        self.assertEqual(self.draft.package["hook"], "New hook")
+
+
+class ContentFieldEditingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="editor", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="Old title", topic="AI",
+            package={
+                "hook": "Old hook", "caption": "Old caption", "cta": "Old CTA",
+                "explanation": "Old explanation", "presentation": "Old presentation",
+                "claim_notes": "", "carousel": [
+                    {"number": 1, "heading": "Old heading", "body": "Old body", "visual_direction": "Old visual"}
+                ],
+                "talking_head": {
+                    "spoken_hook": "Old spoken hook", "script": "Old script",
+                    "closing": "Old closing", "delivery_notes": "Old notes",
+                    "beats": [], "on_screen_text": [],
+                },
+            },
+        )
+
+    def test_owner_can_edit_assets_without_json_manipulation(self):
+        self.client.login(username="editor", password="pass12345")
+        response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
+            "title": "Updated title", "hook": "New hook", "caption": "New caption",
+            "cta": "New CTA", "explanation": "New explanation",
+            "presentation": "New presentation", "claim_notes": "Checked",
+            "slide_heading_0": "New heading", "slide_body_0": "New body",
+            "slide_visual_0": "New visual", "script_spoken_hook": "New spoken hook",
+            "script_body": "New script", "script_closing": "New closing",
+            "script_delivery_notes": "New notes",
+            "script_beats": "Open with a question\nExplain the trade-off",
+            "script_on_screen_text": "One clear headline\nThree practical steps",
+        })
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.package["carousel"][0]["body"], "New body")
+        self.assertEqual(self.draft.package["talking_head"]["script"], "New script")
+        self.assertEqual(
+            self.draft.package["talking_head"]["beats"],
+            ["Open with a question", "Explain the trade-off"],
+        )
+        self.assertEqual(
+            self.draft.package["talking_head"]["on_screen_text"],
+            ["One clear headline", "Three practical steps"],
+        )
+        self.assertEqual(self.draft.package["caption"], "New caption")
+
+
+class ContentStudioExperienceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="studio-user", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="A useful content idea", topic="Building with AI",
+            package={
+                "hook": "Start with the real problem",
+                "caption": "A thoughtful caption",
+                "cta": "Share your experience",
+                "explanation": "It is useful because it is specific.",
+                "presentation": "Use a simple visual.",
+                "claim_notes": "",
+                "carousel": [],
+                "ideas": [],
+                "talking_head": None,
+            },
+        )
+        self.client.login(username="studio-user", password="pass12345")
+
+    def test_creation_page_uses_workbeam_content_layout_and_generation_feedback(self):
+        response = self.client.get(reverse("content:create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Workbeam Content Engine")
+        self.assertContains(response, "Your starting point")
+        self.assertContains(response, "Connect your context")
+        self.assertContains(response, "Shape the outcome")
+        self.assertContains(response, 'data-loading-overlay="true"')
+        self.assertContains(response, "Developing your content")
+
+    def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-loading-overlay="true"')
+        self.assertContains(response, "Regenerating your package")
+        self.assertContains(response, 'data-loading-text="Saving changes..."')

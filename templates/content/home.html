@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Content Studio | Workbeam{% endblock %}
+{% block content %}
+<div class="wb-content-page">
+    <section class="wb-content-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <div class="wb-content-hero-mark"><i class="bi bi-stars"></i></div>
+                <div>
+                    <div class="wb-content-eyebrow mb-2">Your creative workspace</div>
+                    <h1 class="h2 mb-2">Content Studio</h1>
+                    <p class="mb-0">Discover what is worth saying, find your distinctive angle and turn your thinking into content that sounds like you.</p>
+                </div>
+            </div>
+            <a class="btn btn-primary px-3" href="{% url 'content:create' %}"><i class="bi bi-plus-lg me-1"></i> Create content</a>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-4">
+            <article class="wb-content-feature">
+                <div class="wb-content-feature-icon"><i class="bi bi-lightbulb"></i></div>
+                <h2 class="h5">Discover an idea</h2>
+                <p class="small wb-content-muted">Start with a question, a challenge or a broad direction. You do not need a finished idea.</p>
+                <a href="{% url 'content:create' %}" class="small fw-semibold text-decoration-none">Explore ideas <i class="bi bi-arrow-right ms-1"></i></a>
+            </article>
+        </div>
+        <div class="col-md-4">
+            <article class="wb-content-feature">
+                <div class="wb-content-feature-icon"><i class="bi bi-bullseye"></i></div>
+                <h2 class="h5">Find your angle</h2>
+                <p class="small wb-content-muted">Move beyond familiar talking points with a perspective that gives your message a reason to matter.</p>
+                <a href="{% url 'content:create' %}" class="small fw-semibold text-decoration-none">Develop an angle <i class="bi bi-arrow-right ms-1"></i></a>
+            </article>
+        </div>
+        <div class="col-md-4">
+            <article class="wb-content-feature">
+                <div class="wb-content-feature-icon"><i class="bi bi-layout-text-window"></i></div>
+                <h2 class="h5">Build a content package</h2>
+                <p class="small wb-content-muted">Bring the idea together with a hook, carousel, caption, CTA and optional talking-head script.</p>
+                <a href="{% url 'content:create' %}" class="small fw-semibold text-decoration-none">Open the studio <i class="bi bi-arrow-right ms-1"></i></a>
+            </article>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <div class="wb-content-eyebrow mb-1">Your work in progress</div>
+            <h2 class="h4 mb-0">Saved content</h2>
+        </div>
+        <span class="wb-status wb-status-inactive">{{ drafts|length }} draft{{ drafts|length|pluralize }}</span>
+    </div>
+
+    {% if drafts %}
+        <div class="row g-3">
+            {% for draft in drafts %}
+                <div class="col-md-6 col-xl-4">
+                    <article class="wb-content-draft">
+                        <div class="p-3 p-lg-4 d-flex flex-column h-100">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="wb-status {% if draft.status == 'approved' %}wb-status-active{% else %}wb-status-inactive{% endif %}">{{ draft.get_status_display }}</span>
+                                <span class="small wb-content-muted">{{ draft.get_platform_display|default:draft.platform|title }}</span>
+                            </div>
+                            <h3 class="h5 mt-3 mb-2">{{ draft.title }}</h3>
+                            <p class="small wb-content-muted mb-4">{{ draft.topic|truncatechars:130 }}</p>
+                            <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
+                                <small class="wb-content-muted">{{ draft.updated_at|date:"M j, Y" }}</small>
+                                <a href="{% url 'content:detail' draft.pk %}" class="btn btn-sm btn-outline-primary">Continue editing <i class="bi bi-arrow-right ms-1"></i></a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="wb-empty">
+            <div class="wb-empty-icon"><i class="bi bi-lightbulb"></i></div>
+            <h3 class="h5">Your next useful idea starts here</h3>
+            <p class="wb-content-muted mx-auto mb-4" style="max-width:520px">You do not need a polished brief. Bring a question, a lesson, an observation or a topic you care about. Workbeam will help you shape it.</p>
+            <a href="{% url 'content:create' %}" class="btn btn-primary"><i class="bi bi-stars me-2"></i> Discover your first idea</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

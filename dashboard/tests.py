@@ -146,20 +146,26 @@ class DashboardAccessTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Manage your brands")
         self.assertContains(response, "Explore research")
-        self.assertContains(response, "Coming soon")
+        self.assertContains(response, "Open Content Studio")
         self.assertNotContains(response, "AI TEAM INSIGHT")
         self.assertNotContains(response, "12 found")
         self.assertNotContains(response, 'href="#"')
         self.assertNotIn("opportunities_count", response.context)
         self.assertNotIn("drafts_count", response.context)
 
-    def test_content_creation_is_shown_as_upcoming_without_a_fake_link(self):
+    def test_content_creation_is_available_from_onboarding_and_workspace(self):
         response = self.client.get(reverse("home"))
         content_step = response.context["content_step"]
 
-        self.assertFalse(content_step["available"])
+        self.assertTrue(content_step["available"])
         self.assertFalse(content_step["complete"])
-        self.assertContains(response, "Not available yet")
+        self.assertEqual(content_step["url"], reverse("content:create"))
+        self.assertEqual(content_step["cta"], "Create content")
+        self.assertContains(response, "Available now")
+        self.assertContains(response, reverse("content:create"))
+        self.assertContains(response, "Open Content Studio")
+        self.assertNotContains(response, "Not available yet")
+        # Other roadmap items in the shared sidebar legitimately remain "Coming soon".
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])

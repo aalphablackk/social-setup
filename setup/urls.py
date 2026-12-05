@@ -10,4 +10,5 @@ urlpatterns = [
     path("app/", home, name="home"),
     path("brand/", include("brands.urls")),
     path("research/", include("research.urls")),
+    path("content/", include("content.urls")),
 ]

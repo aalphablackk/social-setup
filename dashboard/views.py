@@ -98,10 +98,11 @@ def home(request):
         "key": "content",
         "number": 4,
         "title": "Create your first content",
-        "description": "Use your brand context and research to create useful captions and carousel content.",
+        "description": "Turn your ideas, brand context and research into distinctive content packages, including hooks, carousels, captions and calls to action.",
         "complete": False,
-        "available": False,
-        "cta": "Not available yet",
+        "available": True,
+        "url": reverse("content:create"),
+        "cta": "Create content",
     }
 
     context = {
@@ -115,6 +116,5 @@ def home(request):
         ),
         "next_step": next_step,
         "active_brand": brand,
-
     }
     return render(request, "dashboard/home.html", context)

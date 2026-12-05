@@ -15,20 +15,20 @@
             Dashboard
         </a>
 
-        <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
+        <a href="{% url 'content:create' %}" class="nav-link {% if request.resolver_match.app_name == 'content' and request.resolver_match.url_name == 'create' %}active{% endif %}">
             <i class="bi bi-pencil-square me-2"></i>
             Create Content
-        </span>
+        </a>
 
         <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
             <i class="bi bi-search me-2"></i>
             Discover
         </span>
 
-        <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
+        <a href="{% url 'content:home' %}" class="nav-link {% if request.resolver_match.app_name == 'content' %}active{% endif %}">
             <i class="bi bi-folder2-open me-2"></i>
-            My Work
-        </span>
+            My Content
+        </a>
 
     </nav>
 
@@ -130,20 +130,20 @@
                 Dashboard
             </a>
 
-            <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
+            <a href="{% url 'content:create' %}" class="nav-link {% if request.resolver_match.app_name == 'content' and request.resolver_match.url_name == 'create' %}active{% endif %}">
                 <i class="bi bi-pencil-square me-2"></i>
                 Create Content
-            </span>
+            </a>
 
             <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
                 <i class="bi bi-search me-2"></i>
                 Discover
             </span>
 
-            <span class="nav-link disabled" aria-disabled="true" title="Coming soon">
+            <a href="{% url 'content:home' %}" class="nav-link {% if request.resolver_match.app_name == 'content' %}active{% endif %}">
                 <i class="bi bi-folder2-open me-2"></i>
-                My Work
-            </span>
+                My Content
+            </a>
 
         </nav>
 

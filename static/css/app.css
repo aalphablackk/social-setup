@@ -5718,3 +5718,124 @@ footer {
         padding-left: 0.85rem;
     }
 }
+
+
+/* =========================================================
+   CONTENT STUDIO — Workbeam-native experience
+   ========================================================= */
+.wb-content-page { max-width: 1180px; margin-inline: auto; }
+.wb-content-hero {
+    position: relative; overflow: hidden; padding: clamp(1.35rem, 3vw, 2.25rem);
+    border: 1px solid color-mix(in srgb, var(--wb-primary) 18%, var(--wb-border));
+    border-radius: var(--wb-radius-xl);
+    background: linear-gradient(120deg, var(--wb-surface), color-mix(in srgb, var(--wb-primary-soft) 58%, var(--wb-surface)) 58%, color-mix(in srgb, var(--wb-secondary) 8%, var(--wb-surface)));
+    box-shadow: var(--wb-shadow-sm);
+}
+.wb-content-eyebrow {
+    color: var(--wb-primary); font-size: .72rem; font-weight: 800;
+    letter-spacing: .13em; text-transform: uppercase;
+}
+.wb-content-hero h1 { font-weight: 780; letter-spacing: -.045em; }
+.wb-content-hero p { max-width: 720px; color: var(--wb-text-muted); line-height: 1.7; }
+.wb-content-hero-mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 3.1rem; height: 3.1rem; border-radius: 1rem;
+    color: #fff; background: linear-gradient(135deg, var(--wb-primary), var(--wb-secondary));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--wb-primary) 24%, transparent);
+    font-size: 1.25rem;
+}
+.wb-content-panel {
+    height: 100%; padding: clamp(1rem, 2vw, 1.5rem);
+    background: var(--wb-surface); border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-lg); box-shadow: var(--wb-shadow-sm);
+}
+.wb-content-panel-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:1.1rem; }
+.wb-content-step {
+    display:inline-flex; align-items:center; justify-content:center; flex:0 0 2rem;
+    width:2rem; height:2rem; border-radius:.65rem;
+    color:var(--wb-primary); background:var(--wb-primary-soft); font-size:.8rem; font-weight:800;
+}
+.wb-content-field { min-width:0; }
+.wb-content-field .form-label { margin-bottom:.45rem; }
+.wb-content-field .form-text { line-height:1.5; }
+.wb-content-field textarea.form-control { min-height: 92px; }
+.wb-content-submitbar {
+    position: sticky; bottom: 1rem; z-index: 5; display:flex; flex-wrap:wrap;
+    align-items:center; justify-content:space-between; gap:1rem; margin-top:1.5rem;
+    padding:1rem 1.15rem; border:1px solid var(--wb-border);
+    border-radius:var(--wb-radius-lg); background:color-mix(in srgb, var(--wb-surface) 94%, transparent);
+    box-shadow:var(--wb-shadow-md); backdrop-filter:blur(14px);
+}
+.wb-content-submitbar .btn { min-height:46px; padding-inline:1.15rem; }
+.wb-content-feature {
+    padding:1.2rem; height:100%; background:var(--wb-surface);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-lg);
+    transition:transform var(--wb-transition),border-color var(--wb-transition),box-shadow var(--wb-transition);
+}
+.wb-content-feature:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--wb-primary) 35%,var(--wb-border)); box-shadow:var(--wb-shadow-md); }
+.wb-content-feature-icon {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:2.5rem; height:2.5rem; margin-bottom:.9rem; border-radius:.8rem;
+    color:var(--wb-primary); background:var(--wb-primary-soft); font-size:1.05rem;
+}
+.wb-content-draft {
+    height:100%; background:var(--wb-surface); border:1px solid var(--wb-border);
+    border-radius:var(--wb-radius-lg); transition:border-color var(--wb-transition),box-shadow var(--wb-transition),transform var(--wb-transition);
+}
+.wb-content-draft:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--wb-primary) 30%,var(--wb-border)); box-shadow:var(--wb-shadow-md); }
+.wb-content-muted { color:var(--wb-text-muted); }
+.wb-content-page .form-control, .wb-content-page .form-select { min-height:46px; }
+.wb-content-page textarea.form-control { min-height:100px; }
+.wb-content-page .form-control:focus, .wb-content-page .form-select:focus { border-color:var(--wb-primary); box-shadow:var(--wb-focus-ring); }
+.wb-content-page .btn-primary { background:linear-gradient(110deg,var(--wb-primary),var(--wb-secondary)); border:0; }
+.wb-content-page .btn-primary:hover { filter:brightness(1.04); }
+.wb-loading-overlay {
+    position:fixed; inset:0; z-index:2000; display:grid; place-items:center;
+    padding:1.25rem; background:color-mix(in srgb,var(--wb-bg) 72%,transparent);
+    backdrop-filter:blur(8px);
+}
+.wb-loading-overlay[hidden] { display:none !important; }
+.wb-loading-panel {
+    width:min(100%,390px); padding:2rem 1.5rem; text-align:center;
+    color:var(--wb-text); background:var(--wb-surface);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-xl);
+    box-shadow:var(--wb-shadow-lg);
+}
+.wb-loading-mark {
+    display:grid; place-items:center; width:3.5rem; height:3.5rem;
+    margin:0 auto 1.1rem; color:var(--wb-primary);
+    background:var(--wb-primary-soft); border-radius:1.1rem;
+}
+.wb-loading-mark .spinner-border { width:1.65rem; height:1.65rem; border-width:.18em; }
+.wb-loading-title { font-weight:750; font-size:1.05rem; }
+.wb-loading-copy { color:var(--wb-text-muted); font-size:.88rem; line-height:1.6; }
+.wb-is-loading { overflow:hidden; }
+@media (max-width:575.98px) {
+    .wb-content-submitbar { position:static; align-items:stretch; }
+    .wb-content-submitbar .btn { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .wb-content-feature,.wb-content-draft { transition:none; }
+    .wb-content-feature:hover,.wb-content-draft:hover { transform:none; }
+}
+
+.wb-content-page > .card,
+.wb-content-page .card {
+    color:var(--wb-text); background:var(--wb-surface);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-lg);
+    box-shadow:var(--wb-shadow-sm);
+}
+.wb-content-page .card-body { padding:clamp(1rem,2vw,1.5rem); }
+.wb-content-page .border.rounded { border-color:var(--wb-border) !important; border-radius:var(--wb-radius-md) !important; }
+.wb-content-page .alert-info {
+    color:var(--wb-text); background:var(--wb-primary-soft);
+    border-color:color-mix(in srgb,var(--wb-primary) 20%,var(--wb-border));
+}
+.wb-content-page .alert-warning {
+    color:var(--wb-text); background:var(--wb-warning-soft);
+    border-color:color-mix(in srgb,var(--wb-warning) 25%,var(--wb-border));
+}
+.wb-content-page .text-secondary { color:var(--wb-text-muted) !important; }
+.wb-content-page .form-label { margin-bottom:.4rem; }
+.wb-content-page .card h2,
+.wb-content-page .card h3 { font-weight:720; }

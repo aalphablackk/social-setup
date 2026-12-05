@@ -74,3 +74,221 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Verified GitHub Actions run #124 on `ed097c9`: MySQL 8.4 full suite passed (128 tests); PostgreSQL 16 queue schema provisioning and least-privilege runtime CRUD passed.
 - Production Vercel/Prisma worker verification is deferred until deployment; provider model pricing remains an administrator configuration note.
 - Phase 2 is ready for PR review. No merge was performed.
+
+
+## 5 December 2026 — Phase 3 repository audit and expanded product direction
+
+**Branch:** feature/content-engine-phase-3
+
+### Repository audit
+- Inspected the Phase 3 branch tree, Django installed apps and root URL configuration.
+- Confirmed existing apps: accounts, brands, ai_providers, dashboard and research.
+- Confirmed no content app, content models, content generation service, Content Studio routes or saved-content workflow currently exist.
+- Inspected Brand/BrandKnowledge ownership and data fields, ResearchSession/ResearchFinding/evidence relationships, ResearchIntelligenceService, AI provider factory/services and AIUsageRecord.
+- Confirmed the existing AI provider layer supports Gemini and OpenAI, emits JSON text, and records task type/token usage. AIUsageRecord.research_run is nullable, so content generation can be accounted for without inventing a research run.
+- Confirmed research findings expose content opportunities, audience, why-it-matters, limitations, confidence, importance and supporting evidence references. Content must authorize findings through the owning ResearchSession and retain provenance.
+- Confirmed existing UI conventions are Django templates and Bootstrap with shared base/navigation and Workbeam CSS/JS.
+
+### Product direction clarified by owner
+- Phase 3 must be the core value-validation phase: idea discovery, distinctive angles, audience relevance, recognizable positioning, and practical content creation.
+- Support news/current-affairs explainers, business content, motivation grounded in useful lessons, education, authority and other brand-relevant directions.
+- Add a companion face-to-camera script and presentation guidance when appropriate, aligned with the same carousel/content idea. This is text/script support only; actual video generation remains Phase 8.
+- Maintain evidence discipline for current news and factual claims. Do not invent trends, dates, statistics or promise virality.
+- Keep full content strategy/pillars/calendar in Phase 5, project ingestion in Phase 4, publishing in Phase 6, analytics in Phase 7 and video rendering in Phase 8.
+
+### Documentation
+- Added `docs/phase-3-repository-audit.md`.
+- Expanded `docs/phase-3-content-engine-plan.md` to reflect the owner-approved scope, engine responsibilities, workflows, data design, acceptance criteria and manual quality evaluation.
+
+### Validation status
+- This was a repository/documentation audit only. No application code or migrations have been changed.
+- Django tests and local runtime checks have not been run during this audit.
+- The local developer checkout must pull the documentation commits before implementation continues.
+
+
+## 5 December 2026 — Phase 3 Content Studio implementation (initial delivery)
+
+**Branch:** feature/content-engine-phase-3  
+**Status:** Initial implementation committed; local and CI validation pending.
+
+### Implemented
+- Added the `content` Django app, owner-scoped ContentDraft and explicit ResearchFinding provenance records.
+- Added the initial migration, admin registration, brief form, routes and Content Studio templates.
+- Registered the app and routes and enabled Create Content / My Content navigation on desktop and mobile.
+- Added an AI generation service that reuses the configured provider factory and records usage through the existing provider task metadata.
+- Added server-side JSON and field validation for idea recommendations, carousel slides, caption, CTA, explanation, presentation guidance and optional talking-head scripts.
+- Context is assembled from the selected owner's active Brand Knowledge and a Research Finding whose parent session belongs to that owner. Research text is treated as untrusted input.
+- Added owner-scoped draft viewing, editing, approval, duplication, deletion and full/section regeneration endpoints.
+- Added initial ownership and output-validation tests.
+
+### Important boundaries
+- No social publishing, scheduling, analytics, strategy calendar, project ingestion or video rendering was added.
+- Current-news claims are not inferred from the system clock. Research-backed generation includes source publication dates where present and asks the model to disclose limitations.
+- Generation is synchronous in this initial slice; asynchronous generation and robust retry/cancellation UX remain follow-up work.
+
+### Validation state
+- GitHub source and branch were inspected directly before implementation.
+- Tests have been authored but have not yet been executed locally or by GitHub Actions.
+- The CI workflow was updated to run for the stacked Phase 3 PR/base branch and direct Phase 3 pushes.
+- Do not mark Phase 3 complete until migration consistency, full regression suite, browser workflows, manual output-quality scenarios and CI pass.
+
+
+### Phase 3 quality guardrails added
+- Current-news/latest/trending briefs now require a selected completed research finding with source publication dates within the last 30 days; otherwise generation is blocked with a clear refresh-research instruction.
+- The draft review screen now previews the hook, carousel narrative, caption/CTA, talking-head script and presentation/evidence notes before the structured editor.
+- Added initial tests for news-intent detection and evergreen-topic handling.
+
+- Added an explicit angle-selection action: choosing a different recommendation rebuilds the package around that selected perspective; subsequent section regeneration receives the stored selected angle.
+- Added regression coverage for blocked news generation without a research finding and angle selection preserving the chosen angle.
+
+
+### Phase 3 CI and acceptance tracking
+- GitHub Actions run #140 passed on commit `6453eb70`: both MySQL full-suite/migration checks and PostgreSQL queue smoke checks succeeded. This run predates the latest angle-selection endpoint and its tests.
+- Latest angle-selection implementation and tests are committed after that validated head; their CI run is pending.
+- Added `docs/phase-3-acceptance-checklist.md` with automated commands, browser workflow, content-quality scenarios, ownership/security checks and known boundaries.
+- The JSON package editor is functional but not yet a polished field-by-field editing experience. Keep that UX improvement in the Phase 3 completion gate.
+
+- Replaced the initial raw-JSON draft editor with field-level editing for title, hook, carousel slides, caption, CTA, talking-head script, explanation, presentation and evidence notes. Added length/required-field validation and an editing regression test.
+
+- Fresh-news evidence checks also reject future publication dates; only dated sources between 30 days ago and the current time qualify as fresh.
+
+- Removed the now-unused JSON editor serialization path after the field-level editor replaced the raw JSON textarea.
+
+
+### Phase 3 automated verification — GitHub Actions run #164
+- Validated head: `952f7b720981cfd1c67904117baf2a766cc0d472`.
+- MySQL 8.4 job passed: Django system check, `makemigrations --check --dry-run`, migration application and the complete Django test suite.
+- PostgreSQL 16 job passed: queue schema provisioning and runtime queue checks under the restricted database role.
+- This run includes the field-level content editor and its regression test, angle selection, regeneration, current-news evidence guard and the final cleanup.
+- Browser-level workflow and manual generated-content quality review remain owner acceptance tasks; automated CI does not establish real-provider output quality.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47541334662
+
+
+## 5 December 2026 — Phase 3 CI verification and content-editor hardening
+
+**Branch:** feature/content-engine-phase-3  
+**PR:** #4 (open, draft, unmerged)  
+**Validated head before this follow-up:** `425e251073a16482d171542f43cad141a70ed546`
+
+### Automated verification
+- GitHub Actions run #170 passed on the exact branch head `425e251073a16482d171542f43cad141a70ed546`.
+- MySQL 8.4 job passed Django system checks, migration consistency, migration application and the complete Django test suite.
+- PostgreSQL 16 job passed queue schema provisioning and runtime queue operations under the restricted runtime role.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47541523585
+
+### Code review follow-up
+- Added server-side validation for talking-head speaking-beat and on-screen-text arrays rather than accepting arbitrary provider values.
+- Added field-level editing and review display for those script cues, preserving the text-only script companion scope.
+- Added primary research item links and publication dates to the saved draft's provenance display.
+- Added regression coverage for cue validation and editing.
+- Updated the Phase 3 acceptance checklist to remove the obsolete JSON-editor note and include these fields.
+
+### Validation state
+- The above CI run validates the pre-follow-up code at `425e251`.
+- CI for the editor-hardening commits is pending and must pass before calling the code follow-up verified.
+- Local desktop/mobile browser walkthrough and real-provider output-quality review remain outstanding owner acceptance tasks. No production deployment or publishing integration was attempted.
+
+
+### Additional service-boundary hardening — 5 December 2026
+- Added direct generation-service authorization checks for selected brands and completed research sessions, so callers outside the form/view path cannot accidentally pass another user's brand or an incomplete/foreign research finding into the prompt context.
+- Added regression tests for foreign brand access, foreign research access and incomplete research sessions.
+- The follow-up CI run is tracked on the latest Phase 3 branch head; do not treat these new tests as verified until that run completes successfully.
+
+### Final code validation for the hardening follow-up
+- GitHub Actions run #184 passed on the exact latest Phase 3 head `b62ea6ee62ef2799db65f1fffdeaf1b2b5cc2135`.
+- MySQL 8.4 passed Django system checks, migration consistency, migration application and the complete Django test suite.
+- PostgreSQL 16 passed queue schema provisioning and queue operations using the restricted runtime role.
+- This head includes the talking-head cue validation/editing and display, research primary-source provenance, and direct service authorization checks for brand and completed research ownership.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47547125416
+- The remaining Phase 3 gates are local desktop/mobile browser walkthrough, responsive UI review, and manual output-quality review using the documented scenarios with a real configured provider. Automated CI does not validate generated content quality.
+
+
+## 5 December 2026 — Enable the Phase 3 Content Studio from the dashboard
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)
+
+### Finding
+- The dashboard onboarding checklist still hard-coded the first-content step as unavailable and rendered a disabled button.
+- The dashboard workspace actions also described content creation as still being built and exposed no navigation link.
+- The Phase 3 Content Engine routes already exist under `/content/`; the dashboard had not been updated when Phase 3 shipped.
+
+### Fix
+- Connected the onboarding content step to `reverse("content:create")`.
+- Replaced the disabled “Not available yet” control with an active “Create content” link.
+- Updated the workspace content card to open the Content Studio and accurately describe the available content package workflow.
+- Added dashboard regression coverage for the active onboarding and workspace links.
+
+### Verification
+- Code and tests are committed on this feature branch.
+- Local Django checks and GitHub Actions for these exact commits must still be run; do not treat this UI fix as verified until they pass.
+- Browser acceptance should confirm that both dashboard entry points open the content creation form.
+
+
+### Follow-up — dashboard regression assertion correction
+
+- The first local dashboard test run exposed an over-broad assertion: it rejected the phrase "Coming soon" anywhere on the dashboard, including intentionally deferred sidebar modules such as Strategy and Analytics.
+- The Content Studio card itself was already rendered as "Available now" and linked to `/content/create/` in the captured test response.
+- Removed only the global "Coming soon" assertion. The test continues to verify the active content step, its URL, its CTA, and the workspace Content Studio link.
+- This is a test correction, not a rollback of the dashboard feature.
+- Re-run dashboard and full-suite tests on the updated commit before treating the fix as verified.
+
+
+## 5 December 2026 — Content Studio UI/UX and generation feedback
+
+**Branch:** feature/content-engine-phase-3  
+**PR:** #4 (open, draft, unmerged)
+
+### Findings
+- Content creation was presented as a long, plain Bootstrap form with limited hierarchy and little connection to the Workbeam visual language.
+- Synchronous AI generation and regeneration submissions had no visible in-progress state, so the browser could appear unresponsive while waiting for the provider.
+- Save, approve, duplicate, delete and angle-selection actions also lacked clear submission feedback.
+
+### Changes
+- Redesigned the Content Studio landing page with Workbeam-native hero, feature surfaces, status pills, draft cards and empty state.
+- Reorganized the creation brief into three clear stages: starting point, brand/research context, and desired outcome.
+- Applied the existing Workbeam design tokens for purple/blue gradients, surfaces, borders, radii, typography and dark mode compatibility.
+- Added an accessible global loading overlay with spinner, status heading and explanatory copy for content generation, regeneration and angle rebuilds.
+- Added inline spinner/disabled-button feedback for save and other content actions to discourage accidental repeat submissions.
+- Added accessible live status semantics and reduced-motion-aware UI styling.
+- Bumped static asset query versions so browsers do not keep serving the previous CSS/JS.
+- Added Django template regression tests for the creation page and detail-page loading attributes.
+
+### Technical limitation
+- Generation remains synchronous. The UI now communicates that work is in progress, but cannot display actual provider progress, intermediate stages, cancellation or background recovery. Those require a background job/status workflow and are not claimed by this change.
+
+### Verification status
+- Changes are committed on the Phase 3 feature branch.
+- Django template tests, full suite and GitHub Actions for the exact final head must pass before this UI work is considered verified.
+- Manual desktop/mobile browser review remains required, including dark mode and long-running provider responses.
+
+
+### Draft review visual consistency follow-up
+- Applied the same Content Studio page width, Workbeam surface treatments, dark-mode-aware text colors and form-control styling to the saved-draft review/editor page.
+- Refreshed the stylesheet cache key again after the final detail-page CSS additions.
+
+
+## 5 December 2026 — Content generation background jobs
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)
+
+### Architecture and implementation
+- Confirmed Research already owns the shared Huey queue: SQLite-backed locally and PostgreSQL-backed in production. Reused that queue; no second broker or dependency was introduced.
+- Added persisted `ContentGenerationJob` records with owner, normalized request payload, queue status, attempt count, safe error message, timestamps, task identifier and optional generated-draft relation.
+- Changed the Content Studio create route to validate and persist the request, then enqueue after the database transaction commits. The browser no longer waits for the AI provider inside the original POST request.
+- Added a Huey worker task that reloads Brand and ResearchFinding records by ID and rechecks owner, active brand and completed research state before invoking the existing generation service.
+- Added terminal failure handling, bounded retry for recognized transient provider/network failures, and a periodic stale-job recovery task.
+- Added an owner-protected status page and uncached JSON polling endpoint. The browser follows real queued/running/completed/failed state and opens the saved draft when ready; no fabricated completion percentage is displayed.
+- Added local/production worker operating notes in `docs/content-generation-jobs.md`.
+- Added tests for owner isolation, status payload privacy, queued-state reporting and post-commit enqueue behavior.
+
+### Important operational requirement
+- A separate long-running Huey consumer must run alongside the web application. A web request/serverless function does not itself execute the queue. Production worker deployment and database permissions must be verified before relying on background generation.
+- Generation is not cancellable in this iteration. Worker-level progress is queued/running/completed/failed; provider-internal progress is not available.
+- Existing synchronous regeneration and angle-rebuild actions on saved drafts remain synchronous in this slice; the new job workflow covers initial content creation only.
+
+### Validation state
+- Implementation and regression tests have been committed to the Phase 3 feature branch.
+- GitHub Actions for this exact implementation head have not yet been checked. Do not treat migration, worker runtime, retry/recovery or full-suite validation as passed until CI and a local worker smoke test complete.
+- Browser walkthrough should verify submit, poll, completion redirect, failed state and leaving/reopening the status URL.
