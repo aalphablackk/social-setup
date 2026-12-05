@@ -153,3 +153,12 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Fresh-news evidence checks also reject future publication dates; only dated sources between 30 days ago and the current time qualify as fresh.
 
 - Removed the now-unused JSON editor serialization path after the field-level editor replaced the raw JSON textarea.
+
+
+### Phase 3 automated verification — GitHub Actions run #164
+- Validated head: `952f7b720981cfd1c67904117baf2a766cc0d472`.
+- MySQL 8.4 job passed: Django system check, `makemigrations --check --dry-run`, migration application and the complete Django test suite.
+- PostgreSQL 16 job passed: queue schema provisioning and runtime queue checks under the restricted database role.
+- This run includes the field-level content editor and its regression test, angle selection, regeneration, current-news evidence guard and the final cleanup.
+- Browser-level workflow and manual generated-content quality review remain owner acceptance tasks; automated CI does not establish real-provider output quality.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47541334662
