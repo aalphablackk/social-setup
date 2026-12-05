@@ -57,4 +57,4 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Refreshed testing/QA, security audit, technical architecture and project handover documents.
 - Added a reusable manual research-quality review template for Quick, Standard and Deep.
 - Updated PR #3 with the latest code validation and explicit remaining acceptance work.
-- Latest code-validated commit remains c86a74ad93b1618d4eaa922eb150ce59bd082669; latest branch head after documentation-only updates is aa3ce8b67ed6430191f6b02ffbf9cb95bd0025f2.
+- Latest code-validated commit remains c86a74ad93b1618d4eaa922eb150ce59bd082669. Documentation-only commits followed; inspect the live feature branch ref for the current documentation head.
