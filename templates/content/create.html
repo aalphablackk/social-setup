@@ -1,22 +1,129 @@
 {% extends "base.html" %}
 {% block title %}Create content | Workbeam{% endblock %}
 {% block content %}
-<div class="mb-4"><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2">What should we create?</h1><p class="text-secondary">Start with a topic, direction or research finding. Workbeam will develop distinct angles and a complete content package.</p></div>
-<form method="post" class="card"><div class="card-body p-4">{% csrf_token %}
-{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-<div class="row g-3">
-<div class="col-md-6"><label class="form-label" for="{{ form.brand.id_for_label }}">Brand (optional)</label>{{ form.brand }}{{ form.brand.errors }}</div>
-<div class="col-md-6"><label class="form-label" for="{{ form.research_finding.id_for_label }}">Research evidence (optional)</label>{{ form.research_finding }}{{ form.research_finding.errors }}</div>
-<div class="col-12"><label class="form-label" for="{{ form.topic.id_for_label }}">Topic or question</label>{{ form.topic }}{{ form.topic.errors }}<div class="form-text">Example: Why small businesses struggle to adopt useful AI tools.</div></div>
-<div class="col-12"><label class="form-label" for="{{ form.direction.id_for_label }}">Or give us a direction</label>{{ form.direction }}{{ form.direction.errors }}<div class="form-text">Examples: AI news, practical motivation, business growth, technical education.</div></div>
-<div class="col-12"><label class="form-label" for="{{ form.brief.id_for_label }}">What should we understand? (optional)</label>{{ form.brief }}{{ form.brief.errors }}</div>
-<div class="col-md-4"><label class="form-label">Goal</label>{{ form.objective }}</div>
-<div class="col-md-4"><label class="form-label">Platform</label>{{ form.platform }}</div>
-<div class="col-md-4"><label class="form-label">Format</label>{{ form.content_format }}</div>
-<div class="col-md-6"><label class="form-label">Tone</label>{{ form.tone }}{{ form.tone.errors }}</div>
-<div class="col-md-6"><label class="form-label">Audience</label>{{ form.audience }}{{ form.audience.errors }}</div>
-<div class="col-12"><label class="form-label">What do you want to become known for?</label>{{ form.recognition_goal }}{{ form.recognition_goal.errors }}</div>
+<div class="wb-content-page">
+    <div class="mb-4">
+        <a href="{% url 'content:home' %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i> Back to Content Studio</a>
+    </div>
+
+    <section class="wb-content-hero mb-4">
+        <div class="d-flex flex-wrap align-items-start gap-3">
+            <div class="wb-content-hero-mark"><i class="bi bi-stars"></i></div>
+            <div class="flex-grow-1">
+                <div class="wb-content-eyebrow mb-2">Workbeam Content Engine</div>
+                <h1 class="h2 mb-2">Let's create something meaningful.</h1>
+                <p class="mb-0">Start with a topic, a question or even a rough direction. Workbeam will explore distinctive angles and shape your thinking into a complete content package.</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <span class="badge rounded-pill text-bg-light px-3 py-2"><i class="bi bi-lightbulb me-1"></i> Idea discovery</span>
+            <span class="badge rounded-pill text-bg-light px-3 py-2"><i class="bi bi-bullseye me-1"></i> Distinctive angles</span>
+            <span class="badge rounded-pill text-bg-light px-3 py-2"><i class="bi bi-layout-text-window me-1"></i> Content package</span>
+        </div>
+    </section>
+
+    <form method="post" data-loading-overlay="true"
+          data-loading-title="Developing your content"
+          data-loading-copy="Workbeam is exploring angles and building your content package. This can take a little while. Keep this page open."
+          data-loading-text="Creating...">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-4" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <section class="wb-content-panel mb-4">
+            <div class="wb-content-panel-heading">
+                <span class="wb-content-step">01</span>
+                <div>
+                    <h2 class="h5 mb-1">Your starting point</h2>
+                    <p class="small wb-content-muted mb-0">Give the engine enough context to find a useful direction.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-6 wb-content-field">
+                    <label class="form-label" for="{{ form.topic.id_for_label }}">Topic or question</label>
+                    {{ form.topic }}{{ form.topic.errors }}
+                    <div class="form-text">Example: Why small businesses struggle to adopt useful AI tools.</div>
+                </div>
+                <div class="col-lg-6 wb-content-field">
+                    <label class="form-label" for="{{ form.direction.id_for_label }}">A direction you have in mind</label>
+                    {{ form.direction }}{{ form.direction.errors }}
+                    <div class="form-text">AI news, practical motivation, business growth, technical education—or leave this blank.</div>
+                </div>
+                <div class="col-12 wb-content-field">
+                    <label class="form-label" for="{{ form.brief.id_for_label }}">Additional context <span class="fw-normal wb-content-muted">(optional)</span></label>
+                    {{ form.brief }}{{ form.brief.errors }}
+                    <div class="form-text">Share an experience, argument, challenge or point you want the content to communicate.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-content-panel mb-4">
+            <div class="wb-content-panel-heading">
+                <span class="wb-content-step">02</span>
+                <div>
+                    <h2 class="h5 mb-1">Connect your context</h2>
+                    <p class="small wb-content-muted mb-0">Use your Brand Brain and research when they add value. Both are optional.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-6 wb-content-field">
+                    <label class="form-label" for="{{ form.brand.id_for_label }}">Brand</label>
+                    {{ form.brand }}{{ form.brand.errors }}
+                    <div class="form-text">Choose a brand to bring its voice, audience and active Brand Brain knowledge into the content.</div>
+                </div>
+                <div class="col-lg-6 wb-content-field">
+                    <label class="form-label" for="{{ form.research_finding.id_for_label }}">Research evidence</label>
+                    {{ form.research_finding }}{{ form.research_finding.errors }}
+                    <div class="form-text">Attach a completed research finding when you want evidence-backed content.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="wb-content-panel mb-4">
+            <div class="wb-content-panel-heading">
+                <span class="wb-content-step">03</span>
+                <div>
+                    <h2 class="h5 mb-1">Shape the outcome</h2>
+                    <p class="small wb-content-muted mb-0">Set the purpose, channel and voice for this content.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4 wb-content-field">
+                    <label class="form-label" for="{{ form.objective.id_for_label }}">What should this content achieve?</label>
+                    {{ form.objective }}{{ form.objective.errors }}
+                </div>
+                <div class="col-md-4 wb-content-field">
+                    <label class="form-label" for="{{ form.platform.id_for_label }}">Where will you share it?</label>
+                    {{ form.platform }}{{ form.platform.errors }}
+                </div>
+                <div class="col-md-4 wb-content-field">
+                    <label class="form-label" for="{{ form.content_format.id_for_label }}">Content format</label>
+                    {{ form.content_format }}{{ form.content_format.errors }}
+                </div>
+                <div class="col-md-6 wb-content-field">
+                    <label class="form-label" for="{{ form.tone.id_for_label }}">Preferred tone</label>
+                    {{ form.tone }}{{ form.tone.errors }}
+                    <div class="form-text">For example: thoughtful, conversational, authoritative or practical.</div>
+                </div>
+                <div class="col-md-6 wb-content-field">
+                    <label class="form-label" for="{{ form.audience.id_for_label }}">Who are you speaking to?</label>
+                    {{ form.audience }}{{ form.audience.errors }}
+                </div>
+                <div class="col-12 wb-content-field">
+                    <label class="form-label" for="{{ form.recognition_goal.id_for_label }}">What do you want to become known for?</label>
+                    {{ form.recognition_goal }}{{ form.recognition_goal.errors }}
+                    <div class="form-text">This helps Workbeam move beyond generic content and build a consistent point of view.</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="wb-content-submitbar">
+            <div class="small wb-content-muted"><i class="bi bi-shield-check me-1"></i> Review factual claims and research before publishing. Generation may take a moment.</div>
+            <button class="btn btn-primary" type="submit">
+                <i class="bi bi-stars me-2"></i> Discover angles &amp; create
+            </button>
+        </div>
+    </form>
 </div>
-<div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2"><p class="small text-secondary mb-0">Generation uses your configured AI provider. Review every factual claim before publishing.</p><button class="btn btn-primary" type="submit"><i class="bi bi-stars me-1"></i> Discover angles & create</button></div>
-</div></form>
 {% endblock %}
