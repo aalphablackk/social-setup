@@ -266,3 +266,29 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 ### Draft review visual consistency follow-up
 - Applied the same Content Studio page width, Workbeam surface treatments, dark-mode-aware text colors and form-control styling to the saved-draft review/editor page.
 - Refreshed the stylesheet cache key again after the final detail-page CSS additions.
+
+
+## 5 December 2026 — Content generation background jobs
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)
+
+### Architecture and implementation
+- Confirmed Research already owns the shared Huey queue: SQLite-backed locally and PostgreSQL-backed in production. Reused that queue; no second broker or dependency was introduced.
+- Added persisted `ContentGenerationJob` records with owner, normalized request payload, queue status, attempt count, safe error message, timestamps, task identifier and optional generated-draft relation.
+- Changed the Content Studio create route to validate and persist the request, then enqueue after the database transaction commits. The browser no longer waits for the AI provider inside the original POST request.
+- Added a Huey worker task that reloads Brand and ResearchFinding records by ID and rechecks owner, active brand and completed research state before invoking the existing generation service.
+- Added terminal failure handling, bounded retry for recognized transient provider/network failures, and a periodic stale-job recovery task.
+- Added an owner-protected status page and uncached JSON polling endpoint. The browser follows real queued/running/completed/failed state and opens the saved draft when ready; no fabricated completion percentage is displayed.
+- Added local/production worker operating notes in `docs/content-generation-jobs.md`.
+- Added tests for owner isolation, status payload privacy, queued-state reporting and post-commit enqueue behavior.
+
+### Important operational requirement
+- A separate long-running Huey consumer must run alongside the web application. A web request/serverless function does not itself execute the queue. Production worker deployment and database permissions must be verified before relying on background generation.
+- Generation is not cancellable in this iteration. Worker-level progress is queued/running/completed/failed; provider-internal progress is not available.
+- Existing synchronous regeneration and angle-rebuild actions on saved drafts remain synchronous in this slice; the new job workflow covers initial content creation only.
+
+### Validation state
+- Implementation and regression tests have been committed to the Phase 3 feature branch.
+- GitHub Actions for this exact implementation head have not yet been checked. Do not treat migration, worker runtime, retry/recovery or full-suite validation as passed until CI and a local worker smoke test complete.
+- Browser walkthrough should verify submit, poll, completion redirect, failed state and leaving/reopening the status URL.
