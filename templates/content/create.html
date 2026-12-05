@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Create content | Workbeam{% endblock %}
+{% block content %}
+<div class="mb-4"><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2">What should we create?</h1><p class="text-secondary">Start with a topic, direction or research finding. Workbeam will develop distinct angles and a complete content package.</p></div>
+<form method="post" class="card"><div class="card-body p-4">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label" for="{{ form.brand.id_for_label }}">Brand (optional)</label>{{ form.brand }}{{ form.brand.errors }}</div>
+<div class="col-md-6"><label class="form-label" for="{{ form.research_finding.id_for_label }}">Research evidence (optional)</label>{{ form.research_finding }}{{ form.research_finding.errors }}</div>
+<div class="col-12"><label class="form-label" for="{{ form.topic.id_for_label }}">Topic or question</label>{{ form.topic }}{{ form.topic.errors }}<div class="form-text">Example: Why small businesses struggle to adopt useful AI tools.</div></div>
+<div class="col-12"><label class="form-label" for="{{ form.direction.id_for_label }}">Or give us a direction</label>{{ form.direction }}{{ form.direction.errors }}<div class="form-text">Examples: AI news, practical motivation, business growth, technical education.</div></div>
+<div class="col-12"><label class="form-label" for="{{ form.brief.id_for_label }}">What should we understand? (optional)</label>{{ form.brief }}{{ form.brief.errors }}</div>
+<div class="col-md-4"><label class="form-label">Goal</label>{{ form.objective }}</div>
+<div class="col-md-4"><label class="form-label">Platform</label>{{ form.platform }}</div>
+<div class="col-md-4"><label class="form-label">Format</label>{{ form.content_format }}</div>
+<div class="col-md-6"><label class="form-label">Tone</label>{{ form.tone }}{{ form.tone.errors }}</div>
+<div class="col-md-6"><label class="form-label">Audience</label>{{ form.audience }}{{ form.audience.errors }}</div>
+<div class="col-12"><label class="form-label">What do you want to become known for?</label>{{ form.recognition_goal }}{{ form.recognition_goal.errors }}</div>
+</div>
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2"><p class="small text-secondary mb-0">Generation uses your configured AI provider. Review every factual claim before publishing.</p><button class="btn btn-primary" type="submit"><i class="bi bi-stars me-1"></i> Discover angles & create</button></div>
+</div></form>
+{% endblock %}
