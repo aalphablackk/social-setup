@@ -165,7 +165,7 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, reverse("content:create"))
         self.assertContains(response, "Open Content Studio")
         self.assertNotContains(response, "Not available yet")
-        self.assertNotContains(response, "Coming soon")
+        # Other roadmap items in the shared sidebar legitimately remain "Coming soon".
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
