@@ -91,22 +91,55 @@ def content_detail(request, pk):
 def content_update(request, pk):
     draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
     title = request.POST.get("title", "").strip()
-    package_raw = request.POST.get("package", "")
     if not title or len(title) > 200:
         messages.error(request, "Enter a title of 200 characters or fewer.")
         return redirect("content:detail", pk=pk)
-    import json
-    try:
-        package = json.loads(package_raw)
-        if not isinstance(package, dict):
-            raise ValueError
-    except (TypeError, ValueError):
-        messages.error(request, "The edited content package is invalid.")
-        return redirect("content:detail", pk=pk)
+
+    package = dict(draft.package)
+    text_limits = {
+        "hook": 500, "caption": 5000, "cta": 500,
+        "explanation": 1800, "presentation": 1800, "claim_notes": 1500,
+    }
+    for field, limit in text_limits.items():
+        value = request.POST.get(field, "").strip()
+        if len(value) > limit:
+            messages.error(request, f"{field.replace('_', ' ').title()} is too long.")
+            return redirect("content:detail", pk=pk)
+        package[field] = value
+
+    slides = package.get("carousel", [])
+    for index, slide in enumerate(slides):
+        heading = request.POST.get(f"slide_heading_{index}", "").strip()
+        body = request.POST.get(f"slide_body_{index}", "").strip()
+        visual = request.POST.get(f"slide_visual_{index}", "").strip()
+        if not heading or not body or len(heading) > 120 or len(body) > 900 or len(visual) > 300:
+            messages.error(request, f"Check the heading, body and visual direction for slide {index + 1}.")
+            return redirect("content:detail", pk=pk)
+        slide["heading"] = heading
+        slide["body"] = body
+        slide["visual_direction"] = visual
+    package["carousel"] = slides
+
+    script = package.get("talking_head")
+    if isinstance(script, dict):
+        script_fields = {
+            "script_spoken_hook": ("spoken_hook", 500),
+            "script_body": ("script", 6000),
+            "script_closing": ("closing", 500),
+            "script_delivery_notes": ("delivery_notes", 1000),
+        }
+        for post_key, (field, limit) in script_fields.items():
+            value = request.POST.get(post_key, "").strip()
+            if not value or len(value) > limit:
+                messages.error(request, f"Check the {field.replace('_', ' ')} field.")
+                return redirect("content:detail", pk=pk)
+            script[field] = value
+        package["talking_head"] = script
+
     draft.title = title
     draft.package = package
     draft.save(update_fields=["title", "package", "updated_at"])
-    messages.success(request, "Your changes have been saved.")
+    messages.success(request, "Your content edits have been saved.")
     return redirect("content:detail", pk=pk)
 
 
