@@ -82,6 +82,17 @@ def _build_context(*, user, brand, finding):
     return context
 
 
+def _text_list(value, field, *, max_items=8, item_limit=180):
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > max_items:
+        raise ContentGenerationError(f"Generated field '{field}' must be a list of at most {max_items} items.")
+    return [
+        _text(item, field, item_limit)
+        for item in value
+    ]
+
+
 def _validate_package(data, content_format):
     ideas = data.get("ideas", [])
     if not isinstance(ideas, list) or not ideas:
@@ -136,8 +147,8 @@ def _validate_package(data, content_format):
         clean["talking_head"] = {
             "spoken_hook": _text(script.get("spoken_hook"), "spoken hook", 500),
             "script": _text(script.get("script"), "script", 6000),
-            "beats": script.get("beats", [])[:8] if isinstance(script.get("beats", []), list) else [],
-            "on_screen_text": script.get("on_screen_text", [])[:8] if isinstance(script.get("on_screen_text", []), list) else [],
+            "beats": _text_list(script.get("beats", []), "script beat", max_items=8, item_limit=180),
+            "on_screen_text": _text_list(script.get("on_screen_text", []), "on-screen text", max_items=8, item_limit=120),
             "closing": _text(script.get("closing"), "script closing", 500),
             "delivery_notes": _text(script.get("delivery_notes"), "delivery notes", 1000),
         }
