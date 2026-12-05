@@ -1,11 +1,27 @@
 # Workbeam Phase 2 — Delivery Status
 
-**Last updated:** 5 December 2026  
+**Last updated:** 5 December 2026 (deployment audit follow-up)  
 **Repository:** `aalphablackk/social-setup`  
 **Branch:** `feature/research-engine-phase-2`  
 **Pull request:** [#3 — Complete the Research Engine](https://github.com/aalphablackk/social-setup/pull/3)  
-**Latest validated code commit:** `7104880d9158ea6fdc9ad2af914665a4d2034e10`  
-**Overall status:** Implementation and automated regression validation complete; research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
+**Latest previously validated code commit:** `7104880d9158ea6fdc9ad2af914665a4d2034e10`  
+**Latest code changes awaiting CI:** `7c285985607f924d8841fe7163ce61919d73711f`  
+**Overall status:** Research Engine implementation is present; the new deployment safeguards are awaiting CI. Research-quality and production deployment acceptance gates remain open. PR is open, draft and unmerged.
+
+## Deployment audit follow-up — 5 December 2026
+
+A repository audit found that Vercel Functions have a read-only application filesystem apart from /tmp. The previous settings unconditionally created a project-local logs directory and enabled a rotating file handler. The latest code changes now use console-only logging when the Vercel environment variable is set while retaining local rotating-file logging.
+
+The audit also found that a non-PostgreSQL production configuration could select the local SQLite Huey queue. Production now fails configuration unless PostgreSQL is selected when DEBUG=False.
+
+Five regression tests were added for these behaviors. They are **pending CI on code head 7c28598**. The last passing 117-test MySQL run and PostgreSQL queue smoke test remain evidence for code commit 7104880, not for these new changes. No migrations were added.
+
+Supporting audit documents:
+- docs/TECHNICAL_ARCHITECTURE.md
+- docs/TESTING_AND_QA.md
+- docs/SECURITY_AUDIT.md
+- docs/PROJECT_HANDOVER.md
+- docs/WORKLOG.md
 
 ## Phase tracker
 
