@@ -1,5 +1,3 @@
-import json
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -83,7 +81,7 @@ def content_detail(request, pk):
         pk=pk,
         owner=request.user,
     )
-    return render(request, "content/detail.html", {"draft": draft, "package_json": json.dumps(draft.package, ensure_ascii=False, indent=2)})
+    return render(request, "content/detail.html", {"draft": draft})
 
 
 @login_required
