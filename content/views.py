@@ -1,3 +1,5 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -59,7 +61,7 @@ def content_create(request):
                         audience=data["audience"] or (brand.target_audience if brand else ""),
                         recognition_goal=data["recognition_goal"],
                         selected_angle=selected,
-                        package=result["package"],
+                        package={**result["package"], "ideas": result["ideas"]},
                     )
                     draft.full_clean()
                     draft.save()
@@ -81,7 +83,7 @@ def content_detail(request, pk):
         pk=pk,
         owner=request.user,
     )
-    return render(request, "content/detail.html", {"draft": draft})
+    return render(request, "content/detail.html", {"draft": draft, "package_json": json.dumps(draft.package, ensure_ascii=False, indent=2)})
 
 
 @login_required
