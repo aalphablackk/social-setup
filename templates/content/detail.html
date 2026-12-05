@@ -13,6 +13,13 @@
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">
 {% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-0">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
 </div></div></div>
+
+{% if draft.package.hook %}<div class="card mb-3"><div class="card-body"><div class="small text-uppercase text-secondary fw-semibold">Opening hook</div><p class="fs-5 mb-0">{{ draft.package.hook }}</p></div></div>{% endif %}
+{% if draft.package.carousel %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Carousel storyline</h2><div class="row g-3">{% for slide in draft.package.carousel %}<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="small text-secondary">Slide {{ slide.number }}</div><h3 class="h6 mt-1">{{ slide.heading }}</h3><p class="mb-2">{{ slide.body }}</p><p class="small text-secondary mb-0">{{ slide.visual_direction }}</p></div></div>{% endfor %}</div></div></div>{% endif %}
+<div class="card mb-3"><div class="card-body"><h2 class="h5">Caption</h2><p class="mb-3" style="white-space: pre-line">{{ draft.package.caption }}</p><div class="small text-secondary">CTA</div><p class="mb-0">{{ draft.package.cta }}</p></div></div>
+{% if draft.package.talking_head %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Face-to-camera script</h2><p class="fw-semibold">{{ draft.package.talking_head.spoken_hook }}</p><p style="white-space: pre-line">{{ draft.package.talking_head.script }}</p><div class="small text-secondary">Closing</div><p>{{ draft.package.talking_head.closing }}</p><div class="small text-secondary">Delivery notes</div><p class="mb-0">{{ draft.package.talking_head.delivery_notes }}</p></div></div>{% endif %}
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Presentation guidance</h2><p class="mb-2">{{ draft.package.presentation }}</p>{% if draft.package.claim_notes %}<div class="alert alert-warning mb-0"><strong>Evidence notes:</strong> {{ draft.package.claim_notes }}</div>{% endif %}</div></div>
+
 <div class="card mb-4"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Content package</h2>
     <div class="d-flex flex-wrap gap-1">
