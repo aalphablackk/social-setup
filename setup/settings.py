@@ -384,19 +384,9 @@ OPENAI_OUTPUT_COST_PER_MILLION = config(
     default="",
     cast=lambda value: Decimal(value) if value else None,
 )
-# ============================================================
-# PRODUCTION SECURITY
-# ============================================================
-
-# Uncomment/configure when deploying behind HTTPS.
-
-# SECURE_SSL_REDIRECT = True
-# SESSION_COOKIE_SECURE = True
-# CSRF_COOKIE_SECURE = True
-# SECURE_HSTS_SECONDS = 31536000
-# SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-# SECURE_HSTS_PRELOAD = True
-
+# Production security defaults are defined above from DEBUG and VERCEL.
+# Vercel adds HSTS at the edge; verify the response header on the production
+# domain before enabling any HSTS include-subdomains or preload policy.
 
 # Vercel Functions have a read-only application filesystem. Use platform
 # runtime logs (stdout/stderr) there; local development also writes a
