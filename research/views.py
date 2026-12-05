@@ -5,13 +5,21 @@ from django.core.validators import URLValidator
 from django.views.decorators.http import require_GET, require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
-import threading
+import logging
 from urllib.parse import urlparse
 from brands.models import Brand
 
-from .models import ResearchRun, ResearchSession, ResearchSource, ResearchItem
-from .services.run import ResearchRunService, get_user_friendly_error
+from .models import (
+    ResearchFinding,
+    ResearchItem,
+    ResearchRun,
+    ResearchSession,
+    ResearchSource,
+)
+from .services.run import get_user_friendly_error
+from .tasks import enqueue_research_run
 from research.services.intelligence import ResearchIntelligenceService
 from django.http import JsonResponse
 from ai_providers.factory import (
@@ -20,6 +28,7 @@ from ai_providers.factory import (
 )
 
 # Create your views here.
+logger = logging.getLogger(__name__)
 
 @login_required
 def research_home(request):
@@ -112,7 +121,7 @@ def research_create(request):
         )
         messages.success(
             request,
-            "Research session created. Add a source when you are ready to begin.",
+            "Research session created. You can start general web research now, or add websites to focus the search.",
         )
         return redirect("research:detail", pk=session.pk)
 
@@ -136,7 +145,8 @@ def research_detail(request, pk):
 
     sources = session.sources.filter(is_active=True)
 
-    latest_run = session.runs.first()
+    runs = session.runs.all()
+    latest_run = runs.first()
 
     # All evidence collected for this research session
     items = (
@@ -158,23 +168,15 @@ def research_detail(request, pk):
         )
     )
 
-    signal_counts = {
-        "problems": findings.filter(
-            finding_type="problem"
-        ).count(),
-
-        "trends": findings.filter(
-            finding_type="trend"
-        ).count(),
-
-        "opportunities": findings.filter(
-            finding_type="opportunity_signal"
-        ).count(),
-
-        "questions": findings.filter(
-            finding_type="question"
-        ).count(),
+    finding_counts = {
+        row["finding_type"]: row["total"]
+        for row in findings.values("finding_type").annotate(total=Count("pk"))
     }
+    signal_counts = [
+        {"label": label, "count": finding_counts.get(finding_type, 0)}
+        for finding_type, label in ResearchFinding.FindingType.choices
+        if finding_counts.get(finding_type, 0)
+    ]
 
     confidence_order = {
         "high": 0,
@@ -211,6 +213,7 @@ def research_detail(request, pk):
             "signal_counts": signal_counts,
             "all_findings": all_findings,
             "latest_run": latest_run,
+            "runs": runs,
             "what_matters_now": what_matters_now,
             "enabled_providers": enabled_providers,
             "default_provider": provider_settings.default_provider,
@@ -294,6 +297,20 @@ def research_source_add(request, pk):
                 status=400,
             )
 
+        if url:
+            # Website sources focus future searches on selected domains.
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                is_active=True,
+                url="",
+            ).update(is_active=False)
+        else:
+            # A general source switches the session back to wider web search.
+            session.sources.filter(
+                source_type=ResearchSource.SourceType.WEB,
+                is_active=True,
+            ).update(is_active=False)
+
         ResearchSource.objects.create(
             session=session,
             source_type=source_type,
@@ -304,13 +321,50 @@ def research_source_add(request, pk):
     return redirect("research:detail", pk=session.pk)
 
 
+def _enqueue_research_run_safely(run_id):
+    try:
+        enqueue_research_run(run_id)
+    except Exception as exc:
+        logger.exception("Could not queue research run %s", run_id)
+        run = (
+            ResearchRun.objects
+            .select_related("session")
+            .filter(pk=run_id)
+            .first()
+        )
+        if run and run.status in (
+            ResearchRun.Status.PENDING,
+            ResearchRun.Status.RUNNING,
+        ):
+            failed_at = timezone.now()
+            run.status = ResearchRun.Status.FAILED
+            run.stage = ResearchRun.Stage.FAILED
+            run.stage_message = "Research could not be started."
+            run.error_message = get_user_friendly_error(exc)
+            run.completed_at = failed_at
+            run.last_activity_at = failed_at
+            run.save(
+                update_fields=[
+                    "status",
+                    "stage",
+                    "stage_message",
+                    "error_message",
+                    "completed_at",
+                    "last_activity_at",
+                ]
+            )
+            ResearchSession.objects.filter(
+                pk=run.session_id
+            ).update(status=ResearchSession.Status.FAILED)
+
+
 @login_required
 @require_POST
 def research_run(request, pk):
     posted_depth = request.POST.get("depth")
 
-    # Check ownership and claim the session before starting the worker.
-    # The row lock prevents two requests from starting separate runs.
+    # Claim the session and create its run in one transaction. The worker
+    # cannot see the run until the transaction commits.
     with transaction.atomic():
         session = get_object_or_404(
             ResearchSession.objects.select_for_update(),
@@ -345,52 +399,17 @@ def research_run(request, pk):
         session.status = ResearchSession.Status.RESEARCHING
         session.save(update_fields=["depth", "status", "updated_at"])
 
-    def run_research():
-        try:
-            ResearchRunService().execute(
-                session,
-                provider_name=provider_name,
-            )
-        except Exception as exc:
-            # The service records normal run failures. This fallback also
-            # records failures that happen before its main execution block.
-            run = session.runs.first()
-            if run and run.status in (
-                ResearchRun.Status.PENDING,
-                ResearchRun.Status.RUNNING,
-            ):
-                run.status = ResearchRun.Status.FAILED
-                run.stage = ResearchRun.Stage.FAILED
-                run.stage_message = "Research failed."
-                run.error_message = get_user_friendly_error(exc)
-                run.completed_at = timezone.now()
-                run.save(update_fields=[
-                    "status",
-                    "stage",
-                    "stage_message",
-                    "error_message",
-                    "completed_at",
-                ])
+        run = ResearchRun.objects.create(
+            session=session,
+            depth=session.depth,
+            provider=provider_name,
+            status=ResearchRun.Status.PENDING,
+            stage=ResearchRun.Stage.PLANNING,
+            stage_message="Waiting for the research worker...",
+        )
 
-            ResearchSession.objects.filter(
-                pk=session.pk,
-                status=ResearchSession.Status.RESEARCHING,
-            ).update(
-                status=ResearchSession.Status.FAILED,
-            )
-
-    thread = threading.Thread(
-        target=run_research,
-        daemon=True,
-    )
-    try:
-        thread.start()
-    except Exception:
-        session.status = ResearchSession.Status.FAILED
-        session.save(update_fields=["status", "updated_at"])
-        messages.error(
-            request,
-            "Research could not be started. Please try again.",
+        transaction.on_commit(
+            lambda run_id=run.pk: _enqueue_research_run_safely(run_id)
         )
 
     return redirect("research:detail", pk=session.pk)
@@ -415,10 +434,28 @@ def research_run_status(request, pk):
     ):
         return JsonResponse({
             "status": "pending",
-            "stage": "pending",
-            "message": "Your research is starting.",
-            "search_count": 0,
-            "result_count": 0,
+            "stage": (
+                run.stage
+                if run and run.status == ResearchRun.Status.PENDING
+                else "pending"
+            ),
+            "message": (
+                run.stage_message
+                if run
+                and run.status == ResearchRun.Status.PENDING
+                and run.stage_message
+                else "Your research is starting."
+            ),
+            "search_count": (
+                run.search_count
+                if run and run.status == ResearchRun.Status.PENDING
+                else 0
+            ),
+            "result_count": (
+                run.result_count
+                if run and run.status == ResearchRun.Status.PENDING
+                else 0
+            ),
             "error": None,
         })
 

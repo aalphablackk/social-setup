@@ -311,11 +311,28 @@ class ResearchRun(models.Model):
 
     queries = models.JSONField(default=list, blank=True)
 
+    completed_queries = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Queries whose search results have been saved for this run.",
+    )
+
     search_count = models.PositiveIntegerField(default=0)
+
+    tavily_request_count = models.PositiveIntegerField(
+        default=0,
+        help_text="Number of Tavily search requests attempted for this run.",
+    )
 
     result_count = models.PositiveIntegerField(default=0)
 
     error_message = models.TextField(blank=True)
+
+    task_id = models.CharField(max_length=64, blank=True)
+
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+
+    last_activity_at = models.DateTimeField(null=True, blank=True)
 
     started_at = models.DateTimeField(null=True, blank=True)
 

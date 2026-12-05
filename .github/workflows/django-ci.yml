@@ -1,0 +1,150 @@
+name: Workbeam Django CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - feature/research-engine-phase-2
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: workbeam
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      SECRET_KEY: ci-only-not-a-production-secret
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_NAME: workbeam
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      TAVILY_API_KEY: ci-placeholder-not-used
+      GEMINI_API_KEY: ci-placeholder-not-used
+      OPENAI_API_KEY: ci-placeholder-not-used
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install MySQL build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential pkg-config default-libmysqlclient-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Check migration consistency
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Apply migrations
+        run: python manage.py migrate --noinput
+
+      - name: Run complete test suite
+        run: python manage.py test --verbosity 2
+
+  postgres-queue-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: workbeam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d workbeam"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      SECRET_KEY: ci-only-not-a-production-secret
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/workbeam
+      DATABASE_URL_POOLED: postgresql://postgres:postgres@127.0.0.1:5432/workbeam
+      DATABASE_SSL_REQUIRE: "False"
+      WORKBEAM_USE_DIRECT_DATABASE_URL: "True"
+      TAVILY_API_KEY: ci-placeholder-not-used
+      GEMINI_API_KEY: ci-placeholder-not-used
+      OPENAI_API_KEY: ci-placeholder-not-used
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install MySQL build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential pkg-config default-libmysqlclient-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Provision queue schema with admin connection
+        run: python manage.py initialize_research_queue
+
+      - name: Create least-privilege queue runtime role
+        run: |
+          PGPASSWORD=postgres psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE workbeam_runtime LOGIN PASSWORD 'runtime-password';
+          GRANT CONNECT ON DATABASE workbeam TO workbeam_runtime;
+          GRANT USAGE ON SCHEMA public TO workbeam_runtime;
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          REVOKE CREATE ON SCHEMA public FROM workbeam_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO workbeam_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO workbeam_runtime;
+          SQL
+
+      - name: Verify queue operations with runtime-only permissions
+        env:
+          DATABASE_URL_POOLED: postgresql://workbeam_runtime:runtime-password@127.0.0.1:5432/workbeam
+          WORKBEAM_USE_DIRECT_DATABASE_URL: "False"
+        run: python manage.py check_research_queue

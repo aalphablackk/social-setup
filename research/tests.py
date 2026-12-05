@@ -187,6 +187,53 @@ class ResearchViewTests(TestCase):
         self.assertContains(response, "reliability")
         self.assertContains(response, "100%")
 
+    def test_research_signal_counts_include_all_finding_categories(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Finding category totals",
+            research_brief="Check that every finding is counted.",
+        )
+        run = ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+        )
+
+        for finding_type in (
+            ResearchFinding.FindingType.PROBLEM,
+            ResearchFinding.FindingType.AUDIENCE_INSIGHT,
+            ResearchFinding.FindingType.COMPETITOR_ACTIVITY,
+        ):
+            ResearchFinding.objects.create(
+                session=session,
+                run=run,
+                finding_type=finding_type,
+                topic="Category count test",
+                finding="A supported test finding.",
+                confidence=ResearchFinding.Confidence.HIGH,
+                importance=7,
+            )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        counts = {
+            signal["label"]: signal["count"]
+            for signal in response.context["signal_counts"]
+        }
+        self.assertEqual(sum(counts.values()), 3)
+        self.assertEqual(counts["Problem"], 1)
+        self.assertEqual(counts["Audience Insight"], 1)
+        self.assertEqual(counts["Competitor Activity"], 1)
+        self.assertContains(response, "Audience Insight")
+        self.assertContains(response, "Competitor Activity")
+        self.assertContains(response, "researchFindingsBreakdown")
+        self.assertContains(response, "View breakdown")
+        self.assertContains(response, "total findings")
+        self.assertEqual(response.context["findings"].count(), 3)
+
     def test_research_run_rejects_get_requests(self):
         session = ResearchSession.objects.create(
             created_by=self.user,
@@ -225,14 +272,14 @@ class ResearchViewTests(TestCase):
             "Your research is starting.",
         )
 
-    @patch("research.views.threading.Thread")
+    @patch("research.views.enqueue_research_run")
     @patch("research.views.get_enabled_providers", return_value=["gemini"])
     @patch("research.views.get_provider_settings")
     def test_repeated_run_requests_start_only_one_worker(
         self,
         provider_settings_mock,
         enabled_providers_mock,
-        thread_mock,
+        queue_mock,
     ):
         provider_settings_mock.return_value.default_provider = "gemini"
         session = ResearchSession.objects.create(
@@ -242,26 +289,28 @@ class ResearchViewTests(TestCase):
         )
         url = reverse("research:run", args=[session.pk])
 
-        first_response = self.client.post(url, {"provider": "gemini"})
-        second_response = self.client.post(url, {"provider": "gemini"})
+        queue_mock.return_value.id = "research-task-1"
+        with self.captureOnCommitCallbacks(execute=True):
+            first_response = self.client.post(url, {"provider": "gemini"})
+            second_response = self.client.post(url, {"provider": "gemini"})
 
         session.refresh_from_db()
         self.assertEqual(first_response.status_code, 302)
         self.assertEqual(second_response.status_code, 302)
-        self.assertEqual(thread_mock.call_count, 1)
+        self.assertEqual(queue_mock.call_count, 1)
         self.assertEqual(
             session.status,
             ResearchSession.Status.RESEARCHING,
         )
 
-    @patch("research.views.threading.Thread")
+    @patch("research.views.enqueue_research_run")
     @patch("research.views.get_enabled_providers", return_value=["gemini"])
     @patch("research.views.get_provider_settings")
     def test_unavailable_provider_does_not_start_a_run(
         self,
         provider_settings_mock,
         enabled_providers_mock,
-        thread_mock,
+        queue_mock,
     ):
         provider_settings_mock.return_value.default_provider = "gemini"
         session = ResearchSession.objects.create(
@@ -278,7 +327,7 @@ class ResearchViewTests(TestCase):
         session.refresh_from_db()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(session.status, ResearchSession.Status.DRAFT)
-        thread_mock.assert_not_called()
+        queue_mock.assert_not_called()
 
     def test_source_removal_rejects_get_requests(self):
         session = ResearchSession.objects.create(
@@ -469,6 +518,158 @@ class ResearchViewTests(TestCase):
         )
 
 
+    def test_research_detail_shows_previous_runs(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Research history test",
+            research_brief="Review previous runs.",
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.COMPLETED,
+            stage=ResearchRun.Stage.COMPLETED,
+            search_count=3,
+            result_count=8,
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.FAILED,
+            stage=ResearchRun.Stage.FAILED,
+            error_message="A temporary provider issue stopped this run.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Research history")
+        self.assertContains(response, "Run #")
+        self.assertContains(response, "8 sources collected")
+        self.assertContains(
+            response,
+            "A temporary provider issue stopped this run.",
+        )
+
+
+    def test_failed_research_shows_error_and_retry_action(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Failed research",
+            research_brief="Check retry guidance.",
+            status=ResearchSession.Status.FAILED,
+        )
+        ResearchRun.objects.create(
+            session=session,
+            status=ResearchRun.Status.FAILED,
+            stage=ResearchRun.Stage.FAILED,
+            stage_message="Research failed.",
+            error_message="The selected AI service is temporarily unavailable.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Try Research Again")
+        self.assertContains(
+            response,
+            "The selected AI service is temporarily unavailable.",
+        )
+
+
+    def test_adding_general_source_replaces_website_filters(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Return to broad research",
+            research_brief="Search the wider web.",
+        )
+        website_source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Example website",
+            url="https://example.com",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "General web research",
+                "url": "",
+            },
+        )
+
+        website_source.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertFalse(website_source.is_active)
+        self.assertTrue(
+            session.sources.filter(
+                name="General web research",
+                url="",
+                is_active=True,
+            ).exists()
+        )
+
+
+    def test_research_can_start_without_added_sources(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="General web research",
+            research_brief="Understand the market.",
+        )
+
+        response = self.client.get(
+            reverse("research:detail", args=[session.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Run Research")
+        self.assertContains(
+            response,
+            "Workbeam will search the wider web automatically.",
+        )
+
+
+    def test_adding_a_website_replaces_general_web_source(self):
+        session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Focus research",
+            research_brief="Research this website.",
+        )
+        general_source = ResearchSource.objects.create(
+            session=session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="General web research",
+        )
+
+        response = self.client.post(
+            reverse("research:source_add", args=[session.pk]),
+            {
+                "source_type": ResearchSource.SourceType.WEB,
+                "name": "Example website",
+                "url": "https://example.com",
+            },
+        )
+
+        general_source.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse("research:detail", args=[session.pk]),
+        )
+        self.assertFalse(general_source.is_active)
+        self.assertTrue(
+            session.sources.filter(
+                url="https://example.com",
+                is_active=True,
+            ).exists()
+        )
+
+
 @override_settings(
     TAVILY_API_KEY="test-key",
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
@@ -589,21 +790,81 @@ class WebResearchServiceTests(TestCase):
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
-    def test_missing_web_source_raises_error(
+    def test_missing_web_source_creates_general_web_source(
         self, planner_class, tavily_class
     ):
         self.source.delete()
+        planner_class.return_value.plan.return_value = ["audience research"]
 
         service = WebResearchService()
+        service.search = lambda query, max_results=5, include_domains=None: [
+            {
+                "title": "General web result",
+                "url": "https://news.example.com/article",
+                "raw_content": "Useful research evidence.",
+                "published_at": None,
+                "metadata": {},
+            }
+        ]
 
-        with self.assertRaisesMessage(
-            ValueError,
-            "No Web research source has been added",
-        ):
-            service.collect_for_session(
-                session=self.session,
-                run=self.run,
-            )
+        items = service.collect_for_session(
+            session=self.session,
+            run=self.run,
+        )
+
+        general_source = ResearchSource.objects.get(
+            session=self.session,
+            is_active=True,
+        )
+        self.assertEqual(general_source.name, "General web research")
+        self.assertEqual(general_source.url, "")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].source, general_source)
+        planner_class.assert_called_once_with(
+            provider_name=self.run.provider,
+            research_run=self.run,
+        )
+
+    @patch("research.services.web.TavilyClient")
+    @patch("research.services.web.ResearchPlanner")
+    def test_publication_dates_are_parsed_and_unknown_dates_are_kept(
+        self, planner_class, tavily_class
+    ):
+        planner_class.return_value.plan.return_value = ["audience research"]
+        service = WebResearchService()
+        service.search = lambda query, max_results=5, include_domains=None: [
+            {
+                "title": "Dated source",
+                "url": "https://example.com/dated",
+                "raw_content": "Published source content.",
+                "published_at": "2025-03-02",
+                "metadata": {},
+            },
+            {
+                "title": "Undated source",
+                "url": "https://example.com/undated",
+                "raw_content": "Source with an unclear date.",
+                "published_at": "last week",
+                "metadata": {},
+            },
+        ]
+
+        items = service.collect_for_session(
+            session=self.session,
+            run=self.run,
+        )
+        items_by_url = {item.url: item for item in items}
+
+        self.assertEqual(
+            items_by_url["https://example.com/dated"].published_at.date().isoformat(),
+            "2025-03-02",
+        )
+        undated = items_by_url["https://example.com/undated"]
+        self.assertIsNone(undated.published_at)
+        self.assertEqual(
+            undated.metadata["published_date_raw"],
+            "last week",
+        )
 
     @patch("research.services.web.TavilyClient")
     @patch("research.services.web.ResearchPlanner")
@@ -719,7 +980,19 @@ class ResearchRunServiceTests(TestCase):
     def test_successful_run_saves_findings(
         self, web_service_class, analyzer_class
     ):
-        web_service_class.return_value.collect_for_session.return_value = []
+        source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Supporting website",
+            url="https://example.com/research",
+        )
+        item = ResearchItem.objects.create(
+            source=source,
+            title="Supporting evidence",
+            url="https://example.com/research",
+            raw_content="Evidence about customer time management.",
+        )
+        web_service_class.return_value.collect_for_session.return_value = [item]
 
         analyzer_class.return_value.analyze.return_value = {
             "summary": "Audience research summary.",
@@ -734,6 +1007,7 @@ class ResearchRunServiceTests(TestCase):
                     "related_questions": ["How can tasks be automated?"],
                     "content_opportunities": ["A productivity guide"],
                     "evidence": "Repeated audience feedback.",
+                    "evidence_item_ids": [item.pk],
                     "confidence": "high",
                     "importance": 8,
                 }
@@ -816,7 +1090,19 @@ class ResearchRunServiceTests(TestCase):
         web_service_class,
         analyzer_class,
     ):
-        web_service_class.return_value.collect_for_session.return_value = []
+        source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="Rollback evidence",
+            url="https://example.com/rollback",
+        )
+        item = ResearchItem.objects.create(
+            source=source,
+            title="Rollback evidence",
+            url="https://example.com/rollback",
+            raw_content="Evidence used to test rollback.",
+        )
+        web_service_class.return_value.collect_for_session.return_value = [item]
         analyzer_class.return_value.analyze.return_value = {
             "summary": "This summary must not be saved.",
             "findings": [
@@ -824,6 +1110,7 @@ class ResearchRunServiceTests(TestCase):
                     "finding_type": "problem",
                     "topic": "First finding",
                     "finding": "A valid first finding.",
+                    "evidence_item_ids": [item.pk],
                     "confidence": "high",
                     "importance": 7,
                 },
@@ -831,6 +1118,7 @@ class ResearchRunServiceTests(TestCase):
                     "finding_type": "problem",
                     "topic": "Broken finding",
                     # Missing required "finding" value triggers a write error.
+                    "evidence_item_ids": [item.pk],
                     "confidence": "medium",
                     "importance": 5,
                 },
@@ -846,6 +1134,36 @@ class ResearchRunServiceTests(TestCase):
         self.assertEqual(run.status, ResearchRun.Status.FAILED)
         self.assertEqual(run.findings.count(), 0)
         self.assertEqual(self.session.summary, "")
+
+    @patch("research.services.run.ResearchAnalyzer")
+    @patch("research.services.run.WebResearchService")
+    def test_service_rejects_findings_without_run_evidence(
+        self, web_service_class, analyzer_class
+    ):
+        web_service_class.return_value.collect_for_session.return_value = []
+        analyzer_class.return_value.analyze.return_value = {
+            "summary": "Unsupported finding summary.",
+            "findings": [
+                {
+                    "finding_type": "problem",
+                    "topic": "Unsupported claim",
+                    "finding": "This claim has no supporting source.",
+                    "confidence": "low",
+                    "importance": 3,
+                    "evidence_item_ids": [],
+                }
+            ],
+        }
+
+        with self.assertRaisesMessage(
+            ValueError,
+            "A research finding must link to supporting evidence from this run.",
+        ):
+            ResearchRunService().execute(self.session)
+
+        run = ResearchRun.objects.get(session=self.session)
+        self.assertEqual(run.status, ResearchRun.Status.FAILED)
+        self.assertEqual(run.findings.count(), 0)
 
     def test_invalid_depth_is_not_a_valid_choice(self):
         valid_depths = ResearchSession.Depth.values
@@ -1040,6 +1358,24 @@ class ResearchAnalyzerValidationTests(TestCase):
                 allowed_item_ids={1, 2},
             )
 
+    def test_rejects_finding_without_supporting_evidence(self):
+        result = {
+            "summary": "Test summary",
+            "findings": [
+                self.valid_finding(evidence_item_ids=[])
+            ],
+        }
+
+        with self.assertRaisesMessage(
+            ValueError,
+            "A finding must include at least one supporting evidence item.",
+        ):
+            self.analyzer._validate_result(
+                result,
+                finding_limit=12,
+                allowed_item_ids={1, 2},
+            )
+
     def test_rejects_malformed_finding(self):
         result = {
             "summary": "Test summary",
@@ -1093,3 +1429,122 @@ class ResearchAnalyzerValidationTests(TestCase):
 
         self.assertEqual(result, expected_result)
         provider.generate_text.assert_called_once()
+
+
+class ResearchRetryReuseTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="research_retry_reuse_user",
+            password="test-password",
+        )
+        self.session = ResearchSession.objects.create(
+            created_by=self.user,
+            title="Retry-safe research",
+            research_brief="Understand the market.",
+            depth=ResearchSession.Depth.QUICK,
+        )
+        self.source = ResearchSource.objects.create(
+            session=self.session,
+            source_type=ResearchSource.SourceType.WEB,
+            name="General web research",
+        )
+        self.run = ResearchRun.objects.create(
+            session=self.session,
+            provider="gemini",
+            depth=ResearchSession.Depth.QUICK,
+            status=ResearchRun.Status.PENDING,
+            queries=["first research angle", "second research angle"],
+            search_count=2,
+            completed_queries=["first research angle"],
+            tavily_request_count=1,
+        )
+        self.first_item = ResearchItem.objects.create(
+            source=self.source,
+            title="Previously collected evidence",
+            url="https://example.com/first",
+            raw_content="Previously collected evidence content.",
+            metadata={"research_query": "first research angle"},
+        )
+        ResearchRunItem.objects.create(
+            run=self.run,
+            item=self.first_item,
+        )
+
+    def test_existing_source_item_is_linked_to_run_without_duplicate_item(self):
+        existing_item = ResearchItem.objects.create(
+            source=self.source,
+            title="Existing shared evidence",
+            url="https://example.com/shared-existing",
+            raw_content="Existing evidence content.",
+        )
+        service = WebResearchService.__new__(WebResearchService)
+
+        with patch.object(
+            service,
+            "search",
+            return_value=[
+                {
+                    "title": "Existing shared evidence",
+                    "url": existing_item.url,
+                    "raw_content": "Existing evidence content.",
+                    "published_at": None,
+                    "metadata": {},
+                }
+            ],
+        ):
+            items = service.collect_for_session(self.session, self.run)
+
+        self.assertEqual(
+            [item.pk for item in items],
+            [self.first_item.pk, existing_item.pk],
+        )
+        self.assertEqual(
+            ResearchItem.objects.filter(url=existing_item.url).count(),
+            1,
+        )
+        self.assertTrue(
+            ResearchRunItem.objects.filter(
+                run=self.run,
+                item=existing_item,
+            ).exists()
+        )
+        self.assertEqual(self.run.result_count, 2)
+
+    def test_retry_reuses_saved_plan_and_only_searches_incomplete_angles(self):
+        service = WebResearchService.__new__(WebResearchService)
+
+        with patch.object(
+            service,
+            "search",
+            return_value=[
+                {
+                    "title": "New evidence",
+                    "url": "https://example.com/second",
+                    "raw_content": "New evidence content.",
+                    "published_at": None,
+                    "metadata": {"score": 0.9},
+                }
+            ],
+        ) as search_mock, patch(
+            "research.services.web.ResearchPlanner"
+        ) as planner_mock:
+            items = service.collect_for_session(self.session, self.run)
+
+        planner_mock.assert_not_called()
+        search_mock.assert_called_once_with(
+            "second research angle",
+            max_results=3,
+        )
+        self.run.refresh_from_db()
+        self.assertEqual(
+            self.run.completed_queries,
+            ["first research angle", "second research angle"],
+        )
+        self.assertEqual(len(items), 2)
+        self.assertEqual(self.run.tavily_request_count, 2)
+        self.assertEqual(
+            {item.pk for item in items},
+            {self.first_item.pk, self.run.run_items.get(
+                item__url="https://example.com/second"
+            ).item_id},
+        )

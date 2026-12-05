@@ -1,160 +1,203 @@
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 from google.genai import errors
 
-from ai_providers.services import GeminiProvider
+from ai_providers.models import AIUsageRecord
+from ai_providers.services import GeminiProvider, OpenAIProvider
 
-# Create your tests here.
 
 @override_settings(
     GEMINI_API_KEY="test-key",
     GEMINI_MODEL="gemini-3.8-flash",
+    GEMINI_FALLBACK_MODEL="",
+    GEMINI_INPUT_COST_PER_MILLION="2.0",
+    GEMINI_CACHED_INPUT_COST_PER_MILLION="0.5",
+    GEMINI_OUTPUT_COST_PER_MILLION="4.0",
 )
-class GeminiProviderTests(SimpleTestCase):
-
+class GeminiProviderTests(TestCase):
     @patch("ai_providers.services.genai.Client")
     def test_successful_response_returns_text(self, client_class):
         client = client_class.return_value
         client.models.generate_content.return_value = Mock(
-            text="  Generated research summary  "
+            text="  Generated research summary  ",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=120,
+                cached_content_token_count=20,
+                candidates_token_count=80,
+                total_token_count=200,
+            ),
         )
 
         provider = GeminiProvider()
-        result = provider.generate_text("Test prompt")
+        result = provider.generate_text(
+            "Test prompt",
+            task_type="research_planning",
+        )
 
         self.assertEqual(result, "Generated research summary")
         client.models.generate_content.assert_called_once()
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.provider, "gemini")
+        self.assertEqual(usage.model_name, "gemini-3.8-flash")
+        self.assertEqual(usage.task_type, "research_planning")
+        self.assertEqual(usage.input_tokens, 120)
+        self.assertEqual(usage.cached_input_tokens, 20)
+        self.assertEqual(usage.output_tokens, 80)
+        self.assertEqual(usage.total_tokens, 200)
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00053000")
 
-    @patch("ai_providers.services.time.sleep")
     @patch("ai_providers.services.genai.Client")
-    def test_server_error_is_retried(
-        self, client_class, sleep_mock
+    def test_cost_is_not_estimated_without_cached_token_breakdown(
+        self,
+        client_class,
     ):
         client = client_class.return_value
-        client.models.generate_content.side_effect = [
-            errors.ServerError(
-                503,
-                {"error": {"message": "Temporarily unavailable"}},
+        client.models.generate_content.return_value = Mock(
+            text="Generated response",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=100,
+                candidates_token_count=50,
+                total_token_count=150,
             ),
-            Mock(text="Recovered response"),
-        ]
-
-        provider = GeminiProvider()
-        result = provider.generate_text("Test prompt")
-
-        self.assertEqual(result, "Recovered response")
-        self.assertEqual(
-            client.models.generate_content.call_count, 2
         )
-        sleep_mock.assert_called_once_with(1)
 
-        
-    @override_settings(GEMINI_FALLBACK_MODEL="")
-    @patch("ai_providers.services.time.sleep")
+        GeminiProvider().generate_text("Test prompt")
+
+        usage = AIUsageRecord.objects.get()
+        self.assertIsNone(usage.cached_input_tokens)
+        self.assertIsNone(usage.estimated_cost_usd)
+
+    @override_settings(GEMINI_CACHED_INPUT_COST_PER_MILLION=None)
     @patch("ai_providers.services.genai.Client")
-    def test_repeated_server_errors_eventually_raise(
-        self, client_class, sleep_mock
-    ):
+    def test_cost_is_not_estimated_when_cached_rate_is_missing(self, client_class):
         client = client_class.return_value
-        client.models.generate_content.side_effect = (
-            errors.ServerError(
-                503,
-                {"error": {"message": "Temporarily unavailable"}},
-            )
+        client.models.generate_content.return_value = Mock(
+            text="Generated response",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=100,
+                cached_content_token_count=25,
+                candidates_token_count=50,
+                total_token_count=150,
+            ),
+        )
+
+        GeminiProvider().generate_text("Test prompt")
+
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.cached_input_tokens, 25)
+        self.assertIsNone(usage.estimated_cost_usd)
+    @patch("ai_providers.services.genai.Client")
+    def test_server_error_is_not_retried_inside_provider(self, client_class):
+        client = client_class.return_value
+        client.models.generate_content.side_effect = errors.ServerError(
+            503,
+            {"error": {"message": "Temporarily unavailable"}},
         )
 
         provider = GeminiProvider()
-
         with self.assertRaises(errors.ServerError):
-            provider.generate_text("Test prompt")
-
-        self.assertEqual(
-            client.models.generate_content.call_count,
-            GeminiProvider.MAX_ATTEMPTS,
-        )
-        self.assertEqual(sleep_mock.call_count, 2)
-
-
-    @patch("ai_providers.services.time.sleep")
-    @patch("ai_providers.services.genai.Client")
-    def test_rate_limit_error_is_not_retried(
-        self, client_class, sleep_mock
-    ):
-        client = client_class.return_value
-        client.models.generate_content.side_effect = (
-            errors.ClientError(
-                429,
-                {"error": {"message": "Rate limit exceeded"}},
-            )
-        )
-
-        provider = GeminiProvider()
-
-        with self.assertRaises(errors.ClientError):
             provider.generate_text("Test prompt")
 
         client.models.generate_content.assert_called_once()
-        sleep_mock.assert_not_called()
-    
+        self.assertFalse(AIUsageRecord.objects.exists())
+
     @override_settings(GEMINI_FALLBACK_MODEL="fallback-test-model")
-    @patch("ai_providers.services.time.sleep")
     @patch("ai_providers.services.genai.Client")
-    def test_server_errors_trigger_fallback_model(
-        self, client_class, sleep_mock
-    ):
+    def test_configured_fallback_is_attempted_once(self, client_class):
         client = client_class.return_value
         client.models.generate_content.side_effect = [
             errors.ServerError(
-                503, {"error": {"message": "Unavailable"}}
+                503,
+                {"error": {"message": "Unavailable"}},
             ),
-            errors.ServerError(
-                503, {"error": {"message": "Unavailable"}}
+            Mock(
+                text='{"result": "fallback worked"}',
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=90,
+                    cached_content_token_count=0,
+                    candidates_token_count=30,
+                    total_token_count=120,
+                ),
             ),
-            errors.ServerError(
-                503, {"error": {"message": "Unavailable"}}
-            ),
-            Mock(text='{"result": "fallback worked"}'),
         ]
 
-        provider = GeminiProvider()
-        result = provider.generate_text("Test prompt")
+        result = GeminiProvider().generate_text("Test prompt")
 
-        self.assertEqual(
-            result, '{"result": "fallback worked"}'
-        )
-        self.assertEqual(
-            client.models.generate_content.call_count, 4
-        )
-
+        self.assertEqual(result, '{"result": "fallback worked"}')
+        self.assertEqual(client.models.generate_content.call_count, 2)
         calls = client.models.generate_content.call_args_list
-        self.assertEqual(
-            calls[0].kwargs["model"], "gemini-3.8-flash"
-        )
-        self.assertEqual(
-            calls[3].kwargs["model"], "fallback-test-model"
-        )
-        self.assertEqual(sleep_mock.call_count, 2)
+        self.assertEqual(calls[0].kwargs["model"], "gemini-3.8-flash")
+        self.assertEqual(calls[1].kwargs["model"], "fallback-test-model")
+        self.assertEqual(AIUsageRecord.objects.get().model_name, "fallback-test-model")
 
-    @override_settings(GEMINI_FALLBACK_MODEL="")
-    @patch("ai_providers.services.time.sleep")
-    @patch("ai_providers.services.genai.Client")
-    def test_fallback_is_skipped_when_not_configured(
-        self, client_class, sleep_mock
+
+@override_settings(
+    OPENAI_API_KEY="test-key",
+    OPENAI_MODEL="gpt-5.6",
+    OPENAI_INPUT_COST_PER_MILLION="10.0",
+    OPENAI_CACHED_INPUT_COST_PER_MILLION="1.0",
+    OPENAI_OUTPUT_COST_PER_MILLION="20.0",
+)
+class OpenAIProviderTests(TestCase):
+    @patch("ai_providers.services.OpenAI")
+    def test_successful_response_records_usage_for_research_run(
+        self,
+        openai_class,
     ):
-        client = client_class.return_value
-        client.models.generate_content.side_effect = (
-            errors.ServerError(
-                503, {"error": {"message": "Unavailable"}}
-            )
+        from django.contrib.auth import get_user_model
+        from research.models import ResearchRun, ResearchSession
+
+        user = get_user_model().objects.create_user(
+            username="openai_usage_test",
+            password="test-password",
+        )
+        session = ResearchSession.objects.create(
+            created_by=user,
+            title="OpenAI usage test",
+            research_brief="Verify provider usage tracking.",
+        )
+        run = ResearchRun.objects.create(
+            session=session,
+            provider="openai",
+            depth=ResearchSession.Depth.DEEP,
         )
 
-        provider = GeminiProvider()
+        client = openai_class.return_value
+        client.responses.create.return_value = Mock(
+            output_text="  Generated research summary  ",
+            usage=SimpleNamespace(
+                input_tokens=100,
+                input_tokens_details=SimpleNamespace(cached_tokens=25),
+                output_tokens=50,
+                total_tokens=175,
+            ),
+        )
 
-        with self.assertRaises(errors.ServerError):
-            provider.generate_text("Test prompt")
+        result = OpenAIProvider().generate_text(
+            "Test prompt",
+            task_type="research_analysis",
+            research_run=run,
+        )
 
+        self.assertEqual(result, "Generated research summary")
+        client.responses.create.assert_called_once()
+        request = client.responses.create.call_args.kwargs
+        self.assertEqual(request["model"], "gpt-5.6")
+        self.assertEqual(request["input"], "Test prompt")
         self.assertEqual(
-            client.models.generate_content.call_count, 3
+            request["text"]["format"]["type"],
+            "json_object",
         )
 
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.provider, "openai")
+        self.assertEqual(usage.model_name, "gpt-5.6")
+        self.assertEqual(usage.task_type, "research_analysis")
+        self.assertEqual(usage.research_run, run)
+        self.assertEqual(usage.input_tokens, 100)
+        self.assertEqual(usage.cached_input_tokens, 25)
+        self.assertEqual(usage.output_tokens, 50)
+        self.assertEqual(usage.total_tokens, 175)
+        self.assertEqual(str(usage.estimated_cost_usd), "0.00177500")

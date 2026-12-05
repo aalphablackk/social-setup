@@ -1,7 +1,7 @@
 from django.contrib import admin
-from .models import AIProviderSettings
 
-# Register your models here.
+from ai_providers.models import AIProviderSettings, AIUsageRecord
+
 
 @admin.register(AIProviderSettings)
 class AIProviderSettingsAdmin(admin.ModelAdmin):
@@ -16,3 +16,33 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(AIUsageRecord)
+class AIUsageRecordAdmin(admin.ModelAdmin):
+    list_display = (
+        "created_at",
+        "provider",
+        "model_name",
+        "task_type",
+        "research_run",
+        "input_tokens",
+        "cached_input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_usd",
+    )
+    list_filter = ("provider", "task_type", "model_name", "created_at")
+    search_fields = ("model_name", "task_type")
+    readonly_fields = (
+        "provider",
+        "model_name",
+        "task_type",
+        "research_run",
+        "input_tokens",
+        "cached_input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_usd",
+        "created_at",
+    )

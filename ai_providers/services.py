@@ -1,4 +1,5 @@
-import time
+import logging
+from decimal import Decimal
 
 from django.conf import settings
 from google import genai
@@ -6,9 +7,144 @@ from google.genai import errors
 from openai import OpenAI
 
 
-class GeminiProvider:
-    MAX_ATTEMPTS = 3
+logger = logging.getLogger(__name__)
 
+
+def _usage_value(usage, name):
+    if usage is None:
+        return None
+    if isinstance(usage, dict):
+        return usage.get(name)
+    return getattr(usage, name, None)
+
+
+def _record_usage(
+    provider,
+    model,
+    task_type,
+    research_run,
+    usage,
+):
+    """Persist provider-reported token usage without failing the AI request."""
+    input_tokens = _usage_value(
+        usage,
+        "prompt_token_count" if provider == "gemini" else "input_tokens",
+    )
+    output_tokens = _usage_value(
+        usage,
+        "candidates_token_count" if provider == "gemini" else "output_tokens",
+    )
+    total_tokens = _usage_value(usage, "total_token_count")
+    if total_tokens is None:
+        total_tokens = _usage_value(usage, "total_tokens")
+
+    if provider == "gemini":
+        cached_input_tokens = _usage_value(
+            usage,
+            "cached_content_token_count",
+        )
+    else:
+        input_details = _usage_value(usage, "input_tokens_details")
+        cached_input_tokens = _usage_value(input_details, "cached_tokens")
+
+    try:
+        input_tokens = int(input_tokens) if input_tokens is not None else None
+        output_tokens = int(output_tokens) if output_tokens is not None else None
+        total_tokens = (
+            int(total_tokens)
+            if total_tokens is not None
+            else (
+                input_tokens + output_tokens
+                if input_tokens is not None and output_tokens is not None
+                else None
+            )
+        )
+        cached_input_tokens = (
+            int(cached_input_tokens)
+            if cached_input_tokens is not None
+            else None
+        )
+    except (TypeError, ValueError):
+        logger.warning("AI provider returned invalid token usage metadata.")
+        return
+
+    # Cached tokens are included in provider-reported input totals. If the
+    # provider omits the cached-token breakdown, do not guess at a cost.
+    if cached_input_tokens is not None and (
+        cached_input_tokens < 0
+        or input_tokens is None
+        or cached_input_tokens > input_tokens
+    ):
+        logger.warning("AI provider returned invalid cached-input token metadata.")
+        cached_input_tokens = None
+
+    input_rate = getattr(
+        settings,
+        f"{provider.upper()}_INPUT_COST_PER_MILLION",
+        None,
+    )
+    cached_input_rate = getattr(
+        settings,
+        f"{provider.upper()}_CACHED_INPUT_COST_PER_MILLION",
+        None,
+    )
+    output_rate = getattr(
+        settings,
+        f"{provider.upper()}_OUTPUT_COST_PER_MILLION",
+        None,
+    )
+    estimated_cost = None
+
+    configured_primary_model = getattr(
+        settings,
+        f"{provider.upper()}_MODEL",
+        None,
+    )
+    can_price_cached_input = (
+        cached_input_tokens == 0 or cached_input_rate is not None
+    )
+    if (
+        model == configured_primary_model
+        and input_tokens is not None
+        and output_tokens is not None
+        and cached_input_tokens is not None
+        and input_rate is not None
+        and output_rate is not None
+        and can_price_cached_input
+    ):
+        uncached_input_tokens = input_tokens - cached_input_tokens
+        input_cost = (
+            Decimal(uncached_input_tokens) * Decimal(str(input_rate))
+            + Decimal(cached_input_tokens) * Decimal(str(cached_input_rate or 0))
+        )
+        estimated_cost = (
+            input_cost + Decimal(output_tokens) * Decimal(str(output_rate))
+        ) / Decimal(1_000_000)
+    try:
+        # Import lazily so provider initialization stays independent of
+        # Django model loading and usage logging can never break generation.
+        from ai_providers.models import AIUsageRecord
+
+        AIUsageRecord.objects.create(
+            provider=provider,
+            model_name=model,
+            task_type=task_type,
+            research_run=research_run,
+            input_tokens=input_tokens,
+            cached_input_tokens=cached_input_tokens,
+            output_tokens=output_tokens,
+            total_tokens=total_tokens,
+            estimated_cost_usd=estimated_cost,
+        )
+    except Exception:
+        logger.exception(
+            "Could not save AI usage metadata for provider=%s model=%s.",
+            provider,
+            model,
+        )
+
+
+class GeminiProvider:
     def __init__(self):
         api_key = settings.GEMINI_API_KEY
 
@@ -17,42 +153,48 @@ class GeminiProvider:
 
         self.client = genai.Client(api_key=api_key)
 
-    def _generate_with_model(self, prompt, model):
-        for attempt in range(self.MAX_ATTEMPTS):
-            try:
-                response = self.client.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config={
-                        "response_mime_type": "application/json",
-                    },
-                )
+    def _generate_with_model(
+        self,
+        prompt,
+        model,
+        task_type="general",
+        research_run=None,
+    ):
+        # Huey owns transient retries for a complete research run. Keeping
+        # provider calls single-attempt prevents nested retry multiplication.
+        response = self.client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+            },
+        )
 
-                text = response.text
+        text = response.text
+        if not text or not text.strip():
+            raise ValueError("Gemini returned an empty response.")
 
-                if not text or not text.strip():
-                    raise ValueError(
-                        "Gemini returned an empty response."
-                    )
+        _record_usage(
+            provider="gemini",
+            model=model,
+            task_type=task_type,
+            research_run=research_run,
+            usage=getattr(response, "usage_metadata", None),
+        )
+        return text.strip()
 
-                return text.strip()
-
-            except errors.ServerError:
-                # Retry temporary server errors, such as HTTP 503.
-                if attempt == self.MAX_ATTEMPTS - 1:
-                    raise
-
-                time.sleep(2 ** attempt)
-
-        raise RuntimeError("Gemini request failed.")
-
-    def generate_text(self, prompt):
+    def generate_text(
+        self,
+        prompt,
+        *,
+        task_type="general",
+        research_run=None,
+    ):
         primary_model = getattr(
             settings,
             "GEMINI_MODEL",
             "gemini-3.8-flash",
         )
-
         fallback_model = getattr(
             settings,
             "GEMINI_FALLBACK_MODEL",
@@ -63,18 +205,19 @@ class GeminiProvider:
             return self._generate_with_model(
                 prompt,
                 primary_model,
+                task_type=task_type,
+                research_run=research_run,
             )
-
         except errors.ServerError:
-            if (
-                not fallback_model
-                or fallback_model == primary_model
-            ):
+            if not fallback_model or fallback_model == primary_model:
                 raise
 
+            # A fallback is attempted only when explicitly configured.
             return self._generate_with_model(
                 prompt,
                 fallback_model,
+                task_type=task_type,
+                research_run=research_run,
             )
 
 
@@ -85,12 +228,19 @@ class OpenAIProvider:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is not configured.")
 
-        self.client = OpenAI(api_key=api_key)
+        # Retry policy belongs to the research queue, not the SDK.
+        self.client = OpenAI(api_key=api_key, max_retries=0)
 
-    
-    def generate_text(self, prompt):
+    def generate_text(
+        self,
+        prompt,
+        *,
+        task_type="general",
+        research_run=None,
+    ):
+        model = getattr(settings, "OPENAI_MODEL", "gpt-5.6")
         response = self.client.responses.create(
-            model=getattr(settings, "OPENAI_MODEL", "gpt-5.6"),
+            model=model,
             input=prompt,
             text={
                 "format": {
@@ -100,9 +250,14 @@ class OpenAIProvider:
         )
 
         text = response.output_text
-
         if not text or not text.strip():
             raise ValueError("OpenAI returned an empty response.")
 
+        _record_usage(
+            provider="openai",
+            model=model,
+            task_type=task_type,
+            research_run=research_run,
+            usage=getattr(response, "usage", None),
+        )
         return text.strip()
-

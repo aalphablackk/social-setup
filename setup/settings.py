@@ -10,9 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from decimal import Decimal
 from pathlib import Path
 from decouple import config
-# import dj_database_url
+import dj_database_url
+
+from setup.logging_config import build_logging_config
+from setup.security_config import build_security_settings
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,6 +32,37 @@ SECRET_KEY = config("SECRET_KEY")
 DEBUG = config(
     "DEBUG",
     default=True,
+    cast=bool,
+)
+
+# Queue backend policy is derived once from the deployment environment.
+# Django's test runner temporarily changes settings.DEBUG to False, so queue
+# selection must not depend on the mutable runtime DEBUG value.
+WORKBEAM_ALLOW_SQLITE_QUEUE = config(
+    "WORKBEAM_ALLOW_SQLITE_QUEUE",
+    default=DEBUG,
+    cast=bool,
+)
+
+VERCEL_DEPLOYMENT = config("VERCEL", default=False, cast=bool)
+SECURITY_DEFAULTS = build_security_settings(
+    debug=DEBUG,
+    vercel=VERCEL_DEPLOYMENT,
+)
+SECURE_PROXY_SSL_HEADER = SECURITY_DEFAULTS["SECURE_PROXY_SSL_HEADER"]
+SECURE_SSL_REDIRECT = config(
+    "SECURE_SSL_REDIRECT",
+    default=SECURITY_DEFAULTS["SECURE_SSL_REDIRECT"],
+    cast=bool,
+)
+SESSION_COOKIE_SECURE = config(
+    "SESSION_COOKIE_SECURE",
+    default=SECURITY_DEFAULTS["SESSION_COOKIE_SECURE"],
+    cast=bool,
+)
+CSRF_COOKIE_SECURE = config(
+    "CSRF_COOKIE_SECURE",
+    default=SECURITY_DEFAULTS["CSRF_COOKIE_SECURE"],
     cast=bool,
 )
 
@@ -110,47 +145,52 @@ ASGI_APPLICATION = "setup.asgi.application"
 
 
 # Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+# Local development uses MySQL. Production uses Prisma Postgres.
+# Prisma provides a pooled URL for application traffic and a direct URL
+# for migrations and administrative operations.
 
-# ============================================================
-# DATABASE
-# ============================================================
+DATABASE_URL = config("DATABASE_URL", default="") or ""
+DATABASE_URL_POOLED = config("DATABASE_URL_POOLED", default="") or ""
+USE_DIRECT_DATABASE_URL = config(
+    "WORKBEAM_USE_DIRECT_DATABASE_URL",
+    default=False,
+    cast=bool,
+)
+DATABASE_SSL_REQUIRE = config(
+    "DATABASE_SSL_REQUIRE",
+    default=not DEBUG,
+    cast=bool,
+)
 
-# ------------------------------------------------------------
-# LOCAL DEVELOPMENT — MySQL
-# ------------------------------------------------------------
+if USE_DIRECT_DATABASE_URL and DATABASE_URL:
+    database_url = DATABASE_URL
+else:
+    database_url = DATABASE_URL_POOLED or DATABASE_URL
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": config("DB_NAME"),
-        "USER": config("DB_USER"),
-        "PASSWORD": config("DB_PASSWORD"),
-        "HOST": config("DB_HOST", default="127.0.0.1"),
-        "PORT": config("DB_PORT", default="3306"),
-        "OPTIONS": {
-            "charset": "utf8mb4",
-        },
+if database_url:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            database_url,
+            conn_max_age=0,
+            ssl_require=DATABASE_SSL_REQUIRE,
+        )
     }
-}
-
-
-# ------------------------------------------------------------
-# PRODUCTION — PostgreSQL
-# ------------------------------------------------------------
-
-# When deploying, we can switch to:
-#
-# import dj_database_url
-#
-# DATABASES = {
-#     "default": dj_database_url.parse(
-#         config("DATABASE_URL"),
-#         conn_max_age=600,
-#         ssl_require=True,
-#     )
-# }
-
+    # Serverless web instances should not retain stale connections.
+    CONN_HEALTH_CHECKS = True
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": config("DB_NAME"),
+            "USER": config("DB_USER"),
+            "PASSWORD": config("DB_PASSWORD"),
+            "HOST": config("DB_HOST", default="127.0.0.1"),
+            "PORT": config("DB_PORT", default="3306"),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+            },
+        }
+    }
 
 
 # Password validation
@@ -294,7 +334,7 @@ DEFAULT_FROM_EMAIL = config(
 
 TAVILY_API_KEY = config("TAVILY_API_KEY")
 
-OPENAI_API_KEY = config("OPENAI_API_KEY")
+OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
 
 OPENAI_MODEL = config(
     "OPENAI_MODEL",
@@ -311,61 +351,47 @@ GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
     default="",
 )
-# ============================================================
-# PRODUCTION SECURITY
-# ============================================================
 
-# Uncomment/configure when deploying behind HTTPS.
+# Optional provider pricing, expressed in USD per one million tokens.
+# Leave blank when pricing is unknown; token counts are still recorded.
+GEMINI_INPUT_COST_PER_MILLION = config(
+    "GEMINI_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+GEMINI_CACHED_INPUT_COST_PER_MILLION = config(
+    "GEMINI_CACHED_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+GEMINI_OUTPUT_COST_PER_MILLION = config(
+    "GEMINI_OUTPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_INPUT_COST_PER_MILLION = config(
+    "OPENAI_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_CACHED_INPUT_COST_PER_MILLION = config(
+    "OPENAI_CACHED_INPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+OPENAI_OUTPUT_COST_PER_MILLION = config(
+    "OPENAI_OUTPUT_COST_PER_MILLION",
+    default="",
+    cast=lambda value: Decimal(value) if value else None,
+)
+# Production security defaults are defined above from DEBUG and VERCEL.
+# Vercel adds HSTS at the edge; verify the response header on the production
+# domain before enabling any HSTS include-subdomains or preload policy.
 
-# SECURE_SSL_REDIRECT = True
-# SESSION_COOKIE_SECURE = True
-# CSRF_COOKIE_SECURE = True
-# SECURE_HSTS_SECONDS = 31536000
-# SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-# SECURE_HSTS_PRELOAD = True
-
-
-LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "verbose": {
-            "format": (
-                "{asctime} {levelname} "
-                "{name}: {message}"
-            ),
-            "style": "{",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "verbose",
-        },
-        "file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(
-                LOG_DIR / "workbeam.log"
-            ),
-            "maxBytes": 5 * 1024 * 1024,
-            "backupCount": 3,
-            "encoding": "utf-8",
-            "formatter": "verbose",
-        },
-    },
-    "loggers": {
-        "research.services.run": {
-            "handlers": ["console", "file"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "ai_providers.services": {
-            "handlers": ["console", "file"],
-            "level": "INFO",
-            "propagate": False,
-        },
-    },
-}
+# Vercel Functions have a read-only application filesystem. Use platform
+# runtime logs (stdout/stderr) there; local development also writes a
+# rotating log file for convenience.
+LOGGING = build_logging_config(
+    BASE_DIR,
+    vercel=VERCEL_DEPLOYMENT,
+)

@@ -1,0 +1,10 @@
+#:schema https://openapi.vercel.sh/vercel.json
+
+[daemons.research-worker]
+root = "."
+entrypoint = "Dockerfile.research-worker"
+command = ["python", "manage.py", "run_research_worker"]
+
+# London is a sensible initial region for West African users.
+# Move this to the region closest to your Prisma Postgres database if needed.
+instances.lhr1 = 1

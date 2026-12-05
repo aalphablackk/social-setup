@@ -1,6 +1,5 @@
 import json
 
-from django.conf import settings
 from ai_providers.factory import get_ai_provider
 
 from research.models import ResearchFinding
@@ -8,10 +7,8 @@ from research.models import ResearchFinding
 
 class ResearchAnalyzer:
     """
-    Analyzes collected research evidence using OpenAI.
+    Analyzes collected research evidence using the selected AI provider.
     """
-
-    MODEL = "gpt-5.6"
 
     EVIDENCE_LIMITS = {
         "quick": 6,
@@ -38,8 +35,9 @@ class ResearchAnalyzer:
     }
 
 
-    def __init__(self, provider_name=None):
+    def __init__(self, provider_name=None, research_run=None):
         self.client = get_ai_provider(provider_name)
+        self.research_run = research_run
 
     def analyze(self, session, items):
         """
@@ -70,23 +68,41 @@ class ResearchAnalyzer:
             reverse=True,
         )
 
-        ranked_items = ranked_items[:evidence_limit]
+        # Apply the evidence cap after removing empty documents. Otherwise,
+        # high-ranked search results without usable content can crowd out
+        # lower-ranked items that actually contain evidence for analysis.
+        ranked_items = [
+            item
+            for item in ranked_items
+            if (item.raw_content or "").strip()
+        ][:evidence_limit]
 
         evidence = []
 
         for item in ranked_items:
-            content = (
-                item.raw_content or ""
-            ).strip()
+            content = (item.raw_content or "").strip()
 
-            if not content:
-                continue
+            published_at = getattr(item, "published_at", None)
+            collected_at = getattr(item, "collected_at", None)
+            source = getattr(item, "source", None)
+            metadata = getattr(item, "metadata", {}) or {}
 
             evidence.append(
                 {
                     "item_id": item.pk,
                     "title": item.title,
                     "url": item.url,
+                    "source_name": getattr(source, "name", ""),
+                    "published_at": (
+                        published_at.isoformat()
+                        if published_at
+                        else metadata.get("published_date_raw")
+                    ),
+                    "collected_at": (
+                        collected_at.isoformat()
+                        if collected_at
+                        else None
+                    ),
                     "content": content[: self.MAX_CONTENT_PER_ITEM],
                 }
             )
@@ -156,10 +172,17 @@ IMPORTANT RULES:
     by the available evidence.
 23. Aim for approximately {finding_limit} useful findings.
 24. Never exceed {finding_limit} findings.
-25. For every finding, return evidence_item_ids containing the
-    item_id values of the supplied evidence items that directly
-    support that finding. Only use IDs present in the supplied
-    evidence. Return an empty list if no item directly supports it.
+25. Each evidence item includes a publication date when the source provides one,
+    and a collection date showing when Workbeam found it.
+26. Never treat the collection date as the date when an event happened.
+27. Do not describe an old source as a new trend just because Workbeam collected
+    it today. Use publication dates and the source content to judge freshness.
+28. If a publication date is missing or unclear, do not guess it.
+29. Only return a finding when at least one supplied evidence item
+    directly supports it.
+30. For every finding, return evidence_item_ids containing one or more
+    item_id values of the supplied evidence items that directly support it.
+    Only use IDs present in the supplied evidence. Omit unsupported findings.
 
 IMPORTANCE SCORE:
 
@@ -291,7 +314,11 @@ Research evidence:
 """
 
 
-        output = self.client.generate_text(prompt)
+        output = self.client.generate_text(
+            prompt,
+            task_type="research_analysis",
+            research_run=self.research_run,
+        )
 
         if not output or not output.strip():
             raise ValueError("The AI returned an empty response.")
@@ -380,6 +407,12 @@ Research evidence:
                     "Evidence item IDs must be integers."
                 )
 
+            # Every finding must point to at least one source.
+            if not evidence_item_ids:
+                raise ValueError(
+                    "A finding must include at least one supporting evidence item."
+                )
+
             # 3. Ensure the AI only references evidence it received.
             if (
                 allowed_item_ids is not None
@@ -401,7 +434,10 @@ Research evidence:
                 )
 
             # 5. Validate the main finding content.
-            if not finding.get("finding"):
+            if (
+                not isinstance(finding.get("finding"), str)
+                or not finding["finding"].strip()
+            ):
                 raise ValueError(
                     "A finding is missing its main content."
                 )
@@ -440,7 +476,11 @@ Research evidence:
             )
 
             for field in list_fields:
-                if not isinstance(finding.get(field, []), list):
+                values = finding.get(field, [])
+                if not isinstance(values, list) or any(
+                    not isinstance(value, str) or not value.strip()
+                    for value in values
+                ):
                     raise ValueError(
                         f"A finding has invalid {field.replace('_', ' ')}."
                     )

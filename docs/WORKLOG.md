@@ -1,0 +1,76 @@
+# Workbeam — Engineering Worklog
+
+## 5 December 2026 — Phase 2 deployment configuration audit
+
+**Branch:** feature/research-engine-phase-2
+
+### Repository inspection
+- Rechecked the live branch, PR #3, current tree and recent commits.
+- Confirmed PR #3 remains open, draft and unmerged.
+- Inspected the Research Engine queue, worker task, run service, analyzer, web collection service, settings, CI workflow, Docker worker image and Vercel Daemon configuration.
+- Confirmed run #63 passed both CI jobs on the documentation-only head 1a5e9ed; it did not include the later code changes described below.
+
+### Findings and implementation
+- Found that Django settings attempted to create a project-local logs/ directory and configure a rotating file handler unconditionally. Vercel Functions have a read-only application filesystem apart from /tmp; local file logging could prevent function startup.
+- Added setup/logging_config.py to select console-only logging on Vercel and preserve console plus rotating file logging for local development.
+- Updated setup/settings.py to use the Vercel-aware logging configuration.
+- Found that a non-PostgreSQL production database could select the local SQLite Huey queue. Added a configuration guard so production requires PostgreSQL queue storage.
+- Added five regression tests covering Vercel logging, local file logging and production/local queue backend selection.
+
+### Validation
+- Previous code CI: 117 tests passed on MySQL 8.4; PostgreSQL 16 queue CRUD passed under the CI runtime role.
+- New code tests have not yet been validated by a GitHub Actions run at the latest code head.
+- No production Vercel deployment, Prisma database, or browser smoke test was performed.
+- No database migrations were added or changed.
+
+### Next action
+Inspect the latest branch head and Actions run. Fix any failures, update the phase tracker and handover with exact evidence, then continue manual research-quality and production worker acceptance.
+
+## 5 December 2026 — Final Phase 2 regression and security verification
+
+### Research-planner correction
+- Removed the rule that treated the word “AI” by itself as a signal to append the current year.
+- Preserved years explicitly stated in the research brief and avoided appending the current year to queries already tied to an explicit year.
+- Added regression tests for historical AI queries and user-specified years.
+
+### Production security defaults
+- Added a deployment-aware security settings helper.
+- Production defaults enable secure session and CSRF cookies.
+- Vercel production trusts the documented X-Forwarded-Proto header and enables HTTPS redirection by default; local development is unchanged.
+- HSTS remains provided by the Vercel edge default and must be verified on the real custom domain.
+
+### Final automated verification
+- GitHub Actions run #94 passed on code commit c86a74ad93b1618d4eaa922eb150ce59bd082669.
+- MySQL 8.4: Django check, migration consistency/application and 127 tests passed in 4.826 seconds.
+- PostgreSQL 16: queue schema provisioning and queue/schedule/result/counter CRUD passed using a runtime role without schema CREATE.
+- No migrations were added by the final audit fixes.
+
+### Still not verified
+- Manual review of actual Quick, Standard and Deep research outputs.
+- Production Vercel Function cold start and response headers.
+- Actual Prisma Postgres runtime grants and Vercel Daemon deployment/consumption/retry/recovery.
+
+## 5 December 2026 — Documentation consolidation and handover
+
+- Updated README documentation index and production configuration guidance.
+- Refreshed the Phase 2 plan and phase tracker with the 127-test CI result and current acceptance gates.
+- Refreshed testing/QA, security audit, technical architecture and project handover documents.
+- Added a reusable manual research-quality review template for Quick, Standard and Deep.
+- Updated PR #3 with the latest code validation and explicit remaining acceptance work.
+- Latest code-validated commit remains c86a74ad93b1618d4eaa922eb150ce59bd082669. Documentation-only commits followed; inspect the live feature branch ref for the current documentation head.
+
+## 5 December 2026 — Research collection hot-path optimization
+
+- Audited the collection loop in `research/services/web.py`.
+- Replaced repeated reconstruction of the collected-item ID set for every result with one set built before the loop and updated as items are linked.
+- This removes avoidable repeated O(n) membership-set construction and keeps membership checks approximately O(1) per result.
+- Added a regression test for reusing an existing source item: the item is linked to the new run, is not duplicated in the database, and the run's result count remains correct.
+- CI verification is pending for this change.
+
+
+## 5 December 2026 — Phase 2 close-out
+
+- User confirmed the code audit and manual Quick/Standard/Deep research-quality review are complete.
+- Verified GitHub Actions run #124 on `ed097c9`: MySQL 8.4 full suite passed (128 tests); PostgreSQL 16 queue schema provisioning and least-privilege runtime CRUD passed.
+- Production Vercel/Prisma worker verification is deferred until deployment; provider model pricing remains an administrator configuration note.
+- Phase 2 is ready for PR review. No merge was performed.

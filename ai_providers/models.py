@@ -57,3 +57,41 @@ class AIProviderSettings(models.Model):
 
     def __str__(self):
         return f"Default AI provider: {self.get_default_provider_display()}"
+
+
+class AIUsageRecord(models.Model):
+    """Token usage recorded for each successful AI provider request."""
+
+    class Provider(models.TextChoices):
+        GEMINI = "gemini", "Google Gemini"
+        OPENAI = "openai", "OpenAI"
+
+    provider = models.CharField(max_length=20, choices=Provider.choices)
+    model_name = models.CharField(max_length=120)
+    task_type = models.CharField(max_length=60, default="general")
+    research_run = models.ForeignKey(
+        "research.ResearchRun",
+        on_delete=models.SET_NULL,
+        related_name="ai_usage_records",
+        null=True,
+        blank=True,
+    )
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    cached_input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    total_tokens = models.PositiveIntegerField(null=True, blank=True)
+    estimated_cost_usd = models.DecimalField(
+        max_digits=14,
+        decimal_places=8,
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "AI usage record"
+        verbose_name_plural = "AI usage records"
+
+    def __str__(self):
+        return f"{self.provider} / {self.model_name} / {self.task_type}"
