@@ -101,6 +101,7 @@ The full test suite may take a few minutes. Some tests intentionally simulate pr
 - [Testing and QA](docs/TESTING_AND_QA.md) — test strategy, reproducible commands and verified results.
 - [Security audit](docs/SECURITY_AUDIT.md) — findings, remediation status and production hardening checklist.
 - [Project handover](docs/PROJECT_HANDOVER.md) — current branch state and exact next actions.
+- [Research quality review template](docs/RESEARCH_QUALITY_REVIEW_TEMPLATE.md) — structured manual acceptance for Quick, Standard and Deep outputs.
 - [Engineering worklog](docs/WORKLOG.md) — chronological changes and validation notes.
 
 The Phase 2 plan and status tracker are the canonical project plan and phase tracker for this delivery; the supporting documents above provide architecture, QA, security and handover detail.
@@ -121,4 +122,4 @@ The Phase 2 plan and status tracker are the canonical project plan and phase tra
 
 - Keep secrets in the ignored `.env` file or a secure deployment secret manager.
 - Never commit API keys, database passwords, local media, logs, or collected static output.
-- The development defaults are not production settings. Configure HTTPS, secure cookies, production hosts, database credentials, email delivery, and media storage before deployment.
+- Development defaults are not production settings. With DEBUG=False, Workbeam enables secure session and CSRF cookies. On Vercel, it also trusts the platform's X-Forwarded-Proto header and redirects requests to HTTPS by default. Verify those behaviors and the HSTS response header on the real production domain. Configure exact production hosts, database credentials, email delivery and media storage before launch.
