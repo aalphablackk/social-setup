@@ -232,3 +232,32 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Removed only the global "Coming soon" assertion. The test continues to verify the active content step, its URL, its CTA, and the workspace Content Studio link.
 - This is a test correction, not a rollback of the dashboard feature.
 - Re-run dashboard and full-suite tests on the updated commit before treating the fix as verified.
+
+
+## 5 December 2026 — Content Studio UI/UX and generation feedback
+
+**Branch:** feature/content-engine-phase-3  
+**PR:** #4 (open, draft, unmerged)
+
+### Findings
+- Content creation was presented as a long, plain Bootstrap form with limited hierarchy and little connection to the Workbeam visual language.
+- Synchronous AI generation and regeneration submissions had no visible in-progress state, so the browser could appear unresponsive while waiting for the provider.
+- Save, approve, duplicate, delete and angle-selection actions also lacked clear submission feedback.
+
+### Changes
+- Redesigned the Content Studio landing page with Workbeam-native hero, feature surfaces, status pills, draft cards and empty state.
+- Reorganized the creation brief into three clear stages: starting point, brand/research context, and desired outcome.
+- Applied the existing Workbeam design tokens for purple/blue gradients, surfaces, borders, radii, typography and dark mode compatibility.
+- Added an accessible global loading overlay with spinner, status heading and explanatory copy for content generation, regeneration and angle rebuilds.
+- Added inline spinner/disabled-button feedback for save and other content actions to discourage accidental repeat submissions.
+- Added accessible live status semantics and reduced-motion-aware UI styling.
+- Bumped static asset query versions so browsers do not keep serving the previous CSS/JS.
+- Added Django template regression tests for the creation page and detail-page loading attributes.
+
+### Technical limitation
+- Generation remains synchronous. The UI now communicates that work is in progress, but cannot display actual provider progress, intermediate stages, cancellation or background recovery. Those require a background job/status workflow and are not claimed by this change.
+
+### Verification status
+- Changes are committed on the Phase 3 feature branch.
+- Django template tests, full suite and GitHub Actions for the exact final head must pass before this UI work is considered verified.
+- Manual desktop/mobile browser review remains required, including dark mode and long-running provider responses.
