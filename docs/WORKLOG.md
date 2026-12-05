@@ -104,3 +104,30 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - This was a repository/documentation audit only. No application code or migrations have been changed.
 - Django tests and local runtime checks have not been run during this audit.
 - The local developer checkout must pull the documentation commits before implementation continues.
+
+
+## 5 December 2026 — Phase 3 Content Studio implementation (initial delivery)
+
+**Branch:** feature/content-engine-phase-3  
+**Status:** Initial implementation committed; local and CI validation pending.
+
+### Implemented
+- Added the `content` Django app, owner-scoped ContentDraft and explicit ResearchFinding provenance records.
+- Added the initial migration, admin registration, brief form, routes and Content Studio templates.
+- Registered the app and routes and enabled Create Content / My Content navigation on desktop and mobile.
+- Added an AI generation service that reuses the configured provider factory and records usage through the existing provider task metadata.
+- Added server-side JSON and field validation for idea recommendations, carousel slides, caption, CTA, explanation, presentation guidance and optional talking-head scripts.
+- Context is assembled from the selected owner's active Brand Knowledge and a Research Finding whose parent session belongs to that owner. Research text is treated as untrusted input.
+- Added owner-scoped draft viewing, editing, approval, duplication, deletion and full/section regeneration endpoints.
+- Added initial ownership and output-validation tests.
+
+### Important boundaries
+- No social publishing, scheduling, analytics, strategy calendar, project ingestion or video rendering was added.
+- Current-news claims are not inferred from the system clock. Research-backed generation includes source publication dates where present and asks the model to disclose limitations.
+- Generation is synchronous in this initial slice; asynchronous generation and robust retry/cancellation UX remain follow-up work.
+
+### Validation state
+- GitHub source and branch were inspected directly before implementation.
+- Tests have been authored but have not yet been executed locally or by GitHub Actions.
+- The CI workflow was updated to run for the stacked Phase 3 PR/base branch and direct Phase 3 pushes.
+- Do not mark Phase 3 complete until migration consistency, full regression suite, browser workflows, manual output-quality scenarios and CI pass.
