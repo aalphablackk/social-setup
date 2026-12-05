@@ -25,3 +25,27 @@
 
 ### Next action
 Inspect the latest branch head and Actions run. Fix any failures, update the phase tracker and handover with exact evidence, then continue manual research-quality and production worker acceptance.
+
+## 5 December 2026 — Final Phase 2 regression and security verification
+
+### Research-planner correction
+- Removed the rule that treated the word “AI” by itself as a signal to append the current year.
+- Preserved years explicitly stated in the research brief and avoided appending the current year to queries already tied to an explicit year.
+- Added regression tests for historical AI queries and user-specified years.
+
+### Production security defaults
+- Added a deployment-aware security settings helper.
+- Production defaults enable secure session and CSRF cookies.
+- Vercel production trusts the documented X-Forwarded-Proto header and enables HTTPS redirection by default; local development is unchanged.
+- HSTS remains provided by the Vercel edge default and must be verified on the real custom domain.
+
+### Final automated verification
+- GitHub Actions run #94 passed on code commit c86a74ad93b1618d4eaa922eb150ce59bd082669.
+- MySQL 8.4: Django check, migration consistency/application and 127 tests passed in 4.826 seconds.
+- PostgreSQL 16: queue schema provisioning and queue/schedule/result/counter CRUD passed using a runtime role without schema CREATE.
+- No migrations were added by the final audit fixes.
+
+### Still not verified
+- Manual review of actual Quick, Standard and Deep research outputs.
+- Production Vercel Function cold start and response headers.
+- Actual Prisma Postgres runtime grants and Vercel Daemon deployment/consumption/retry/recovery.
