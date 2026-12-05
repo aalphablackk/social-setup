@@ -13,15 +13,14 @@ Phase 2 Research Engine implementation is present on the feature branch. The lat
 1. Vercel Functions use console-only logging instead of attempting to create/write a project-local log directory.
 2. Production (DEBUG=False) rejects non-PostgreSQL queue configuration rather than falling back to local SQLite.
 
-Regression tests were added for Vercel/local logging behavior and production/local queue selection. The latest code head must be checked and its CI run inspected before marking those changes verified.
+Regression tests now cover Vercel/local logging, production/local queue selection, Vercel HTTPS/security defaults and planner date preservation. The latest code head passed CI run #94 with 127 tests and a successful PostgreSQL queue smoke test.
 
 ## Latest known verification
 
-- Previous validated code commit: 7104880d9158ea6fdc9ad2af914665a4d2034e10.
-- GitHub Actions run #55: MySQL 8.4 system check, migration consistency/application and 117 tests passed; PostgreSQL 16 Huey queue/schedule/result/counter CRUD passed using a runtime role without schema CREATE.
-- Run #63 passed on documentation-only commit 1a5e9ed; it does not validate the subsequent deployment safeguards.
-- Five new deployment configuration tests are pending CI on the latest code head.
-- No production Vercel/Prisma worker smoke test has been completed.
+- Latest CI-validated code commit: c86a74ad93b1618d4eaa922eb150ce59bd082669.
+- GitHub Actions [run #94](https://github.com/aalphablackk/social-setup/actions/runs/47486421503): 127 tests passed on MySQL 8.4; PostgreSQL 16 queue/schedule/result/counter CRUD passed using a runtime role without schema CREATE.
+- Latest ten regression tests cover Vercel logging, production queue enforcement, secure Vercel production defaults and planner date handling.
+- No production Vercel/Prisma worker smoke test or manual research-quality review has been completed.
 
 ## Remaining Phase 2 acceptance gates
 
@@ -56,4 +55,4 @@ Never put secrets into shell transcripts, commits, docs or support messages.
 
 ## Continuation rules
 
-Read docs/phase-2-status.md, docs/phase-2-research-engine-plan.md, docs/TECHNICAL_ARCHITECTURE.md, docs/TESTING_AND_QA.md and docs/SECURITY_AUDIT.md before the next implementation session. Inspect Git status and branch head first. Continue with the highest-priority open acceptance gate; do not reimplement completed work or mark external verification complete without evidence.
+Read docs/phase-2-status.md, docs/phase-2-research-engine-plan.md, docs/TECHNICAL_ARCHITECTURE.md, docs/TESTING_AND_QA.md, docs/SECURITY_AUDIT.md and docs/RESEARCH_QUALITY_REVIEW_TEMPLATE.md before the next implementation session. Inspect Git status and branch head first. Continue with the highest-priority open acceptance gate; do not reimplement completed work or mark external verification complete without evidence.
