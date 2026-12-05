@@ -58,3 +58,11 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Added a reusable manual research-quality review template for Quick, Standard and Deep.
 - Updated PR #3 with the latest code validation and explicit remaining acceptance work.
 - Latest code-validated commit remains c86a74ad93b1618d4eaa922eb150ce59bd082669. Documentation-only commits followed; inspect the live feature branch ref for the current documentation head.
+
+## 5 December 2026 — Research collection hot-path optimization
+
+- Audited the collection loop in `research/services/web.py`.
+- Replaced repeated reconstruction of the collected-item ID set for every result with one set built before the loop and updated as items are linked.
+- This removes avoidable repeated O(n) membership-set construction and keeps membership checks approximately O(1) per result.
+- Added a regression test for reusing an existing source item: the item is linked to the new run, is not duplicated in the database, and the run's result count remains correct.
+- CI verification is pending for this change.
