@@ -49,7 +49,7 @@ All user-facing session/source/evidence access must remain scoped through the au
 ## Queue and database configuration
 
 - Local DEBUG=True development uses SqliteHuey at logs/research-queue.db.
-- Production requires PostgreSQL-backed Huey storage. A non-PostgreSQL database with DEBUG=False now fails configuration rather than silently selecting a local SQLite queue.
+- Production defaults WORKBEAM_ALLOW_SQLITE_QUEUE to false (derived from DEBUG when settings load) and therefore requires PostgreSQL-backed Huey storage. Local DEBUG=True defaults it to true. This policy is not tied to Django's mutable test-runner DEBUG value.
 - Production uses PostgresHuey with create_tables=False, a fixed workbeam_research table prefix and polling mode.
 - Polling mode is intentional for transaction-pooler compatibility; PostgreSQL LISTEN/NOTIFY requires session affinity.
 - Provision Huey tables once with python manage.py initialize_research_queue using the direct/admin connection.
