@@ -137,3 +137,6 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Current-news/latest/trending briefs now require a selected completed research finding with source publication dates within the last 30 days; otherwise generation is blocked with a clear refresh-research instruction.
 - The draft review screen now previews the hook, carousel narrative, caption/CTA, talking-head script and presentation/evidence notes before the structured editor.
 - Added initial tests for news-intent detection and evergreen-topic handling.
+
+- Added an explicit angle-selection action: choosing a different recommendation rebuilds the package around that selected perspective; subsequent section regeneration receives the stored selected angle.
+- Added regression coverage for blocked news generation without a research finding and angle selection preserving the chosen angle.
