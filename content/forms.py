@@ -35,6 +35,11 @@ class ContentBriefForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.Select):
+                field.widget.attrs.setdefault("class", "form-select")
+            else:
+                field.widget.attrs.setdefault("class", "form-control")
         self.fields["brand"].queryset = Brand.objects.filter(
             created_by=user, is_active=True
         )
