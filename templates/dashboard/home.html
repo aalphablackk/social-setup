@@ -94,19 +94,20 @@
                 </article>
             {% endfor %}
 
-            <article class="wb-onboarding-step is-upcoming">
+            <article class="wb-onboarding-step is-current">
                 <div class="wb-onboarding-marker" aria-hidden="true">
                     <i class="bi bi-pencil-square"></i>
                 </div>
                 <div class="wb-onboarding-step-content">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <h3 class="h6 fw-semibold mb-0">{{ content_step.title }}</h3>
-                        <span class="wb-onboarding-state">Coming soon</span>
+                        <span class="wb-onboarding-state is-current">Available now</span>
                     </div>
                     <p class="wb-muted small mb-3">{{ content_step.description }}</p>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                    <a href="{{ content_step.url }}" class="btn btn-sm btn-primary">
                         {{ content_step.cta }}
-                    </button>
+                        <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
                 </div>
             </article>
         </div>
@@ -142,12 +143,14 @@
                 </a>
             </div>
             <div class="col-md-4">
-                <article class="brand-card h-100 p-4">
-                    <div class="brand-avatar mb-3"><i class="bi bi-pencil-square"></i></div>
-                    <h3 class="h5 fw-semibold mb-2">Create content</h3>
-                    <p class="wb-muted mb-3">The content creation tools are still being built. Your brand and research work will help prepare for them.</p>
-                    <span class="badge text-bg-secondary">Coming soon</span>
-                </article>
+                <a href="{% url 'content:create' %}" class="text-decoration-none text-body">
+                    <article class="brand-card h-100 p-4">
+                        <div class="brand-avatar mb-3"><i class="bi bi-pencil-square"></i></div>
+                        <h3 class="h5 fw-semibold mb-2">Create content</h3>
+                        <p class="wb-muted mb-3">Develop distinctive ideas and turn them into ready-to-edit hooks, carousels, captions and calls to action.</p>
+                        <span class="small fw-semibold text-primary">Open Content Studio <i class="bi bi-arrow-right ms-1"></i></span>
+                    </article>
+                </a>
             </div>
         </div>
     </section>
