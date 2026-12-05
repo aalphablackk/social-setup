@@ -11,7 +11,7 @@
 </div>
 <div class="alert alert-info"><strong>Why this angle:</strong> {{ draft.selected_angle.why_it_stands_out }}<span class="d-block small mt-1">{{ draft.package.explanation }}</span></div>
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">
-{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-0">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
+{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-2">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p><form method="post" action="{% url 'content:select_angle' draft.pk %}">{% csrf_token %}<input type="hidden" name="angle_index" value="{{ forloop.counter0 }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% if idea.title == draft.selected_angle.title %}Selected angle{% else %}Build around this angle{% endif %}</button></form></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
 </div></div></div>
 
 {% if draft.package.hook %}<div class="card mb-3"><div class="card-body"><div class="small text-uppercase text-secondary fw-semibold">Opening hook</div><p class="fs-5 mb-0">{{ draft.package.hook }}</p></div></div>{% endif %}
