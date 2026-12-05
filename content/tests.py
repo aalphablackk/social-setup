@@ -245,3 +245,40 @@ class ContentFieldEditingTests(TestCase):
             ["One clear headline", "Three practical steps"],
         )
         self.assertEqual(self.draft.package["caption"], "New caption")
+
+
+class ContentStudioExperienceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="studio-user", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.user, title="A useful content idea", topic="Building with AI",
+            package={
+                "hook": "Start with the real problem",
+                "caption": "A thoughtful caption",
+                "cta": "Share your experience",
+                "explanation": "It is useful because it is specific.",
+                "presentation": "Use a simple visual.",
+                "claim_notes": "",
+                "carousel": [],
+                "ideas": [],
+                "talking_head": None,
+            },
+        )
+        self.client.login(username="studio-user", password="pass12345")
+
+    def test_creation_page_uses_workbeam_content_layout_and_generation_feedback(self):
+        response = self.client.get(reverse("content:create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Workbeam Content Engine")
+        self.assertContains(response, "Your starting point")
+        self.assertContains(response, "Connect your context")
+        self.assertContains(response, "Shape the outcome")
+        self.assertContains(response, 'data-loading-overlay="true"')
+        self.assertContains(response, "Developing your content")
+
+    def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-loading-overlay="true"')
+        self.assertContains(response, "Regenerating your package")
+        self.assertContains(response, 'data-loading-text="Saving changes..."')
