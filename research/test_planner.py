@@ -102,3 +102,24 @@ class ResearchPlannerTests(SimpleTestCase):
 
         self.assertNotIn(current_year, queries[0])
         self.assertIn(current_year, queries[1])
+
+    @patch("research.services.planner.get_ai_provider")
+    def test_preserves_years_explicitly_requested_in_research_brief(
+        self,
+        provider_factory,
+    ):
+        session = self.make_session()
+        session.research_brief = (
+            "Compare 2024 and 2025 social platform trends."
+        )
+        provider_factory.return_value.generate_text.return_value = json.dumps({
+            "queries": [
+                "social platform trends in 2024 and 2025",
+            ]
+        })
+
+        queries = ResearchPlanner().plan(session)
+
+        self.assertIn("2024", queries[0])
+        self.assertIn("2025", queries[0])
+        self.assertNotIn("2026", queries[0])
