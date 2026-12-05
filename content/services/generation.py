@@ -168,7 +168,7 @@ def _ensure_news_evidence(brief, finding):
         )
 
 
-def generate_content_package(*, user, brief, brand=None, finding=None):
+def generate_content_package(*, user, brief, brand=None, finding=None, selected_angle=None):
     _ensure_news_evidence(brief, finding)
     context = _build_context(user=user, brand=brand, finding=finding)
     payload = {
@@ -184,6 +184,7 @@ def generate_content_package(*, user, brief, brand=None, finding=None):
         "brand_context": context["brand"],
         "active_brand_knowledge": context["knowledge"],
         "research_evidence": context["research"],
+        "selected_angle": selected_angle,
     }
     prompt = f"""
 You are Workbeam's thoughtful content strategist. Return one JSON object only.
@@ -192,7 +193,7 @@ Do not invent facts, statistics, quotes, current events, publication dates or so
 Separate verified source facts from interpretation, opinion and hypotheses. If evidence is old or dates are unknown, disclose that in claim_notes and avoid presenting it as breaking news.
 No promises of virality, reach or conversion. Avoid generic filler, clickbait and shallow paraphrases.
 Create six meaningfully different ideas, not wording variations. Explain each angle's audience tension, distinctiveness and brand fit.
-Then develop the strongest coherent package for the supplied topic/brief, and make that package explicitly use the first idea in your ideas list as its selected angle. The first idea must be the selected angle.
+Then develop the strongest coherent package for the supplied topic/brief, and make that package explicitly use the first idea in your ideas list as its selected angle. The first idea must be the selected angle unless selected_angle is provided in INPUT; when selected_angle is provided, use that exact perspective as the selected package angle and keep it consistent across all assets.
 Use conversational, specific language. A carousel slide must add a new step, not repeat the prior slide.
 Caption must complement, not copy, the carousel. CTA must suit the objective.
 The talking-head script must communicate the same core idea naturally, not read the slides aloud.
