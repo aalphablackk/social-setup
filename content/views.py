@@ -132,6 +132,22 @@ def content_update(request, pk):
                 messages.error(request, f"Check the {field.replace('_', ' ')} field.")
                 return redirect("content:detail", pk=pk)
             script[field] = value
+
+        script_list_fields = {
+            "script_beats": ("beats", 8, 180),
+            "script_on_screen_text": ("on_screen_text", 8, 120),
+        }
+        for post_key, (field, max_items, max_length) in script_list_fields.items():
+            values = [
+                line.strip()
+                for line in request.POST.get(post_key, "").splitlines()
+                if line.strip()
+            ]
+            if len(values) > max_items or any(len(value) > max_length for value in values):
+                messages.error(request, f"Check the {field.replace('_', ' ')} list.")
+                return redirect("content:detail", pk=pk)
+            script[field] = values
+
         package["talking_head"] = script
 
     draft.title = title
