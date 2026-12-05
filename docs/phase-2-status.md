@@ -123,7 +123,7 @@ The usage recorder now stores cached input tokens separately for Gemini and Open
 
 ### D. CI and final review
 - GitHub Actions is configured for pull requests to `main` and pushes to the Phase 2 branch.
-- CI run #55 passed both jobs: MySQL 8.4 dependency installation, Django checks, migration consistency, migrations and all 117 tests; PostgreSQL 16 queue schema provisioning and CRUD using a runtime role without schema CREATE.
+- CI run #94 passed both jobs: MySQL 8.4 dependency installation, Django checks, migration consistency, migrations and all 127 tests; PostgreSQL 16 queue schema provisioning and CRUD using a runtime role without schema CREATE.
 - Re-run CI for any subsequent code changes and inspect the latest head result.
 - Complete code review and confirm PR acceptance criteria.
 - Keep PR #3 unmerged until the acceptance gates above are closed.
