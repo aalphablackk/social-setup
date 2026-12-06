@@ -206,7 +206,6 @@ def content_replace_visual(request, pk, slide_number):
                 raise ValueError("Use a PNG, JPEG or WebP image.")
             if image.width * image.height > 25_000_000:
                 raise ValueError("The uploaded image dimensions are too large.")
-            width, height = image.size
             normalized = io.BytesIO()
             image.convert("RGB").save(normalized, format="PNG", optimize=True)
             image_bytes = normalized.getvalue()
