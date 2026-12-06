@@ -8,6 +8,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const researchSelect = document.getElementById("id_research_finding");
     const toneSelect = document.getElementById("id_tone");
     const customToneWrap = document.getElementById("custom-tone-wrap");
+    const choiceFields = [
+        ["id_direction", "custom-direction-wrap"],
+        ["id_audience", "custom-audience-wrap"],
+        ["id_recognition_goal", "custom-recognition-wrap"],
+    ];
 
     function filterResearchByBrand() {
         if (!brandSelect || !researchSelect) return;
@@ -30,8 +35,18 @@ document.addEventListener("DOMContentLoaded", function () {
         customToneWrap.hidden = toneSelect.value !== "custom";
     }
 
+    function toggleCustomChoice(fieldId, wrapId) {
+        const field = document.getElementById(fieldId);
+        const wrap = document.getElementById(wrapId);
+        if (field && wrap) wrap.hidden = field.value !== "custom";
+        field?.addEventListener("change", function () {
+            if (wrap) wrap.hidden = field.value !== "custom";
+        });
+    }
+
     brandSelect?.addEventListener("change", filterResearchByBrand);
     toneSelect?.addEventListener("change", toggleCustomTone);
+    choiceFields.forEach(function (item) { toggleCustomChoice(item[0], item[1]); });
     filterResearchByBrand();
     toggleCustomTone();
 });
@@ -116,7 +131,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="col-lg-6 wb-content-field">
                     <label class="form-label" for="{{ form.direction.id_for_label }}">A direction you have in mind</label>
                     {{ form.direction }}{{ form.direction.errors }}
-                    <div class="form-text">AI news, practical motivation, business growth, technical education—or leave this blank.</div>
+                    <div class="form-text">Choose a content direction or provide your own.</div>
+                    <div class="mt-2" id="custom-direction-wrap" hidden>
+                        <label class="form-label small" for="{{ form.direction_custom.id_for_label }}">Describe your direction</label>
+                        {{ form.direction_custom }}{{ form.direction_custom.errors }}
+                    </div>
                 </div>
                 <div class="col-12 wb-content-field">
                     <label class="form-label" for="{{ form.brief.id_for_label }}">Additional context <span class="fw-normal wb-content-muted">(optional)</span></label>
@@ -181,11 +200,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="col-md-6 wb-content-field">
                     <label class="form-label" for="{{ form.audience.id_for_label }}">Who are you speaking to?</label>
                     {{ form.audience }}{{ form.audience.errors }}
+                    <div class="mt-2" id="custom-audience-wrap" hidden>
+                        <label class="form-label small" for="{{ form.audience_custom.id_for_label }}">Describe your audience</label>
+                        {{ form.audience_custom }}{{ form.audience_custom.errors }}
+                    </div>
                 </div>
                 <div class="col-12 wb-content-field">
                     <label class="form-label" for="{{ form.recognition_goal.id_for_label }}">What do you want to become known for?</label>
                     {{ form.recognition_goal }}{{ form.recognition_goal.errors }}
                     <div class="form-text">This helps Workbeam move beyond generic content and build a consistent point of view.</div>
+                    <div class="mt-2" id="custom-recognition-wrap" hidden>
+                        <label class="form-label small" for="{{ form.recognition_goal_custom.id_for_label }}">Describe your recognition goal</label>
+                        {{ form.recognition_goal_custom }}{{ form.recognition_goal_custom.errors }}
+                    </div>
                 </div>
             </div>
         </section>
