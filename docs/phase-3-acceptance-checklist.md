@@ -43,6 +43,8 @@ Do not generate or commit another migration unless the migration consistency che
 - [ ] Confirm one user cannot view, edit, regenerate, duplicate or delete another user's draft.
 - [ ] Open AI Provider Settings from Content Studio; confirm only administrator-enabled providers with configured server-side credentials are selectable.
 - [ ] Save a default provider and an operation-specific override; confirm other operations continue to inherit the default.
+- [ ] On Create Content, find the dedicated **Choose your AI provider** panel immediately below the page hero, before the brief sections.
+- [ ] On a saved draft, find visible Provider labels beside each implemented regeneration action and each angle-rebuild action.
 - [ ] Create content with a selected provider; confirm the queued job/status page displays the selected provider and model.
 - [ ] Change the account default after a job is queued; confirm the queued job still uses its snapshotted provider/model.
 - [ ] Regenerate the full package, carousel, caption and talking-head script with different provider choices; confirm the draft records the provider/model used for the latest generation.
