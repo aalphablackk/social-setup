@@ -321,6 +321,11 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Choose your AI provider")
         self.assertContains(response, "Generate with")
         self.assertContains(response, 'name="provider"')
+        rendered = response.content.decode()
+        self.assertLess(
+            rendered.index('<form method="post" data-loading-overlay="true"'),
+            rendered.index('id="id_provider"'),
+        )
         self.assertContains(response, 'data-loading-overlay="true"')
         self.assertContains(response, "Developing your content")
         self.assertContains(response, 'name="provider"')
