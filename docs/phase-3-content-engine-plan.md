@@ -361,3 +361,6 @@ Do not describe provider selection or image generation as complete until the UI,
 - A generated carousel should be reviewed as a slide-by-slide workspace: a prominent slide card, previous/next navigation, selectable slide thumbnails, progress/count, and a detail panel for the selected slide's visual direction.
 - The first iteration is a deterministic text-based visual preview. It does not generate images, export final social graphics or claim platform-specific rendering fidelity.
 - Acceptance includes responsive layout, keyboard access, light/dark theme support, reduced-motion support, no-JavaScript fallback and tests for the rendered controls.
+
+
+- The create workspace includes a live summary of the brief that updates as the user changes topic, brand, evidence and creative preferences. Suggested choices remain open-ended: users may supply values beyond the preset list.
