@@ -851,3 +851,29 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - CI and local test execution are pending for this head.
 - Browser verification is still required for actual media URL delivery, full-size preview, individual/ZIP downloads, slide navigation, worker updates and idle-session behavior.
 - No provider generation result is claimed by this UI change.
+
+
+## 6 December 2026 — carousel export art direction and typography correction
+
+### Problem confirmed from the user's seven-slide ZIP export
+- Every slide used the same large rounded dark rectangle, fixed text coordinates, generic Arial styling and metadata labels.
+- The burned-in `SLIDE 01 / 07`, brand name and platform footer competed with the actual message and made the carousel feel like repeated cards pasted over the photography.
+- The artwork itself was broadly relevant, but the text treatment obscured it and lacked a deliberate font pairing and slide-specific visual composition.
+
+### Changes
+- Replaced the fixed card with a full-bleed image and restrained bottom gradient so photography remains visible.
+- Removed burned-in slide counters, brand label and platform footer. Slide position belongs in the Visual Studio navigation, not in exported artwork.
+- Added an editorial serif headline + clean sans-serif supporting copy for editorial/warm art direction; bold/minimal/abstract directions use a confident sans headline with sans supporting copy.
+- Added a small restrained accent rule, responsive text fitting and consistent safe-area placement.
+- Updated image prompts to make each visual reinforce its own slide message, keep the subject in the upper 65%, reserve a quiet lower 35% for typography, and avoid decorative thought bubbles/icons unless requested by the slide.
+- Added a Visual Studio action to recompose saved background images with the new layout without calling the image provider or spending additional image-generation credits.
+- Bumped visual prompt version to v2 and added regression coverage for removing slide metadata and the saved-background refresh route.
+
+### Existing exports
+- Previously generated ZIP files are immutable snapshots and will not change automatically.
+- Open Carousel Visual Studio and use **Refresh typography & layout** to recompose saved background images with the new treatment. Then export the ZIP again.
+- If the saved background itself does not match its slide message, regenerate that slide after refreshing the layout.
+
+### Verification boundary
+- Code and tests committed on feature/content-engine-phase-3.
+- CI and local test execution for this latest head are pending; browser review of the refreshed seven-slide export is still required before acceptance.
