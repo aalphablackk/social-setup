@@ -233,12 +233,12 @@ def execute_carousel_visual_job(job_id):
                 ContentFile(background),
                 save=False,
             )
+            new_background_name = asset.background_image.name
             asset.image.save(
                 f"slide-{slide_number}.png",
                 ContentFile(rendered),
                 save=False,
             )
-            new_background_name = asset.background_image.name
             new_image_name = asset.image.name
             asset.save()
             if old_image_name and old_image_name != asset.image.name:
