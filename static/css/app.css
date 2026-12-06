@@ -5897,3 +5897,145 @@ footer {
     .wb-content-filter { justify-content: space-between; }
     #content-search { min-width: 0 !important; flex: 1 1 100%; }
 }
+
+
+/* =========================================================
+   CONTENT STUDIO — INTERACTIVE CAROUSEL PREVIEW
+   Uses shared Workbeam theme tokens in light and dark mode.
+   ========================================================= */
+.wb-carousel-studio {
+    padding: clamp(1rem, 2.5vw, 1.6rem);
+    color: var(--wb-text);
+    background:
+        radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--wb-primary) 9%, transparent), transparent 28rem),
+        var(--wb-surface);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-xl);
+    box-shadow: var(--wb-shadow-md);
+}
+.wb-carousel-studio-header {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:1rem; margin-bottom:1.25rem;
+}
+.wb-carousel-count {
+    flex:0 0 auto; padding:.45rem .75rem; color:var(--wb-primary);
+    background:var(--wb-primary-soft); border-radius:var(--wb-radius-pill);
+    font-size:.78rem; font-weight:750;
+}
+.wb-carousel-workspace {
+    display:grid; grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr);
+    gap:1rem; align-items:stretch;
+}
+.wb-carousel-stage {
+    min-width:0; padding:clamp(.85rem,2vw,1.25rem);
+    background:var(--wb-surface-muted); border:1px solid var(--wb-border);
+    border-radius:var(--wb-radius-lg);
+}
+.wb-carousel-stage-top {
+    display:flex; align-items:center; gap:.65rem; margin-bottom:1rem;
+}
+.wb-carousel-brand-mark {
+    display:grid; place-items:center; width:2rem; height:2rem; flex:0 0 2rem;
+    color:#fff; background:linear-gradient(135deg,var(--wb-primary),var(--wb-secondary));
+    border-radius:.65rem; font-weight:850;
+}
+.wb-carousel-format {
+    margin-left:auto; padding:.25rem .55rem; color:var(--wb-text-muted);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-pill);
+    font-size:.68rem; font-weight:750; text-transform:uppercase; letter-spacing:.06em;
+}
+.wb-carousel-slides { display:grid; }
+.wb-carousel-slide {
+    position:relative; display:flex; flex-direction:column; justify-content:space-between;
+    aspect-ratio:4/5; width:min(100%,510px); min-height:340px; margin-inline:auto;
+    overflow:hidden; padding:clamp(1.4rem,4vw,2.6rem);
+    color:#fff; background:
+        radial-gradient(ellipse at 100% 0%, rgba(255,255,255,.18), transparent 48%),
+        linear-gradient(145deg,#24204a 0%,#5141a7 52%,#277f91 100%);
+    border:1px solid rgba(255,255,255,.18); border-radius:1.25rem;
+    box-shadow:0 18px 45px rgba(22,18,55,.22);
+}
+.wb-carousel-slide[hidden], .wb-carousel-detail-copy[hidden] { display:none !important; }
+.wb-carousel-slide::after {
+    position:absolute; right:-3.5rem; bottom:2.5rem; width:12rem; height:12rem;
+    border:1px solid rgba(255,255,255,.17); border-radius:2.5rem;
+    content:""; transform:rotate(28deg); pointer-events:none;
+}
+.wb-carousel-slide-kicker {
+    color:rgba(255,255,255,.72); font-size:.68rem; font-weight:800;
+    letter-spacing:.16em; text-transform:uppercase;
+}
+.wb-carousel-slide h3 {
+    position:relative; z-index:1; max-width:16ch; margin:auto 0 1rem;
+    color:#fff; font-size:clamp(1.7rem,4vw,2.75rem); font-weight:820;
+    letter-spacing:-.045em; line-height:1.08; overflow-wrap:anywhere;
+}
+.wb-carousel-slide > p {
+    position:relative; z-index:1; max-width:42ch; margin:0 0 auto;
+    color:rgba(255,255,255,.88); font-size:clamp(.92rem,1.5vw,1.08rem);
+    line-height:1.65; overflow-wrap:anywhere;
+}
+.wb-carousel-slide-footer {
+    position:relative; z-index:1; display:flex; justify-content:space-between;
+    gap:1rem; margin-top:2rem; padding-top:.85rem;
+    color:rgba(255,255,255,.72); border-top:1px solid rgba(255,255,255,.24);
+    font-size:.68rem; font-weight:700; letter-spacing:.04em;
+}
+.wb-carousel-controls {
+    display:flex; align-items:center; gap:.75rem; max-width:510px; margin:1rem auto 0;
+}
+.wb-carousel-controls .btn { width:2.35rem; height:2.35rem; flex:0 0 2.35rem; }
+.wb-carousel-progress-wrap { flex:1; min-width:0; }
+.wb-carousel-progress {
+    height:.35rem; margin-bottom:.4rem; overflow:hidden;
+    background:var(--wb-border); border-radius:var(--wb-radius-pill);
+}
+.wb-carousel-progress span {
+    display:block; width:0; height:100%;
+    background:linear-gradient(90deg,var(--wb-primary),var(--wb-secondary));
+    border-radius:inherit; transition:width .2s ease;
+}
+.wb-carousel-slide-details {
+    min-width:0; padding:1.1rem; background:var(--wb-surface);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-lg);
+}
+.wb-carousel-detail-number {
+    display:grid; place-items:center; width:2.3rem; height:2.3rem;
+    color:var(--wb-primary); background:var(--wb-primary-soft);
+    border-radius:.7rem; font-size:.8rem; font-weight:850;
+}
+.wb-carousel-detail-copy {
+    min-height:6rem; padding:1rem; background:var(--wb-surface-muted);
+    border:1px solid var(--wb-border); border-radius:var(--wb-radius-md);
+    font-size:.9rem; line-height:1.6;
+}
+.wb-carousel-thumbnails {
+    display:grid; gap:.45rem; max-height:330px; margin-top:1rem;
+    overflow-y:auto; padding-right:.2rem;
+}
+.wb-carousel-thumb {
+    display:flex; align-items:center; gap:.7rem; width:100%; min-width:0;
+    padding:.65rem .7rem; color:var(--wb-text-muted); text-align:left;
+    background:var(--wb-surface); border:1px solid var(--wb-border);
+    border-radius:var(--wb-radius-md); transition:background var(--wb-transition),border-color var(--wb-transition),color var(--wb-transition);
+}
+.wb-carousel-thumb > span {
+    display:grid; place-items:center; width:1.8rem; height:1.8rem; flex:0 0 1.8rem;
+    background:var(--wb-surface-muted); border-radius:.5rem; font-size:.68rem; font-weight:800;
+}
+.wb-carousel-thumb strong { overflow:hidden; font-size:.78rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.wb-carousel-thumb:hover,.wb-carousel-thumb.is-active {
+    color:var(--wb-primary); background:var(--wb-primary-soft);
+    border-color:color-mix(in srgb,var(--wb-primary) 38%,var(--wb-border));
+}
+.wb-carousel-thumb.is-active > span { color:#fff; background:var(--wb-primary); }
+.wb-carousel-controls .btn:disabled { opacity:.45; }
+@media (max-width:767.98px) {
+    .wb-carousel-workspace { grid-template-columns:1fr; }
+    .wb-carousel-slide { min-height:320px; }
+    .wb-carousel-thumbnails { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:240px; }
+    .wb-carousel-studio-header { flex-direction:column; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .wb-carousel-progress span,.wb-carousel-thumb { transition:none; }
+}
