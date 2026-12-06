@@ -1,4 +1,4 @@
-from ai_providers.models import AIProviderSettings
+from ai_providers.models import AIProviderPreference, AIProviderSettings
 from ai_providers.services import GeminiProvider, OpenAIProvider
 
 
@@ -31,17 +31,45 @@ def get_enabled_providers():
     return enabled
 
 
-def get_ai_provider(provider_name=None):
-    provider_settings = get_provider_settings()
+def get_user_provider_preference(user):
+    """Return the user's preference, inheriting the current site default once."""
+    if not user or not getattr(user, "is_authenticated", False):
+        raise ValueError("Sign in to manage your AI provider preference.")
 
-    selected = provider_name or provider_settings.default_provider
+    site_default = get_provider_settings().default_provider
+    preference, _created = AIProviderPreference.objects.get_or_create(
+        user=user,
+        defaults={"default_provider": site_default},
+    )
+    return preference
+
+
+def resolve_ai_provider_name(*, user=None, operation=None, provider_name=None):
+    """Resolve an explicit choice, operation override, user default, then site default."""
+    if provider_name:
+        selected = provider_name
+    elif user is not None:
+        preference = get_user_provider_preference(user)
+        selected = preference.provider_for(operation)
+    else:
+        selected = get_provider_settings().default_provider
+
     enabled = get_enabled_providers()
-
     if selected not in enabled:
         raise ValueError(
-            "The selected AI provider is disabled or unavailable."
+            "The selected AI provider is disabled by the administrator or unavailable."
         )
+    if selected not in PROVIDERS:
+        raise ValueError("Unsupported AI provider.")
+    return selected
 
+
+def get_ai_provider(provider_name=None, *, user=None, operation=None):
+    selected = resolve_ai_provider_name(
+        user=user,
+        operation=operation,
+        provider_name=provider_name,
+    )
     provider_class = PROVIDERS.get(selected)
 
     if provider_class is None:
