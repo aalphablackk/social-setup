@@ -301,10 +301,23 @@ def content_detail(request, pk):
             image_model = get_image_model_name(provider_key)
         except ValueError:
             image_model = ""
+        if provider_key == "gemini" and image_model == "gemini-3.1-flash-image":
+            cost_note = (
+                "Published Standard API estimate: about $0.067 per 1K image. "
+                "Prompt input, account terms, taxes and currency conversion may add or change charges."
+            )
+        elif provider_key == "openai" and image_model == "gpt-image-2.6-flare":
+            cost_note = (
+                "Token billed: $4 per 1M image-input tokens, $15 per 1M image-output tokens "
+                "and $2.50 per 1M text-input tokens. Exact per-image cost depends on usage and resolution."
+            )
+        else:
+            cost_note = "No reliable estimate is configured for this model. Check your provider billing."
         image_provider_choices.append({
             "key": provider_key,
             "label": provider_label,
             "model": image_model,
+            "cost_note": cost_note,
         })
     operations = ("content_package", "carousel", "caption", "hashtags", "talking_head", "carousel_visuals")
     effective_providers = {}
