@@ -736,3 +736,11 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - CI run #605 passed 196 tests for the earlier visual implementation snapshot.
 - Further source-artwork, stale-state, file-cleanup, provider-selector and recovery changes have been added since that run. A fresh CI run on the current head is required before calling this slice verified.
 - Real Gemini/OpenAI image API smoke tests, provider billing review, desktop/mobile browser acceptance and production Huey/Cloudinary deployment verification remain outstanding.
+
+
+## 6 December 2026 — Visual pipeline CI and pricing guidance
+
+- GitHub Actions run #696 passed on commit 03507b6a5ae2b9e243306d0d412fbdb6fdd9d4ec: 212 Django tests, Django system checks, migration consistency/application, and PostgreSQL least-privilege queue smoke checks.
+- After that run, added provider-specific published pricing guidance to the visual-generation UI and tests. Gemini 3.1 Flash Image Standard pricing is shown as approximately $0.067 per 1K image plus $0.50 per 1M input tokens; OpenAI gpt-image-2.6-flare is shown with token rates ($4 per 1M image input, $15 per 1M image output, $2.50 per 1M text input). Exact OpenAI per-image cost varies with token use and resolution. Actual account billing, taxes and currency conversion can differ.
+- Pricing references checked 6 December 2026: Google Gemini API pricing https://ai.google.dev/gemini-api/docs/pricing and OpenAI API pricing https://platform.openai.com/pricing/.
+- The pricing UI/test changes are newer than run #696; a fresh CI run on the current branch head is still required.
