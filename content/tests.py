@@ -282,3 +282,60 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, 'data-loading-overlay="true"')
         self.assertContains(response, "Regenerating your package")
         self.assertContains(response, 'data-loading-text="Saving changes..."')
+
+
+class ContentLibraryViewTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="library-owner", password="pass12345")
+        self.other = User.objects.create_user(username="library-other", password="pass12345")
+        self.draft = ContentDraft.objects.create(
+            owner=self.owner, title="Draft: AI basics", topic="Beginner education"
+        )
+        self.approved = ContentDraft.objects.create(
+            owner=self.owner, title="Approved: Better workflows", topic="Small business",
+            status=ContentDraft.Status.APPROVED,
+        )
+        self.archived = ContentDraft.objects.create(
+            owner=self.owner, title="Archived: Old campaign", topic="Campaign"
+            , status=ContentDraft.Status.ARCHIVED,
+        )
+        ContentDraft.objects.create(
+            owner=self.other, title="Private approved content", topic="Private",
+            status=ContentDraft.Status.APPROVED,
+        )
+        self.client.login(username="library-owner", password="pass12345")
+
+    def test_library_shows_approved_content_filter_and_counts(self):
+        response = self.client.get(reverse("content:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Approved")
+        self.assertEqual(response.context["status_counts"]["all"], 3)
+        self.assertEqual(response.context["status_counts"]["approved"], 1)
+
+    def test_approved_filter_lists_only_current_users_approved_content(self):
+        response = self.client.get(reverse("content:home"), {"status": "approved"})
+        self.assertEqual(response.status_code, 200)
+        self.assertQuerySetEqual(
+            response.context["drafts"],
+            [self.approved],
+        )
+        self.assertContains(response, "Approved: Better workflows")
+        self.assertNotContains(response, "Private approved content")
+
+    def test_draft_and_archived_filters_are_separate(self):
+        draft_response = self.client.get(reverse("content:home"), {"status": "draft"})
+        archived_response = self.client.get(reverse("content:home"), {"status": "archived"})
+        self.assertQuerySetEqual(draft_response.context["drafts"], [self.draft])
+        self.assertQuerySetEqual(archived_response.context["drafts"], [self.archived])
+
+    def test_library_search_matches_title_or_topic_within_owner_scope(self):
+        response = self.client.get(reverse("content:home"), {"q": "small business"})
+        self.assertEqual(response.status_code, 200)
+        self.assertQuerySetEqual(response.context["drafts"], [self.approved])
+        self.assertNotContains(response, "Private approved content")
+
+    def test_unknown_status_falls_back_to_all(self):
+        response = self.client.get(reverse("content:home"), {"status": "unknown"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_status"], "all")
+        self.assertEqual(response.context["result_count"], 3)
