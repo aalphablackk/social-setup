@@ -774,3 +774,10 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - GitHub Actions run #754 passed on the latest branch head 9d6ff1f0a5a3814e7fc4adb0011f71d25854ce1a: 215 tests in 44.826 seconds, Django system checks, migration consistency/application, and PostgreSQL least-privilege queue smoke checks.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47666023280
 - No live Gemini/OpenAI provider calls were made in CI. Local Windows verification, real provider smoke tests, browser acceptance and production Huey/Cloudinary checks remain outstanding.
+
+
+## 6 December 2026 — Documentation-head CI verification
+
+- GitHub Actions run #759 passed on the latest documentation-updated branch head 6d8264b4f4d6c03c64b12bbf7d66f0fdb2d45a0e: 215 tests in 36.181 seconds, Django system checks, migration consistency/application, and PostgreSQL least-privilege queue smoke checks.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47666302403
+- No code changes were made after the #754 implementation verification; this run also verifies the final handover/checklist updates.
