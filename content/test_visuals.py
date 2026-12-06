@@ -66,8 +66,8 @@ class CarouselVisualPromptAndCompositionTests(TestCase):
             art_direction="editorial",
         )
         self.assertIn("premium editorial photography", prompt)
-        self.assertIn("same visual language", prompt)
-        self.assertIn("Do not render any words, letters, numbers", prompt)
+        self.assertIn("coherent across the complete carousel", prompt)
+        self.assertIn("do not render words, letters, numbers, captions, typography", prompt)
         self.assertIn("Make AI useful in your daily work", prompt)
 
     def test_composition_centers_heading_and_body_as_one_text_block(self):
