@@ -49,21 +49,29 @@ document.addEventListener("DOMContentLoaded", function () {
         showSlide(0);
     });
 
-    const visualProviders = document.querySelectorAll("[data-visual-provider]");
+    const visualProvider = document.querySelector("[data-visual-provider]");
     const visualModel = document.querySelector("[data-visual-model]");
     const visualCost = document.querySelector("[data-visual-cost]");
-    function updateVisualProviderDetails(select) {
+    function updateVisualProviderDetails(select, modelTarget, costTarget) {
         if (!select) return;
         const selected = select.options[select.selectedIndex];
-        if (visualModel) visualModel.textContent = selected ? (selected.dataset.model || "Provider default") : "Unavailable";
-        if (visualCost) visualCost.textContent = selected ? (selected.dataset.cost || "Check provider billing for current rates.") : "";
+        if (modelTarget) modelTarget.textContent = selected ? (selected.dataset.model || "Provider default") : "Unavailable";
+        if (costTarget) costTarget.textContent = selected ? (selected.dataset.cost || "Check provider billing for current rates.") : "";
     }
-    visualProviders.forEach(function (select) {
-        select.addEventListener("change", function () {
-            updateVisualProviderDetails(select);
+    if (visualProvider) {
+        visualProvider.addEventListener("change", function () {
+            updateVisualProviderDetails(visualProvider, visualModel, visualCost);
         });
+        updateVisualProviderDetails(visualProvider, visualModel, visualCost);
+    }
+    document.querySelectorAll("[data-slide-provider]").forEach(function (select) {
+        const form = select.closest("form");
+        const costTarget = form ? form.querySelector("[data-slide-cost]") : null;
+        select.addEventListener("change", function () {
+            updateVisualProviderDetails(select, null, costTarget);
+        });
+        updateVisualProviderDetails(select, null, costTarget);
     });
-    if (visualProviders.length) updateVisualProviderDetails(visualProviders[0]);
 
     document.querySelectorAll("[data-visual-job]").forEach(function (job) {
         const statusUrl = job.dataset.statusUrl;
@@ -245,7 +253,7 @@ document.addEventListener("DOMContentLoaded", function () {
       {% endif %}
       <div class="d-flex flex-wrap gap-2">
         <form method="post" action="{% url 'content:regenerate_visual' draft.pk slide.slide_number %}" class="d-flex flex-wrap align-items-end gap-2" data-loading-text="Queueing slide regeneration...">{% csrf_token %}
-          <div><label class="form-label small mb-1" for="slide-provider-{{ slide.slide_number }}">Image provider</label><select id="slide-provider-{{ slide.slide_number }}" class="form-select form-select-sm" name="provider" data-visual-provider>{% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}</select></div>
+          <div><label class="form-label small mb-1" for="slide-provider-{{ slide.slide_number }}">Image provider</label><select id="slide-provider-{{ slide.slide_number }}" class="form-select form-select-sm" name="provider" data-slide-provider>{% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}</select><div class="small text-secondary mt-1" data-slide-cost></div></div>
           <input type="hidden" name="art_direction" value="{{ slide.asset.art_direction|default:'editorial' }}">
           <button class="btn btn-sm btn-outline-primary" type="submit">Regenerate this slide</button>
         </form>
