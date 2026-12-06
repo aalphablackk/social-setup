@@ -20,7 +20,20 @@ class ContentBriefForm(forms.Form):
         empty_label="No research source",
     )
     topic = forms.CharField(max_length=255, required=False)
-    direction = forms.CharField(max_length=120, required=False, help_text="e.g. AI news, practical motivation, business growth")
+    DIRECTION_CHOICES = [
+        ("", "Let Workbeam explore"),
+        ("latest news", "Current industry or news"),
+        ("education", "Teach or explain something"),
+        ("business growth", "Business growth"),
+        ("personal story", "Personal story or lesson"),
+        ("motivation", "Practical motivation"),
+        ("product/service", "Product or service education"),
+        ("thought leadership", "Build authority and thought leadership"),
+        ("community", "Start a community conversation"),
+        ("custom", "Custom direction…"),
+    ]
+    direction = forms.ChoiceField(choices=DIRECTION_CHOICES, required=False)
+    direction_custom = forms.CharField(max_length=120, required=False, label="Describe your direction")
     brief = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
     objective = forms.ChoiceField(choices=ContentDraft.Objective.choices)
     platform = forms.ChoiceField(choices=[
@@ -44,12 +57,38 @@ class ContentBriefForm(forms.Form):
     ]
     tone = forms.ChoiceField(choices=TONE_CHOICES, required=False)
     tone_custom = forms.CharField(max_length=80, required=False, label="Describe your tone")
-    audience = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    AUDIENCE_CHOICES = [
+        ("", "Use brand audience / let Workbeam infer"),
+        ("beginners", "Beginners"),
+        ("students", "Students"),
+        ("content creators", "Content creators"),
+        ("freelancers", "Freelancers"),
+        ("founders and startup teams", "Founders and startup teams"),
+        ("small business owners", "Small business owners"),
+        ("working professionals", "Working professionals"),
+        ("potential customers", "Potential customers"),
+        ("existing customers", "Existing customers"),
+        ("custom", "Custom audience…"),
+    ]
+    audience = forms.ChoiceField(choices=AUDIENCE_CHOICES, required=False)
+    audience_custom = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 2}), label="Describe your audience"
+    )
     provider = forms.ChoiceField(choices=(), label="AI provider")
-    recognition_goal = forms.CharField(
-        required=False,
-        widget=forms.Textarea(attrs={"rows": 2}),
-        label="What do you want to become known for?",
+    RECOGNITION_CHOICES = [
+        ("", "No specific recognition goal"),
+        ("practical expertise", "Practical expertise and useful lessons"),
+        ("industry authority", "Industry authority and thought leadership"),
+        ("trusted advisor", "A trusted advisor for my audience"),
+        ("creative perspective", "A distinctive creative perspective"),
+        ("technical educator", "A clear technical educator"),
+        ("business problem-solver", "A business problem-solver"),
+        ("custom", "Custom recognition goal…"),
+    ]
+    recognition_goal = forms.ChoiceField(choices=RECOGNITION_CHOICES, required=False)
+    recognition_goal_custom = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 2}),
+        label="Describe your recognition goal",
     )
 
     def __init__(self, *args, user, **kwargs):
@@ -91,6 +130,24 @@ class ContentBriefForm(forms.Form):
             ("", self.fields["research_finding"].empty_label or "No research source"),
             *[(brand_name, options) for brand_name, options in sorted(grouped.items())],
         ]
+
+    def clean_direction(self):
+        return self._clean_custom_choice("direction")
+
+    def clean_audience(self):
+        return self._clean_custom_choice("audience")
+
+    def clean_recognition_goal(self):
+        return self._clean_custom_choice("recognition_goal")
+
+    def _clean_custom_choice(self, field_name):
+        value = self.cleaned_data.get(field_name, "")
+        custom = self.cleaned_data.get(f"{field_name}_custom", "").strip()
+        if value == "custom":
+            if not custom:
+                raise forms.ValidationError(f"Describe your custom {field_name.replace('_', ' ')}.")
+            return custom
+        return value
 
     def clean_tone(self):
         tone = self.cleaned_data.get("tone", "")
