@@ -1,5 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Create content | Workbeam{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const brandSelect = document.getElementById("id_brand");
+    const researchSelect = document.getElementById("id_research_finding");
+    const toneSelect = document.getElementById("id_tone");
+    const customToneWrap = document.getElementById("custom-tone-wrap");
+
+    function filterResearchByBrand() {
+        if (!brandSelect || !researchSelect) return;
+        const selectedBrand = brandSelect.value
+            ? brandSelect.options[brandSelect.selectedIndex].text.trim()
+            : "";
+        researchSelect.querySelectorAll("optgroup").forEach(function (group) {
+            group.hidden = Boolean(selectedBrand) && group.label.trim() !== selectedBrand;
+        });
+        if (researchSelect.selectedOptions.length) {
+            const selectedOption = researchSelect.selectedOptions[0];
+            if (selectedOption.parentElement.tagName === "OPTGROUP" && selectedOption.parentElement.hidden) {
+                researchSelect.value = "";
+            }
+        }
+    }
+
+    function toggleCustomTone() {
+        if (!toneSelect || !customToneWrap) return;
+        customToneWrap.hidden = toneSelect.value !== "custom";
+    }
+
+    brandSelect?.addEventListener("change", filterResearchByBrand);
+    toneSelect?.addEventListener("change", toggleCustomTone);
+    filterResearchByBrand();
+    toggleCustomTone();
+});
+</script>
+{% endblock %}
 {% block content %}
 <div class="wb-content-page">
     <div class="mb-4">
@@ -12,7 +49,7 @@
             <div class="flex-grow-1">
                 <div class="wb-content-eyebrow mb-2">Workbeam Content Engine</div>
                 <h1 class="h2 mb-2">Let's create something meaningful.</h1>
-                <p class="mb-0">Start with a topic, a question or even a rough direction. Workbeam will explore distinctive angles and shape your thinking into a complete content package.</p><a class="btn btn-sm btn-outline-light mt-3" href="{% url 'ai_providers:settings' %}"><i class="bi bi-sliders me-1"></i> Configure Gemini / OpenAI</a>
+                <p class="mb-0">Start with a topic, a question or even a rough direction. Workbeam will explore distinctive angles and shape your thinking into a complete content package.</p><a class="btn btn-sm btn-outline-secondary mt-3" href="{% url 'ai_providers:settings' %}"><i class="bi bi-sliders me-1"></i> Configure Gemini / OpenAI</a>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 mt-4">
@@ -135,7 +172,11 @@
                 <div class="col-md-6 wb-content-field">
                     <label class="form-label" for="{{ form.tone.id_for_label }}">Preferred tone</label>
                     {{ form.tone }}{{ form.tone.errors }}
-                    <div class="form-text">For example: thoughtful, conversational, authoritative or practical.</div>
+                    <div class="form-text">Choose a starting voice or select Custom tone to describe your own.</div>
+                    <div class="mt-2" id="custom-tone-wrap" hidden>
+                        <label class="form-label small" for="{{ form.tone_custom.id_for_label }}">Describe your tone</label>
+                        {{ form.tone_custom }}{{ form.tone_custom.errors }}
+                    </div>
                 </div>
                 <div class="col-md-6 wb-content-field">
                     <label class="form-label" for="{{ form.audience.id_for_label }}">Who are you speaking to?</label>
