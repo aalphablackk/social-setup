@@ -288,6 +288,42 @@ class ContentOutputValidationTests(TestCase):
             "ai_suggested",
         )
 
+    def test_research_supported_hashtags_require_and_accept_research_context(self):
+        payload = self.valid_payload()
+        payload["package"]["hashtags"] = [{
+            "category": "niche_topic",
+            "tags": ["#AIResearch"],
+            "provenance": "research_supported",
+        }]
+
+        with self.assertRaisesRegex(ContentGenerationError, "Hashtag provenance is invalid"):
+            _validate_package(payload, "both")
+
+        clean = _validate_package(
+            payload,
+            "both",
+            has_research_context=True,
+        )
+        self.assertEqual(
+            clean["package"]["hashtags"][0]["provenance"],
+            "research_supported",
+        )
+
+    def test_ai_suggested_hashtags_remain_valid_without_research_context(self):
+        payload = self.valid_payload()
+        payload["package"]["hashtags"] = [{
+            "category": "niche_topic",
+            "tags": ["#ContentStrategy"],
+            "provenance": "ai_suggested",
+        }]
+
+        clean = _validate_package(payload, "both", has_research_context=False)
+
+        self.assertEqual(
+            clean["package"]["hashtags"][0]["provenance"],
+            "ai_suggested",
+        )
+
     def test_hashtag_output_cannot_claim_platform_validation(self):
         payload = self.valid_payload()
         payload["package"]["hashtags"] = [{
