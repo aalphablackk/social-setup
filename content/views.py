@@ -13,6 +13,7 @@ from ai_providers.factory import (
     get_available_providers,
     get_provider_model_name,
     get_user_provider_preference,
+    get_image_model_name,
     resolve_ai_provider_name,
 )
 from .forms import ContentBriefForm
@@ -149,14 +150,15 @@ def content_create(request):
 def content_detail(request, pk):
     draft = get_object_or_404(
         ContentDraft.objects.select_related("brand").prefetch_related(
-            "research_sources__finding__session"
+            "research_sources__finding__session",
+            "carousel_assets", "visual_jobs",
         ),
         pk=pk,
         owner=request.user,
     )
     preference = get_user_provider_preference(request.user)
     provider_choices = list(get_available_providers().items())
-    operations = ("content_package", "carousel", "caption", "hashtags", "talking_head")
+    operations = ("content_package", "carousel", "caption", "hashtags", "talking_head", "carousel_visuals")
     effective_providers = {}
     for operation in operations:
         try:
@@ -167,10 +169,28 @@ def content_detail(request, pk):
         except ValueError:
             effective_providers[operation] = ""
 
+    try:
+        effective_image_model = get_image_model_name(
+            effective_providers.get("carousel_visuals", "")
+        ) if effective_providers.get("carousel_visuals") else ""
+    except ValueError:
+        effective_image_model = ""
+    asset_map = {asset.slide_number: asset for asset in draft.carousel_assets.all()}
+    carousel_visual_slides = [
+        {
+            **slide,
+            "slide_number": index,
+            "asset": asset_map.get(index),
+        }
+        for index, slide in enumerate(draft.package.get("carousel", []), start=1)
+    ]
     return render(request, "content/detail.html", {
         "draft": draft,
         "provider_choices": provider_choices,
         "effective_providers": effective_providers,
+        "effective_image_model": effective_image_model,
+        "carousel_visual_slides": carousel_visual_slides,
+        "visual_jobs": draft.visual_jobs.all()[:5],
         "provider_preference": preference,
     })
 
