@@ -6131,3 +6131,39 @@ footer {
     .wb-brief-live-preview { padding:.9rem; }
     .wb-brief-preview-grid { grid-template-columns:1fr 1fr; gap:.4rem; }
 }
+
+
+/* Dedicated content editor */
+.wb-editor-page {
+    max-width: 1180px;
+    margin-inline: auto;
+}
+.wb-editor-card {
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-lg);
+    box-shadow: var(--wb-shadow-sm);
+    background: var(--wb-surface);
+}
+.wb-editor-card .form-label {
+    color: var(--wb-text);
+    font-weight: 600;
+}
+.wb-editor-card textarea,
+.wb-editor-card input {
+    border-color: var(--wb-border);
+}
+.wb-editor-card textarea:focus,
+.wb-editor-card input:focus {
+    border-color: var(--wb-primary);
+    box-shadow: var(--wb-focus-ring);
+}
+.wb-editor-card .border.rounded.p-3 {
+    background: var(--wb-surface-muted);
+    border-color: var(--wb-border) !important;
+    border-radius: var(--wb-radius-md) !important;
+}
+@media (min-width: 992px) {
+    .wb-editor-card .border.rounded.p-3 {
+        padding: 1.25rem !important;
+    }
+}
