@@ -1,0 +1,153 @@
+# Workbeam Phase 3 — Engineering Handover
+
+**Repository:** `aalphablackk/social-setup`  
+**Working branch:** `feature/content-engine-phase-3`  
+**Pull request:** [#4 — Phase 3 Content Engine](https://github.com/aalphablackk/social-setup/pull/4)  
+**Base branch:** `feature/research-engine-phase-2`  
+**Delivery state:** Open draft PR; do not merge without explicit approval and Phase 2 integration.
+
+This is the handover index for the Phase 3 Content Engine. It supplements the existing plan, audit, job documentation, acceptance checklist and worklog; it does not replace them.
+
+## 1. Documentation map — keep all of these intact
+
+| Document | Purpose |
+|---|---|
+| [Repository audit](phase-3-repository-audit.md) | Existing architecture, code findings, risks and constraints discovered before implementation |
+| [Content Engine plan](phase-3-content-engine-plan.md) | Product requirements, data contracts, architecture, delivery slices and deferred scope |
+| [Acceptance checklist](phase-3-acceptance-checklist.md) | Automated checks, manual browser scenarios, quality review and security acceptance |
+| [Generation jobs](content-generation-jobs.md) | Huey job lifecycle, status polling, retries/recovery and worker operation |
+| [Worklog](WORKLOG.md) | Chronological record of implementation, fixes, CI evidence and remaining work |
+| **This handover** | Current state, local setup, configuration, operational workflow and next steps |
+
+When a requirement changes, update the plan and acceptance checklist. When code changes, update the worklog and relevant technical document. Never delete historical findings or replace the worklog with a summary.
+
+## 2. Current feature summary
+
+### Content Studio
+- Authenticated, owner-scoped content creation and saved draft management.
+- Optional Brand and completed Research Finding context.
+- Structured ideas/angles, carousel copy, hook, caption, CTA, explanation, presentation guidance and optional talking-head script.
+- Saved draft editing, approval, duplication, deletion and section regeneration.
+- Initial content creation is queued using the shared Huey infrastructure; saved-draft regeneration and angle rebuilding are synchronous.
+
+### Gemini/OpenAI selection
+- Account preference page: `/settings/ai/`.
+- Administrator allowlist: Django Admin → AI Provider Settings.
+- Server-side provider availability requires both administrator enablement and a configured server-side API key.
+- User default and operation overrides are stored in `AIProviderPreference`.
+- Initial content creation snapshots provider/model on `ContentGenerationJob`.
+- Huey worker passes the pinned provider/model into text generation and the resulting `ContentDraft` retains provider/model attribution.
+- Saved-draft package, carousel, caption, talking-head and angle-rebuild actions expose provider overrides.
+- API keys must never be put in templates, JavaScript, committed settings or browser storage.
+- No silent Gemini↔OpenAI fallback is permitted.
+
+**Important scope truth:** the preference form currently includes future operations (hashtags, AI-assisted editing and carousel visuals). Their preferences can be stored, but those operations are not implemented and therefore do not yet execute with those overrides. Do not represent them as complete.
+
+## 3. Where users find the provider selector
+
+- **New generation:** Content Studio → Create Content. The provider selector is now placed in a dedicated **Choose your AI provider** panel immediately below the hero and before the brief sections. It shows a provider-ready state or an administrator-configuration warning.
+- **Saved draft:** open a draft. The regeneration controls have a visible **Provider** label beside the full-package, carousel, caption and talking-head regeneration actions.
+- **Angle rebuild:** each angle card has its own visible Provider selector.
+- **Account defaults:** use the **Provider preferences** / **AI providers** link or open `/settings/ai/`.
+
+Only configured providers appear in the selectors. If a provider is missing, check both the Django Admin allowlist and its environment API key, then restart the Django process/worker after environment changes.
+
+## 4. Configuration and secrets
+
+Configure provider credentials in the server environment (or the project's ignored local environment file, according to the existing settings loader):
+
+- `GEMINI_API_KEY`
+- `OPENAI_API_KEY`
+
+Configured text model variables:
+
+- `GEMINI_MODEL`
+- `OPENAI_MODEL`
+
+Never paste real credentials into GitHub issues, commits, documentation, screenshots or chat logs. The application must use server-side settings only.
+
+In Django Admin, configure the singleton **AI Provider Settings** record:
+- enable Gemini and/or OpenAI;
+- select a site default that is enabled;
+- ensure at least one provider remains enabled.
+
+A provider is selectable only if it is both enabled and has a non-empty server-side API key. User preferences cannot override the administrator allowlist.
+
+## 5. Local Windows setup and verification
+
+From the existing checkout, preserve the feature branch and pull fast-forward only:
+
+```cmd
+cd C:\Socialpost\workbeam\setup
+git status --short --branch
+git branch --show-current
+git checkout feature/content-engine-phase-3
+git pull --ff-only origin feature/content-engine-phase-3
+```
+
+Confirm the branch is exactly `feature/content-engine-phase-3`. Do not switch to or commit on `main`/ `master`.
+
+With the project's virtual environment active:
+
+```cmd
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --plan
+python manage.py migrate
+python manage.py test ai_providers content --verbosity 2
+python manage.py test --verbosity 2
+```
+
+The latest documented GitHub Actions verification before the provider-selector visibility follow-up passed 170 tests on MySQL 8.4, with PostgreSQL restricted-role queue smoke checks passing. That is CI evidence for the validated commit recorded in the worklog, not proof that later commits or the local checkout have been tested. Re-run CI and local tests after pulling the latest changes.
+
+## 6. Worker and web process
+
+Run the Django web server and the Huey worker in separate terminals, using the project's existing documented worker command. Confirm the command in `docs/content-generation-jobs.md` and `python manage.py help` before starting it; do not invent a new worker entry point.
+
+A queued request can remain queued if the worker is not running. The status page polls the persisted job state. Do not diagnose a provider failure until checking whether the worker has claimed the job.
+
+## 7. Manual browser acceptance for provider UI
+
+1. Open Create Content and verify the provider panel appears before the brief sections.
+2. Confirm the selector contains every enabled/configured provider and defaults to the user's effective content-package preference.
+3. Change provider, submit a generation request and verify the status page shows the snapshotted provider/model.
+4. Open the saved draft and verify Provider selectors are visible for each implemented regeneration action.
+5. Choose a different provider for one operation and confirm only that operation is regenerated.
+6. Confirm the draft's last-generation attribution updates to the provider/model actually used.
+7. Save an account default and operation override; verify inheritance and override precedence.
+8. Disable a provider or remove its server-side key and verify it becomes unavailable without silent provider switching.
+9. Check desktop and mobile widths, form validation, loading overlays and keyboard labels.
+
+## 8. Known incomplete work
+
+- Real Gemini and OpenAI API smoke tests using valid deployment credentials.
+- Local Windows migration and full-suite test confirmation after latest pull.
+- Browser acceptance on desktop and mobile.
+- Human-angle caption prompt improvements.
+- Structured hashtag suggestions and honest provenance.
+- Actual image-generation adapters for supported modalities.
+- Asynchronous carousel visual jobs, per-slide asset persistence/retry/regeneration, preview and replacement.
+- Deterministic text composition over generated visual assets.
+- Production remote media storage verification.
+- AI-assisted editing controls once that feature exists.
+- Verify any operation-specific provider override only after the operation's actual code path is implemented.
+
+## 9. Safe continuation order
+
+1. Pull the latest feature branch and run the local checks above.
+2. Resolve any CI/local failures before adding features.
+3. Complete browser acceptance of the provider selector placement and all current text-generation actions.
+4. Improve caption generation and add structured hashtags with provenance and tests.
+5. Implement image-generation provider adapters as a distinct modality; validate current provider API/model support before coding.
+6. Add queued visual asset lifecycle, storage, per-slide regeneration and deterministic slide composition.
+7. Update this handover, plan, acceptance checklist, job docs and worklog with every implementation slice.
+8. Only request review/merge after all acceptance criteria and integration prerequisites are met.
+
+## 10. Handover rules
+
+- Keep all work on `feature/content-engine-phase-3`.
+- Do not merge PR #4 or retarget its base without explicit approval.
+- Preserve existing documentation and historical worklog entries.
+- Record exact commit, changed files, migrations, commands, output and CI run links.
+- Clearly separate implemented, tested, browser-verified and deferred features.
+- Never claim local tests or real-provider calls passed unless the evidence is available.
