@@ -1,5 +1,55 @@
 {% extends "base.html" %}
-{% block title %}{{ draft.title }} | Content Studio</div>
+{% block title %}{{ draft.title }} | Content Studio
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-carousel-studio]").forEach(function (studio) {
+        const slides = Array.from(studio.querySelectorAll("[data-carousel-slide]"));
+        const details = Array.from(studio.querySelectorAll("[data-carousel-detail]"));
+        const thumbs = Array.from(studio.querySelectorAll("[data-carousel-jump]"));
+        const prev = studio.querySelector("[data-carousel-prev]");
+        const next = studio.querySelector("[data-carousel-next]");
+        const progress = studio.querySelector("[data-carousel-progress]");
+        const position = studio.querySelector("[data-carousel-position]");
+        const detailTitle = studio.querySelector("[data-carousel-detail-title]");
+        const detailNumber = studio.querySelector("[data-carousel-detail-number]");
+        if (!slides.length) return;
+        let active = 0;
+
+        function showSlide(index) {
+            active = (index + slides.length) % slides.length;
+            slides.forEach(function (slide, i) {
+                const selected = i === active;
+                slide.hidden = !selected;
+                slide.classList.toggle("is-active", selected);
+            });
+            details.forEach(function (detail, i) { detail.hidden = i !== active; });
+            thumbs.forEach(function (thumb, i) {
+                const selected = i === active;
+                thumb.classList.toggle("is-active", selected);
+                thumb.setAttribute("aria-pressed", selected ? "true" : "false");
+            });
+            const heading = slides[active].querySelector("h3");
+            if (detailTitle && heading) detailTitle.textContent = heading.textContent;
+            if (detailNumber) detailNumber.textContent = String(active + 1).padStart(2, "0");
+            if (position) position.textContent = "Slide " + (active + 1) + " of " + slides.length;
+            if (progress) progress.style.width = ((active + 1) / slides.length * 100) + "%";
+            if (prev) prev.disabled = slides.length < 2;
+            if (next) next.disabled = slides.length < 2;
+        }
+
+        prev?.addEventListener("click", function () { showSlide(active - 1); });
+        next?.addEventListener("click", function () { showSlide(active + 1); });
+        thumbs.forEach(function (thumb) {
+            thumb.addEventListener("click", function () {
+                showSlide(Number(thumb.dataset.carouselJump));
+            });
+        });
+        showSlide(0);
+    });
+});
+</script>
 {% endblock %}
 {% block content %}
 <div class="wb-content-page">
@@ -23,7 +73,71 @@
 </div></div></div>
 
 {% if draft.package.hook %}<div class="card mb-3"><div class="card-body"><div class="small text-uppercase text-secondary fw-semibold">Opening hook</div><p class="fs-5 mb-0">{{ draft.package.hook }}</p></div></div>{% endif %}
-{% if draft.package.carousel %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Carousel storyline</h2><div class="row g-3">{% for slide in draft.package.carousel %}<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="small text-secondary">Slide {{ slide.number }}</div><h3 class="h6 mt-1">{{ slide.heading }}</h3><p class="mb-2">{{ slide.body }}</p><p class="small text-secondary mb-0">{{ slide.visual_direction }}</p></div></div>{% endfor %}</div></div></div>{% endif %}
+{% if draft.package.carousel %}
+<section class="wb-carousel-studio mb-4" aria-labelledby="carousel-studio-title" data-carousel-studio>
+  <div class="wb-carousel-studio-header">
+    <div>
+      <div class="wb-content-eyebrow mb-1">Visual content preview</div>
+      <h2 class="h4 mb-1" id="carousel-studio-title">Your carousel</h2>
+      <p class="wb-content-muted mb-0">Explore each slide as a post card. Use the slide navigator to move through the story.</p>
+    </div>
+    <span class="wb-carousel-count"><i class="bi bi-images me-1"></i>{{ draft.package.carousel|length }} slides</span>
+  </div>
+  <div class="wb-carousel-workspace">
+    <div class="wb-carousel-stage">
+      <div class="wb-carousel-stage-top">
+        <span class="wb-carousel-brand-mark">W</span>
+        <span class="small wb-content-muted">{{ draft.brand.name|default:"Your content" }}</span>
+        <span class="wb-carousel-format">{{ draft.platform|title }}</span>
+      </div>
+      <div class="wb-carousel-slides" aria-live="polite" aria-atomic="true">
+        {% for slide in draft.package.carousel %}
+        <article class="wb-carousel-slide {% if forloop.first %}is-active{% endif %}" data-carousel-slide="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+          <div class="wb-carousel-slide-kicker">THE STORY · {{ forloop.counter|stringformat:"02d" }}</div>
+          <h3>{{ slide.heading }}</h3>
+          <p>{{ slide.body }}</p>
+          <div class="wb-carousel-slide-footer">
+            <span>{{ draft.title|truncatechars:42 }}</span>
+            <span>{{ forloop.counter|stringformat:"02d" }} / {{ draft.package.carousel|length|stringformat:"02d" }}</span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="wb-carousel-controls">
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-carousel-prev aria-label="Previous slide"><i class="bi bi-arrow-left"></i></button>
+        <div class="wb-carousel-progress-wrap">
+          <div class="wb-carousel-progress"><span data-carousel-progress></span></div>
+          <span class="small wb-content-muted" data-carousel-position>Slide 1 of {{ draft.package.carousel|length }}</span>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-carousel-next aria-label="Next slide"><i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+    <aside class="wb-carousel-slide-details">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <div class="wb-content-eyebrow">Slide details</div>
+          <h3 class="h6 mb-0" data-carousel-detail-title>{{ draft.package.carousel.0.heading }}</h3>
+        </div>
+        <span class="wb-carousel-detail-number" data-carousel-detail-number>01</span>
+      </div>
+      {% for slide in draft.package.carousel %}
+      <div class="wb-carousel-detail-copy" data-carousel-detail="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+        <p class="small wb-content-muted mb-2">Visual direction</p>
+        <p class="mb-0">{{ slide.visual_direction|default:"No visual direction provided yet." }}</p>
+      </div>
+      {% endfor %}
+      <div class="wb-carousel-thumbnails" aria-label="Choose a slide">
+        {% for slide in draft.package.carousel %}
+        <button class="wb-carousel-thumb {% if forloop.first %}is-active{% endif %}" type="button" data-carousel-jump="{{ forloop.counter0 }}" aria-label="Show slide {{ forloop.counter }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+          <span>{{ forloop.counter|stringformat:"02d" }}</span>
+          <strong>{{ slide.heading|truncatechars:34 }}</strong>
+        </button>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endif %}
 <div class="card mb-3"><div class="card-body"><h2 class="h5">Caption</h2><p class="mb-3" style="white-space: pre-line">{{ draft.package.caption }}</p><div class="small text-secondary">CTA</div><p class="mb-0">{{ draft.package.cta }}</p></div></div>
 {% if draft.package.talking_head %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Face-to-camera script</h2><p class="fw-semibold">{{ draft.package.talking_head.spoken_hook }}</p><p style="white-space: pre-line">{{ draft.package.talking_head.script }}</p><div class="small text-secondary">Closing</div><p>{{ draft.package.talking_head.closing }}</p><div class="small text-secondary">Delivery notes</div><p class="mb-2">{{ draft.package.talking_head.delivery_notes }}</p>{% if draft.package.talking_head.beats %}<div class="small text-secondary">Speaking beats</div><ul>{% for beat in draft.package.talking_head.beats %}<li>{{ beat }}</li>{% endfor %}</ul>{% endif %}{% if draft.package.talking_head.on_screen_text %}<div class="small text-secondary">On-screen text cues</div><ul class="mb-0">{% for cue in draft.package.talking_head.on_screen_text %}<li>{{ cue }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endif %}
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Presentation guidance</h2><p class="mb-2">{{ draft.package.presentation }}</p>{% if draft.package.claim_notes %}<div class="alert alert-warning mb-0"><strong>Evidence notes:</strong> {{ draft.package.claim_notes }}</div>{% endif %}</div></div>
