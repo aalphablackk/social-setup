@@ -371,3 +371,12 @@ Do not describe provider selection or image generation as complete until the UI,
 - In carousel and combined formats, slide 1 is the hook. Its heading must exactly match the package hook. The hook should be specific, engaging and curiosity-building without unsupported claims, exaggerated promises or empty clickbait.
 - Slide 1 body should deepen the hook; slide 2 should pay off its promise; each later slide should add a useful new step, example, proof point or action and contribute to a coherent story.
 - Validation normalizes the first slide heading to the package hook so the hook cannot remain detached from the actual carousel opening. Prompt and normalization behavior require regression tests plus review of real provider outputs.
+
+
+## Carousel visual generation and composition
+
+The Content Engine includes a separate image-generation workflow using Gemini and OpenAI image adapters. Per-slide Huey jobs store provider/model snapshots, shared art direction, independent source artwork and final composed PNGs. Pillow composes the editable slide copy over each background at 1080 × 1350. Manual text edits recompose from the saved source image locally; visual-direction changes or AI carousel/angle rebuilds mark old assets stale and prevent export until regenerated. Users can regenerate individual slides, upload replacements, remove assets, preview the result and export available PNGs as a ZIP.
+
+Media uses local filesystem storage in development. Cloudinary is enabled only when all required credentials are configured. Vercel image operations are blocked without durable storage. Provider-specific billing is not estimated without account-specific pricing information.
+
+Acceptance still requires the newest CI run, local Windows tests, real Gemini/OpenAI image smoke tests, browser walkthroughs, and production Huey/Cloudinary verification.
