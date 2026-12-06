@@ -480,6 +480,8 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, 'data-carousel-prev')
         self.assertContains(response, 'data-carousel-jump="1"')
         self.assertContains(response, "Bold headline with generous negative space.")
+        self.assertContains(response, "Show the practical shift")
+        self.assertContains(response, "Simple two-column comparison.")
         self.assertContains(response, "Your carousel")
 
 
