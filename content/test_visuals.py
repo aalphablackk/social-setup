@@ -319,11 +319,14 @@ class CarouselVisualTaskTests(TestCase):
             art_direction="bold",
             status=CarouselSlideAsset.Status.READY,
         )
+        original.background_image.save("background.png", ContentFile(sample_png()), save=False)
         original.image.save("slide.png", ContentFile(sample_png()), save=True)
         original_name = original.image.name
+        original_background_name = original.background_image.name
         copied = _create_editable_copy(self.draft)
         copied_asset = copied.carousel_assets.get(slide_number=1)
         self.assertNotEqual(copied_asset.image.name, original_name)
+        self.assertNotEqual(copied_asset.background_image.name, original_background_name)
         self.assertEqual(copied_asset.art_direction, "bold")
         original.image.open("rb")
         copied_asset.image.open("rb")
@@ -337,13 +340,13 @@ class CarouselVisualTaskTests(TestCase):
 
     @patch("content.tasks.generate_composed_slide")
     def test_worker_persists_independent_slide_assets_and_completes_job(self, generate):
-        generate.return_value = (sample_png(), "a" * 64)
+        generate.return_value = (sample_png(), sample_png(), "a" * 64)
         execute_carousel_visual_job.call_local(self.job.pk)
         self.job.refresh_from_db()
         self.assertEqual(self.job.status, CarouselVisualJob.Status.COMPLETED)
         assets = list(self.draft.carousel_assets.order_by("slide_number"))
         self.assertEqual(len(assets), 2)
-        self.assertTrue(all(asset.image and asset.status == CarouselSlideAsset.Status.READY for asset in assets))
+        self.assertTrue(all(asset.image and asset.background_image and asset.status == CarouselSlideAsset.Status.READY for asset in assets))
         self.assertTrue(all(asset.width == 1080 and asset.height == 1350 for asset in assets))
         self.assertEqual(generate.call_count, 2)
 
