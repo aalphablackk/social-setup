@@ -139,3 +139,11 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 
 - [ ] The live creative brief summary updates as topic, brand, evidence, direction, objective, tone, audience, recognition goal, platform and format are changed.
 - [ ] Existing custom/free-text values remain valid even when they are not one of the displayed suggested choices.
+
+### Simple-English and hook-first generation quality
+- [ ] Generated ideas, carousel copy, captions and talking-head scripts use clear, everyday English, short sentences and familiar words; technical terms are explained plainly.
+- [ ] Generated copy avoids unnecessary jargon, academic/corporate language, filler introductions and overly complex sentences.
+- [ ] For carousel and combined formats, the first slide is the hook slide and its heading exactly matches the package hook.
+- [ ] The first-slide body deepens the hook and creates a reason to swipe without unsupported claims or empty clickbait.
+- [ ] Slide 2 pays off the opening promise; later slides add new value and form a coherent story rather than repeating points.
+- [ ] Regression tests verify first-slide hook normalization and prompt requirements; review real Gemini and OpenAI samples for quality.
