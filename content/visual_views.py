@@ -16,6 +16,7 @@ from PIL import Image
 from ai_providers.factory import get_image_model_name, resolve_ai_provider_name
 from .models import CarouselSlideAsset, CarouselVisualJob, ContentDraft
 from .views import _create_editable_copy
+from .services.visuals import compose_carousel_slide
 
 
 def _editable_draft(draft):
@@ -213,27 +214,47 @@ def content_replace_visual(request, pk, slide_number):
         messages.error(request, str(exc) or "The uploaded file is not a valid image.")
         return redirect("content:detail", pk=pk)
     draft = _editable_draft(draft)
+    slide = draft.package.get("carousel", [])[slide_number - 1]
+    try:
+        composed_bytes = compose_carousel_slide(
+            image_bytes,
+            draft=draft,
+            slide=slide,
+            slide_number=slide_number,
+            slide_count=len(draft.package.get("carousel", [])),
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("content:detail", pk=draft.pk)
     asset, _created = CarouselSlideAsset.objects.get_or_create(
         draft=draft,
         slide_number=slide_number,
         defaults={"status": CarouselSlideAsset.Status.READY},
     )
     old_name = asset.image.name if asset.image else ""
+    old_background_name = asset.background_image.name if asset.background_image else ""
+    asset.background_image.save(
+        f"slide-{slide_number}-background.png",
+        ContentFile(image_bytes),
+        save=False,
+    )
     asset.image.save(
         f"slide-{slide_number}.png",
-        ContentFile(image_bytes),
+        ContentFile(composed_bytes),
         save=False,
     )
     asset.status = CarouselSlideAsset.Status.READY
     asset.error_message = ""
     asset.provider_name = "user_upload"
     asset.model_name = ""
-    asset.width = width
-    asset.height = height
+    asset.width = 1080
+    asset.height = 1350
     asset.job = None
     asset.save()
     if old_name and old_name != asset.image.name:
         asset.image.storage.delete(old_name)
+    if old_background_name and old_background_name != asset.background_image.name:
+        asset.background_image.storage.delete(old_background_name)
     messages.success(request, f"Your replacement for slide {slide_number} was saved.")
     return redirect("content:detail", pk=draft.pk)
 
