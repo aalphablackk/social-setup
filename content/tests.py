@@ -1,5 +1,5 @@
 import json
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -15,6 +15,7 @@ from .services.generation import (
     _ensure_news_evidence,
     _requires_fresh_research,
     _validate_package,
+    generate_content_package,
 )
 
 
@@ -124,6 +125,47 @@ class ContentOutputValidationTests(TestCase):
         clean = _validate_package(self.valid_payload(), "both")
         self.assertEqual(len(clean["package"]["carousel"]), 3)
         self.assertEqual(clean["ideas"][0]["title"], "A better AI workflow")
+
+    @patch("content.services.generation.get_ai_provider")
+    def test_generation_uses_requested_provider_and_pinned_model(self, get_provider):
+        provider = Mock()
+        provider.generate_text.return_value = json.dumps(self.valid_payload())
+        get_provider.return_value = provider
+        user = User.objects.create_user(username="provider-generation", password="pass12345")
+        brief = {
+            "topic": "A practical AI workflow",
+            "brief": "Explain the trade-offs.",
+            "objective": "education",
+            "platform": "linkedin",
+            "content_format": "both",
+            "tone": "practical",
+            "audience": "small business owners",
+            "recognition_goal": "clear educator",
+        }
+
+        result = generate_content_package(
+            user=user,
+            brief=brief,
+            provider_name="openai",
+            model_name="test-openai-model",
+            operation="caption",
+        )
+
+        self.assertEqual(result["ideas"][0]["title"], "A better AI workflow")
+        get_provider.assert_called_once_with(
+            provider_name="openai",
+            user=user,
+            operation="caption",
+        )
+        provider.generate_text.assert_called_once()
+        self.assertEqual(
+            provider.generate_text.call_args.kwargs["model"],
+            "test-openai-model",
+        )
+        self.assertEqual(
+            provider.generate_text.call_args.kwargs["task_type"],
+            "caption",
+        )
 
     def test_missing_carousel_is_rejected(self):
         payload = self.valid_payload()
