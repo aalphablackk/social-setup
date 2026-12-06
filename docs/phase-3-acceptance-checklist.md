@@ -122,3 +122,16 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] The Gemini/OpenAI provider settings action has readable contrast in both light and dark themes.
 - [ ] Rebuilding around another angle from an approved draft creates a new draft and preserves the approved record and its research provenance.
 - [ ] Editing, regenerating or rebuilding around another angle from approved content creates an independent draft and cannot mutate the approved snapshot.
+
+
+### Interactive Content Studio and carousel preview
+- [ ] Direction, objective, platform, format, tone, audience and recognition-goal options render as interactive cards/chips while preserving server-side Django validation.
+- [ ] Native select controls remain usable when JavaScript is unavailable.
+- [ ] Selected choice state is visible and keyboard-operable with accessible labels and focus indicators.
+- [ ] Carousel preview displays one selected slide as a designed post card with heading, body and brand/platform context.
+- [ ] Previous/next controls, slide thumbnails, progress and slide count remain synchronized.
+- [ ] Selecting a slide updates its title and visual-direction detail panel.
+- [ ] Long slide copy, single-slide packages and larger carousels remain readable and navigable.
+- [ ] Carousel and choice controls work at mobile widths and in both light and dark themes.
+- [ ] Reduced-motion preference is respected.
+- [ ] UI clearly distinguishes a deterministic text preview from generated visual assets; no image generation/export is implied by this preview.
