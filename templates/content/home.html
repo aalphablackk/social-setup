@@ -43,13 +43,31 @@
         </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-        <div>
-            <div class="wb-content-eyebrow mb-1">Your work in progress</div>
-            <h2 class="h4 mb-0">Saved content</h2>
+    <section class="wb-library-panel mb-4" aria-labelledby="content-library-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div>
+                <div class="wb-content-eyebrow mb-1">Your content library</div>
+                <h2 class="h4 mb-1" id="content-library-title">Manage your work</h2>
+                <p class="small wb-content-muted mb-0">Find drafts, review approved content and revisit archived work.</p>
+            </div>
+            <form method="get" class="d-flex gap-2 flex-wrap" role="search">
+                <input type="hidden" name="status" value="{{ active_status }}">
+                <label class="visually-hidden" for="content-search">Search saved content</label>
+                <input id="content-search" class="form-control form-control-sm" style="min-width:220px" type="search" name="q" value="{{ search_query }}" placeholder="Search title or topic">
+                <button class="btn btn-sm btn-outline-primary" type="submit">Search</button>
+                {% if search_query %}<a class="btn btn-sm btn-outline-secondary" href="?status={{ active_status }}">Clear</a>{% endif %}
+            </form>
         </div>
-        <span class="wb-status wb-status-inactive">{{ drafts|length }} draft{{ drafts|length|pluralize }}</span>
-    </div>
+        <nav class="wb-content-filters mb-3" aria-label="Filter content by status">
+            <a class="wb-content-filter {% if active_status == 'all' %}active{% endif %}" href="?status=all">All <span>{{ status_counts.all }}</span></a>
+            <a class="wb-content-filter {% if active_status == 'draft' %}active{% endif %}" href="?status=draft">Drafts <span>{{ status_counts.draft }}</span></a>
+            <a class="wb-content-filter {% if active_status == 'approved' %}active{% endif %}" href="?status=approved">Approved <span>{{ status_counts.approved }}</span></a>
+            <a class="wb-content-filter {% if active_status == 'archived' %}active{% endif %}" href="?status=archived">Archived <span>{{ status_counts.archived }}</span></a>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="h6 mb-0">{% if active_status == 'approved' %}Approved content{% elif active_status == 'draft' %}Drafts{% elif active_status == 'archived' %}Archived content{% else %}All saved content{% endif %}</h3>
+            <span class="small wb-content-muted">{{ result_count }} result{{ result_count|pluralize }}</span>
+        </div>
 
     {% if drafts %}
         <div class="row g-3">
@@ -75,8 +93,8 @@
     {% else %}
         <div class="wb-empty">
             <div class="wb-empty-icon"><i class="bi bi-lightbulb"></i></div>
-            <h3 class="h5">Your next useful idea starts here</h3>
-            <p class="wb-content-muted mx-auto mb-4" style="max-width:520px">You do not need a polished brief. Bring a question, a lesson, an observation or a topic you care about. Workbeam will help you shape it.</p>
+            <h3 class="h5">{% if active_status == 'approved' %}No approved content yet{% elif active_status == 'draft' %}No drafts found{% elif active_status == 'archived' %}Nothing archived yet{% elif search_query %}No matching content found{% else %}Your next useful idea starts here{% endif %}</h3>
+            <p class="wb-content-muted mx-auto mb-4" style="max-width:520px">{% if active_status == 'approved' %}When you approve a content package, it will appear here ready for you to revisit and use.{% elif search_query %}Try a different search term or clear your search to see your saved content.{% else %}You do not need a polished brief. Bring a question, a lesson, an observation or a topic you care about. Workbeam will help you shape it.{% endif %}</p>
             <a href="{% url 'content:create' %}" class="btn btn-primary"><i class="bi bi-stars me-2"></i> Discover your first idea</a>
         </div>
     {% endif %}
