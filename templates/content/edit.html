@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ draft.title }} | Content Studio{% endblock %}
+{% block content %}
+<div class="wb-content-page wb-editor-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <a href="{% url 'content:detail' draft.pk %}" class="small text-decoration-none">← Back to content</a>
+      <h1 class="h2 mt-2 mb-1">Edit your content</h1>
+      <p class="text-secondary mb-0">Refine the message and every slide without crowding your content overview.</p>
+    </div>
+    <span class="badge text-bg-light">{{ draft.platform|title }} · {{ draft.package.carousel|length }} slides</span>
+  </div>
+  <div class="alert alert-info mb-4">
+    <strong>Keep the story strong.</strong> Start with the hook, keep each slide focused on one idea, and use clear, simple English.
+  </div>
+  <div class="card wb-editor-card">
+    <div class="card-body p-3 p-lg-4">
+  <form method="post" action="{% url 'content:update' draft.pk %}" data-loading-text="Saving changes...">{% csrf_token %}
+    <label class="form-label" for="draft-title">Draft title</label><input id="draft-title" class="form-control mb-4" name="title" maxlength="200" value="{{ draft.title }}" required>
+    <h3 class="h6">Core message</h3>
+    <label class="form-label" for="edit-hook">Hook</label><textarea id="edit-hook" class="form-control mb-3" name="hook" rows="2">{{ draft.package.hook }}</textarea>
+    {% for slide in draft.package.carousel %}<div class="border rounded p-3 mb-3"><h4 class="h6">Slide {{ slide.number }}</h4><label class="form-label">Heading</label><input class="form-control mb-2" name="slide_heading_{{ forloop.counter0 }}" maxlength="120" value="{{ slide.heading }}" required><label class="form-label">Slide copy</label><textarea class="form-control mb-2" name="slide_body_{{ forloop.counter0 }}" rows="3" maxlength="900" required>{{ slide.body }}</textarea><label class="form-label">Visual direction</label><input class="form-control" name="slide_visual_{{ forloop.counter0 }}" maxlength="300" value="{{ slide.visual_direction }}"></div>{% endfor %}
+    <label class="form-label" for="edit-caption">Caption</label><textarea id="edit-caption" class="form-control mb-3" name="caption" rows="5">{{ draft.package.caption }}</textarea>
+    <label class="form-label" for="edit-cta">CTA</label><textarea id="edit-cta" class="form-control mb-3" name="cta" rows="2">{{ draft.package.cta }}</textarea>
+    {% if draft.package.talking_head %}<hr><h3 class="h6">Face-to-camera script</h3><label class="form-label">Spoken hook</label><textarea class="form-control mb-2" name="script_spoken_hook" rows="2" required>{{ draft.package.talking_head.spoken_hook }}</textarea><label class="form-label">Script</label><textarea class="form-control mb-2" name="script_body" rows="8" required>{{ draft.package.talking_head.script }}</textarea><label class="form-label">Closing</label><textarea class="form-control mb-2" name="script_closing" rows="2" required>{{ draft.package.talking_head.closing }}</textarea><label class="form-label">Delivery notes</label><textarea class="form-control mb-2" name="script_delivery_notes" rows="2" required>{{ draft.package.talking_head.delivery_notes }}</textarea><label class="form-label">Speaking beats (one per line)</label><textarea class="form-control mb-2" name="script_beats" rows="3">{% for beat in draft.package.talking_head.beats %}{{ beat }}
+{% endfor %}</textarea><label class="form-label">On-screen text cues (one per line)</label><textarea class="form-control mb-3" name="script_on_screen_text" rows="3">{% for cue in draft.package.talking_head.on_screen_text %}{{ cue }}
+{% endfor %}</textarea>{% endif %}
+    <hr><label class="form-label">Why this content works</label><textarea class="form-control mb-3" name="explanation" rows="3">{{ draft.package.explanation }}</textarea><label class="form-label">Presentation guidance</label><textarea class="form-control mb-3" name="presentation" rows="3">{{ draft.package.presentation }}</textarea><label class="form-label">Evidence / claim notes</label><textarea class="form-control mb-3" name="claim_notes" rows="2">{{ draft.package.claim_notes }}</textarea>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
