@@ -51,6 +51,7 @@ class Migration(migrations.Migration):
                 ("width", models.PositiveIntegerField(default=1080)),
                 ("height", models.PositiveIntegerField(default=1350)),
                 ("status", models.CharField(choices=[("ready", "Ready"), ("failed", "Failed")], default="ready", max_length=20)),
+                ("is_stale", models.BooleanField(default=False)),
                 ("error_message", models.CharField(blank=True, max_length=500)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
