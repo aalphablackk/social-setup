@@ -36,6 +36,8 @@ class ContentDraft(models.Model):
     recognition_goal = models.TextField(blank=True)
     selected_angle = models.JSONField(default=dict, blank=True)
     package = models.JSONField(default=dict, blank=True)
+    ai_provider = models.CharField(max_length=20, blank=True)
+    ai_model = models.CharField(max_length=120, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -77,6 +79,8 @@ class ContentGenerationJob(models.Model):
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="content_generation_jobs")
     payload = models.JSONField()
+    provider_name = models.CharField(max_length=20, blank=True)
+    model_name = models.CharField(max_length=120, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED, db_index=True)
     draft = models.ForeignKey(ContentDraft, on_delete=models.SET_NULL, null=True, blank=True, related_name="generation_jobs")
     task_id = models.CharField(max_length=64, blank=True)
