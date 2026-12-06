@@ -178,7 +178,24 @@ def content_detail(request, pk):
 @login_required
 def content_edit(request, pk):
     draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
-    return render(request, "content/edit.html", {"draft": draft})
+    existing_groups = {
+        group.get("category"): group
+        for group in draft.package.get("hashtags", [])
+        if isinstance(group, dict)
+    }
+    hashtag_fields = [
+        {"key": "niche_topic", "label": "Niche / topic"},
+        {"key": "audience_community", "label": "Audience / community"},
+        {"key": "industry", "label": "Industry"},
+        {"key": "brand", "label": "Brand"},
+        {"key": "platform_context", "label": "Platform / context"},
+    ]
+    for field in hashtag_fields:
+        field["tags"] = "\\n".join(existing_groups.get(field["key"], {}).get("tags", []))
+    return render(request, "content/edit.html", {
+        "draft": draft,
+        "hashtag_fields": hashtag_fields,
+    })
 
 
 @login_required
