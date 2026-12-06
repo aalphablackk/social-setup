@@ -22,6 +22,33 @@
         </div>
     </section>
 
+        <section class="wb-content-panel mb-4" aria-labelledby="ai-provider-heading">
+            <div class="wb-content-panel-heading">
+                <span class="wb-content-step"><i class="bi bi-cpu"></i></span>
+                <div class="flex-grow-1">
+                    <h2 class="h5 mb-1" id="ai-provider-heading">Choose your AI provider</h2>
+                    <p class="small wb-content-muted mb-0">This provider will generate your content ideas and package. You can change it for individual actions later.</p>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_providers:settings' %}">Provider preferences</a>
+            </div>
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-6 wb-content-field">
+                    <label class="form-label fw-semibold" for="{{ form.provider.id_for_label }}">Generate with</label>
+                    {{ form.provider }}
+                    {{ form.provider.errors }}
+                    <div class="form-text">{{ form.provider.help_text }}</div>
+                </div>
+                <div class="col-lg-6">
+                    {% if has_available_providers %}
+                        <div class="small text-success"><i class="bi bi-check-circle-fill me-1"></i> AI provider available and ready</div>
+                        <div class="small wb-content-muted mt-1">Your provider choice is saved with this generation request.</div>
+                    {% else %}
+                        <div class="alert alert-warning mb-0" role="alert">No AI provider is currently enabled and configured. Ask an administrator to enable Gemini or OpenAI and configure its server-side API key.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
     <form method="post" data-loading-overlay="true"
           data-loading-title="Developing your content"
           data-loading-copy="Workbeam is exploring angles and building your content package. This can take a little while. Keep this page open."
@@ -92,11 +119,6 @@
                 </div>
             </div>
             <div class="row g-3">
-                <div class="col-md-4 wb-content-field">
-                    <label class="form-label" for="{{ form.provider.id_for_label }}">AI provider</label>
-                    {{ form.provider }}{{ form.provider.errors }}
-                    <div class="form-text">{{ form.provider.help_text }}</div>
-                </div>
                 <div class="col-md-4 wb-content-field">
                     <label class="form-label" for="{{ form.objective.id_for_label }}">What should this content achieve?</label>
                     {{ form.objective }}{{ form.objective.errors }}
