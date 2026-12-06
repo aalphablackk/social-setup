@@ -185,7 +185,10 @@ def _ensure_news_evidence(brief, finding):
         )
 
 
-def generate_content_package(*, user, brief, brand=None, finding=None, selected_angle=None):
+def generate_content_package(
+    *, user, brief, brand=None, finding=None, selected_angle=None,
+    provider_name=None, model_name=None, operation="content_package",
+):
     _ensure_news_evidence(brief, finding)
     context = _build_context(user=user, brand=brand, finding=finding)
     payload = {
@@ -229,8 +232,12 @@ INPUT:
 {json.dumps(payload, ensure_ascii=False)}
 """
     try:
-        provider = get_ai_provider()
-        raw = provider.generate_text(prompt, task_type="content_package")
+        provider = get_ai_provider(
+            provider_name=provider_name, user=user, operation=operation
+        )
+        raw = provider.generate_text(
+            prompt, task_type=operation, model=model_name
+        )
         return _validate_package(_json_object(raw), brief["content_format"])
     except ContentGenerationError:
         raise
