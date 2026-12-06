@@ -744,3 +744,11 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - After that run, added provider-specific published pricing guidance to the visual-generation UI and tests. Gemini 3.1 Flash Image Standard pricing is shown as approximately $0.067 per 1K image plus $0.50 per 1M input tokens; OpenAI gpt-image-2.6-flare is shown with token rates ($8 per 1M image input, $30 per 1M image output, $5 per 1M text input). Exact OpenAI per-image cost varies with token use and resolution. Actual account billing, taxes and currency conversion can differ.
 - Pricing references checked 6 December 2026: Google Gemini API pricing https://ai.google.dev/gemini-api/docs/pricing and OpenAI API pricing https://platform.openai.com/pricing/.
 - The pricing UI/test changes are newer than run #696; a fresh CI run on the current branch head is still required.
+
+
+## 6 December 2026 — Pricing and replacement test correction
+
+- CI run #723 ran 213 tests but failed 2 assertions and 1 error. The failures were in test setup/assertions: the replacement-save mock was attached to the successful-upload test instead of the failure-path test, and the pricing assertion expected a published Gemini price while the test intentionally configured a custom model ID for which the UI correctly withheld an estimate.
+- Corrected the mock scope and split pricing coverage into supported default-model estimates versus custom-model no-estimate behavior. Added explicit OpenAI standard Images API rate coverage.
+- Corrected OpenAI direct Images API Standard rates shown by the UI to $8 per 1M image-input tokens, $30 per 1M image-output tokens and $5 per 1M text-input tokens. These differ from Batch rates and must not be confused with the direct Images API used by this app.
+- New CI run #739 was queued against the corrected branch head. Do not mark the newest head verified until it completes.
