@@ -121,4 +121,4 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] Other free-text brief fields provide relevant suggestions without preventing custom input.
 - [ ] The Gemini/OpenAI provider settings action has readable contrast in both light and dark themes.
 - [ ] Rebuilding around another angle from an approved draft creates a new draft and preserves the approved record and its research provenance.
-- [ ] Editing or regenerating any approved content cannot silently mutate the approved snapshot.
+- [ ] Editing, regenerating or rebuilding around another angle from approved content creates an independent draft and cannot mutate the approved snapshot.
