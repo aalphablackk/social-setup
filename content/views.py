@@ -6,6 +6,12 @@ from django.views.decorators.http import require_POST
 
 from brands.models import Brand
 from research.models import ResearchFinding
+from ai_providers.factory import (
+    get_available_providers,
+    get_provider_model_name,
+    get_user_provider_preference,
+    resolve_ai_provider_name,
+)
 from .forms import ContentBriefForm
 from .models import ContentDraft, ContentDraftResearchSource
 from .services.generation import ContentGenerationError, generate_content_package
@@ -111,7 +117,25 @@ def content_detail(request, pk):
         pk=pk,
         owner=request.user,
     )
-    return render(request, "content/detail.html", {"draft": draft})
+    preference = get_user_provider_preference(request.user)
+    provider_choices = list(get_available_providers().items())
+    operations = ("content_package", "carousel", "caption", "talking_head")
+    effective_providers = {}
+    for operation in operations:
+        try:
+            effective_providers[operation] = resolve_ai_provider_name(
+                user=request.user,
+                operation=operation,
+            )
+        except ValueError:
+            effective_providers[operation] = ""
+
+    return render(request, "content/detail.html", {
+        "draft": draft,
+        "provider_choices": provider_choices,
+        "effective_providers": effective_providers,
+        "provider_preference": preference,
+    })
 
 
 @login_required
@@ -255,12 +279,28 @@ def content_regenerate(request, pk, section):
         "content_format": draft.content_format, "tone": draft.tone,
         "audience": draft.audience, "recognition_goal": draft.recognition_goal,
     }
+    operation = {
+        "all": "content_package",
+        "carousel": "carousel",
+        "caption": "caption",
+        "talking_head": "talking_head",
+    }.get(section, "content_package")
+    requested_provider = request.POST.get("provider", "").strip() or None
     try:
+        selected_provider = resolve_ai_provider_name(
+            user=request.user,
+            operation=operation,
+            provider_name=requested_provider,
+        )
+        selected_model = get_provider_model_name(selected_provider)
         generated = generate_content_package(
             user=request.user, brief=brief, brand=draft.brand, finding=finding,
             selected_angle=draft.selected_angle,
+            provider_name=selected_provider,
+            model_name=selected_model,
+            operation=operation,
         )
-    except ContentGenerationError as exc:
+    except (ContentGenerationError, ValueError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
 
@@ -274,7 +314,11 @@ def content_regenerate(request, pk, section):
     else:
         package[section] = generated["package"][section]
     draft.package = package
-    draft.save(update_fields=["package", "selected_angle", "title", "updated_at"])
+    draft.ai_provider = selected_provider
+    draft.ai_model = selected_model
+    draft.save(update_fields=[
+        "package", "selected_angle", "title", "ai_provider", "ai_model", "updated_at"
+    ])
     messages.success(request, f"{section.replace('_', ' ').title()} regenerated. Other sections were preserved.")
     return redirect("content:detail", pk=pk)
 
