@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -12,6 +12,7 @@ from ai_providers.factory import (
 from ai_providers.models import AIProviderPreference, AIProviderSettings
 
 
+@override_settings(GEMINI_API_KEY="test-key", OPENAI_API_KEY="test-key")
 class AIProviderPreferenceTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
@@ -69,7 +70,7 @@ class AIProviderPreferenceTests(TestCase):
         settings_obj = AIProviderSettings.objects.get(pk=1)
         settings_obj.openai_enabled = False
         settings_obj.save()
-        with self.assertRaisesMessage(ValueError, "disabled by the administrator"):
+        with self.assertRaisesMessage(ValueError, "disabled or missing its server-side API key"):
             resolve_ai_provider_name(user=self.user, operation="caption")
 
     def test_invalid_operation_or_provider_override_is_rejected(self):
