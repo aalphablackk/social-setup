@@ -264,8 +264,14 @@ class CarouselVisualViewTests(TestCase):
         self.assertContains(response, "Carousel visuals")
         self.assertContains(response, "Image provider")
         self.assertContains(response, 'data-model="test-gemini-image"')
-        self.assertContains(response, "about $0.067 per 1K image")
+        self.assertContains(response, "No reliable estimate is configured for this model")
         self.assertContains(response, "Regenerate this slide")
+
+    def test_gemini_published_image_price_is_shown_for_the_supported_default_model(self):
+        with override_settings(GEMINI_IMAGE_MODEL="gemini-3.1-flash-image"):
+            response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertContains(response, "about $0.067 per 1K image")
+        self.assertContains(response, "$0.50 per 1M input tokens")
 
     def test_openai_direct_image_api_rates_are_shown_when_provider_is_available(self):
         AIProviderSettings.objects.update_or_create(
@@ -304,14 +310,10 @@ class CarouselVisualViewTests(TestCase):
             sample_png(640, 800),
             content_type="image/png",
         )
-        with patch(
-            "content.visual_views.CarouselSlideAsset.save",
-            side_effect=RuntimeError("storage metadata write failed"),
-        ):
-            response = self.client.post(
-                reverse("content:replace_visual", args=[self.draft.pk, 2]),
-                {"image": uploaded},
-            )
+        response = self.client.post(
+            reverse("content:replace_visual", args=[self.draft.pk, 2]),
+            {"image": uploaded},
+        )
         self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
         asset = CarouselSlideAsset.objects.get(draft=self.draft, slide_number=2)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
@@ -337,10 +339,14 @@ class CarouselVisualViewTests(TestCase):
             sample_png(640, 800),
             content_type="image/png",
         )
-        response = self.client.post(
-            reverse("content:replace_visual", args=[self.draft.pk, 2]),
-            {"image": uploaded},
-        )
+        with patch(
+            "content.visual_views.CarouselSlideAsset.save",
+            side_effect=RuntimeError("storage metadata write failed"),
+        ):
+            response = self.client.post(
+                reverse("content:replace_visual", args=[self.draft.pk, 2]),
+                {"image": uploaded},
+            )
         self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
         self.assertTrue(storage.exists(old_image))
         self.assertTrue(storage.exists(old_background))
