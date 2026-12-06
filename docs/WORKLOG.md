@@ -476,3 +476,9 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - These latest UI/test/documentation commits have been committed to `feature/content-engine-phase-3`.
 - The GitHub Actions run that passed 170 tests validated the earlier provider implementation commit, not these newest selector-visibility changes.
 - The latest UI changes still require CI, local Windows test execution and browser confirmation. No local tests or live provider API calls are claimed in this entry.
+
+
+### Provider selector form-submission safeguard
+- During review of the new prominent panel, caught that moving the provider field above the form would have left it outside the POST form. Corrected the placement so the selector is inside the generation form, immediately after the CSRF token, while remaining visually above the brief sections.
+- Added a regression assertion that the rendered provider field occurs inside the initial generation form.
+- This is a code review correction; the newest test has not yet been run locally or in CI.
