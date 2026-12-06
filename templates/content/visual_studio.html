@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Carousel Visual Studio | Workbeam{% endblock %}
+{% block content %}
+<div class="wb-content-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <a class="small text-decoration-none" href="{% url 'content:detail' draft.pk %}">← Back to content</a>
+      <div class="wb-content-eyebrow mt-2">Dedicated artwork workspace</div>
+      <h1 class="h2 mb-1">Carousel Visual Studio</h1>
+      <p class="text-secondary mb-0">{{ draft.title }} · {{ slides|length }} slides</p>
+    </div>
+    {% if draft.carousel_assets.all %}
+      <a class="btn btn-outline-primary" href="{% url 'content:export_visuals' draft.pk %}"><i class="bi bi-download me-1"></i> Download all slides (.zip)</a>
+    {% endif %}
+  </div>
+
+  {% for job in visual_jobs %}
+    {% if job.status == 'queued' or job.status == 'running' %}
+    <div class="alert alert-info d-flex align-items-center gap-3" data-visual-job data-status-url="{% url 'content:visual_job_poll' job.pk %}" role="status" aria-live="polite">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true" data-visual-job-spinner></span>
+      <div class="flex-grow-1"><strong>Workbeam is generating your visuals</strong><div class="small" data-visual-job-status>{{ job.get_status_display }} · Preparing selected slides</div></div>
+      <span class="badge text-bg-primary" data-visual-job-label>{{ job.get_status_display }}</span>
+    </div>
+    {% elif job.status == 'partial' or job.status == 'failed' %}
+    <div class="alert alert-warning"><strong>{{ job.get_status_display }}</strong> · {{ job.error_message }}</div>
+    {% endif %}
+  {% endfor %}
+
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Generate artwork</h2>
+      <p class="small text-secondary">Choose the slides to render. Workbeam creates the background artwork and overlays your exact carousel copy, keeping the text crisp and readable.</p>
+      <form method="post" action="{% url 'content:generate_visuals' draft.pk %}" data-loading-overlay="true" data-loading-title="Creating your carousel visuals" data-loading-copy="Workbeam is generating the selected artwork and composing your slide text." data-loading-text="Queueing visuals...">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-5"><label class="form-label" for="visual-provider">Image provider</label><select class="form-select" id="visual-provider" name="provider" required>{% for key,label in provider_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-md-4"><label class="form-label" for="art-direction">Art direction</label><select class="form-select" id="art-direction" name="art_direction">{% for value,label in art_direction_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Generate selected visuals</button></div>
+        </div>
+        <div class="d-flex flex-wrap gap-3 mt-3">{% for slide in slides %}<label class="form-check"><input class="form-check-input" type="checkbox" name="slides" value="{{ slide.slide_number }}" checked><span class="form-check-label">Slide {{ slide.slide_number }}</span></label>{% endfor %}</div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" data-visual-carousel>
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3"><div><div class="wb-content-eyebrow">Artwork preview</div><h2 class="h5 mb-0">Slide <span data-visual-position>1</span> of {{ slides|length }}</h2></div><span class="badge text-bg-light" data-visual-state>Preview</span></div>
+      <div class="progress mb-3" style="height:5px"><div class="progress-bar" data-visual-progress style="width:{% if slides %}{{ 100|floatformat:0 }}{% else %}0{% endif %}%"></div></div>
+      {% for slide in slides %}
+      <article data-visual-slide {% if not forloop.first %}hidden{% endif %}>
+        <div class="row g-4 align-items-start">
+          <div class="col-lg-7">
+            {% if slide.asset and slide.asset.image and not slide.asset.is_stale %}
+              <a href="{{ slide.asset.image.url }}" target="_blank" rel="noopener" aria-label="Open full-size artwork for slide {{ slide.slide_number }}">
+                <img src="{{ slide.asset.image.url }}" class="img-fluid rounded border w-100" alt="Artwork for slide {{ slide.slide_number }}" style="max-height:760px;object-fit:contain;background:var(--bs-tertiary-bg)">
+              </a>
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="btn btn-primary" href="{% url 'content:download_visual' draft.pk slide.slide_number %}"><i class="bi bi-download me-1"></i> Download this slide</a>
+                <a class="btn btn-outline-secondary" href="{{ slide.asset.image.url }}" target="_blank" rel="noopener">View full size</a>
+              </div>
+            {% else %}
+              <div class="rounded border p-5 text-center text-secondary"><i class="bi bi-image fs-1 d-block mb-2"></i><strong>No viewable artwork yet</strong><p class="small mb-0">{% if slide.asset.is_stale %}This artwork is out of date. Regenerate the slide.{% elif slide.asset.error_message %}{{ slide.asset.error_message }}{% else %}Generate this slide to see its artwork here.{% endif %}</p></div>
+            {% endif %}
+          </div>
+          <div class="col-lg-5">
+            <div class="small text-uppercase text-secondary fw-semibold mb-2">Slide {{ slide.slide_number }} copy</div>
+            <h3 class="h4">{{ slide.heading }}</h3><p style="white-space:pre-line">{{ slide.body }}</p>
+            <div class="small text-secondary fw-semibold mt-3">Visual direction</div><p>{{ slide.visual_direction|default:"No visual direction supplied." }}</p>
+            {% if slide.asset %}
+              <span class="badge {% if slide.asset.is_stale or slide.asset.status == 'failed' %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ slide.asset.get_status_display }}{% if slide.asset.is_stale %} · Stale{% endif %}</span>
+              {% if slide.asset.error_message %}<p class="small text-warning mt-2">{{ slide.asset.error_message }}</p>{% endif %}
+            {% endif %}
+            <form method="post" action="{% url 'content:regenerate_visual' draft.pk slide.slide_number %}" class="mt-3" data-loading-overlay="true" data-loading-title="Regenerating slide {{ slide.slide_number }}" data-loading-copy="Workbeam is creating new artwork for this slide." data-loading-text="Queueing...">
+              {% csrf_token %}<input type="hidden" name="provider" value="{% if slide.asset.provider_name %}{{ slide.asset.provider_name }}{% else %}openai{% endif %}"><input type="hidden" name="art_direction" value="{{ slide.asset.art_direction|default:'editorial' }}"><button class="btn btn-outline-primary" type="submit">Regenerate this slide</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+      <div class="d-flex justify-content-between align-items-center gap-2 mt-4">
+        <button class="btn btn-outline-secondary" type="button" data-visual-prev><i class="bi bi-arrow-left me-1"></i> Previous</button>
+        <div class="d-flex flex-wrap gap-1" aria-label="Choose slide">{% for slide in slides %}<button class="btn btn-sm btn-outline-secondary" type="button" data-visual-jump="{{ forloop.counter0 }}">{{ forloop.counter }}</button>{% endfor %}</div>
+        <button class="btn btn-outline-secondary" type="button" data-visual-next>Next <i class="bi bi-arrow-right ms-1"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const root = document.querySelector("[data-visual-carousel]");
+  if (root) {
+    const slides = [...root.querySelectorAll("[data-visual-slide]")];
+    const jumps = [...root.querySelectorAll("[data-visual-jump]")];
+    const position = root.querySelector("[data-visual-position]");
+    const progress = root.querySelector("[data-visual-progress]");
+    let active = 0;
+    const show = (index) => {
+      if (!slides.length) return;
+      active = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.hidden = i !== active);
+      jumps.forEach((button, i) => { button.classList.toggle("active", i === active); button.setAttribute("aria-current", i === active ? "true" : "false"); });
+      position.textContent = String(active + 1);
+      progress.style.width = ((active + 1) / slides.length * 100) + "%";
+    };
+    root.querySelector("[data-visual-prev]")?.addEventListener("click", () => show(active - 1));
+    root.querySelector("[data-visual-next]")?.addEventListener("click", () => show(active + 1));
+    jumps.forEach(button => button.addEventListener("click", () => show(Number(button.dataset.visualJump))));
+    show(0);
+  }
+  document.querySelectorAll("[data-visual-job]").forEach(job => {
+    let stopped = false;
+    const poll = async () => {
+      if (stopped) return;
+      try {
+        const response = await fetch(job.dataset.statusUrl, {credentials:"same-origin",headers:{"Accept":"application/json"},cache:"no-store"});
+        if (!response.ok) throw new Error("Status request failed");
+        const data = await response.json();
+        job.querySelector("[data-visual-job-status]").textContent = data.message || data.status;
+        job.querySelector("[data-visual-job-label]").textContent = (data.status || "queued").replaceAll("_"," ");
+        if (data.terminal) { stopped = true; window.location.reload(); return; }
+      } catch (_) {}
+      if (!stopped) window.setTimeout(poll, 4000);
+    };
+    poll();
+  });
+});
+</script>
+{% endblock %}
