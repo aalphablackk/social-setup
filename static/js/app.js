@@ -78,3 +78,45 @@ document.addEventListener("submit", (event) => {
         }
     }
 }, true);
+
+
+// Keep an authenticated Workbeam tab alive while it remains visible.
+// The server refreshes the sliding session expiry; this request never redirects
+// the browser and stops quietly if the session has genuinely expired.
+(() => {
+    const keepaliveUrl = document.body?.dataset.sessionKeepaliveUrl;
+    if (!keepaliveUrl) return;
+
+    let stopped = false;
+    let inFlight = false;
+    const intervalMs = 4 * 60 * 1000;
+
+    async function refreshSession() {
+        if (stopped || inFlight || document.visibilityState !== "visible") return;
+        inFlight = true;
+        try {
+            const response = await fetch(keepaliveUrl, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "manual",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+            });
+            if (response.status === 401 || response.type === "opaqueredirect") {
+                stopped = true;
+                document.dispatchEvent(new CustomEvent("workbeam:session-expired"));
+            }
+        } catch (_error) {
+            // A transient network failure must not log the user out.
+        } finally {
+            inFlight = false;
+        }
+    }
+
+    refreshSession();
+    window.setInterval(refreshSession, intervalMs);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshSession();
+    });
+    window.addEventListener("focus", refreshSession);
+})();
