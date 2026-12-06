@@ -300,3 +300,6 @@ Do not paste API secrets into chat or commit them. Real provider tests and produ
 
 
 Final current-head CI: run #754 passed 215 tests, Django checks, migration consistency/application and PostgreSQL queue smoke checks on commit 9d6ff1f0a5a3814e7fc4adb0011f71d25854ce1a. Real provider calls, local Windows checks, browser acceptance and production worker/storage verification remain pending.
+
+
+Final documentation-head CI run #759 passed 215 tests in 36.181 seconds, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks on commit 6d8264b4f4d6c03c64b12bbf7d66f0fdb2d45a0e. Real provider calls, local Windows tests, browser acceptance and production Huey/Cloudinary verification remain outstanding.
