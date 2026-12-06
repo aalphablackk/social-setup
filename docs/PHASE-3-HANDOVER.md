@@ -281,3 +281,19 @@ Run #723 failed 2 test assertions and 1 test error across 213 tests. The issues 
 
 
 Run #739 passed checks, migrations and PostgreSQL queue smoke tests; 212 of 213 tests passed. The remaining failure was a test-string mismatch: the UI says "$0.50 per 1M text/image input tokens", while the test expected a shorter phrase. The assertion has been corrected; run #740 must verify the new head.
+
+
+## Local acceptance and deployment setup — 6 December 2026
+
+The current branch has a successful CI run (#747: 215 tests, Django checks, migrations and PostgreSQL queue smoke). To verify in the local Windows checkout:
+
+1. Confirm the intended branch and working tree before pulling: git status --short --branch.
+2. Pull the feature branch with git pull --ff-only origin feature/content-engine-phase-3.
+3. Apply migrations and checks: python manage.py migrate; python manage.py check; python manage.py test.
+4. Start the Huey worker in a separate terminal with python manage.py run_huey so queued text and image jobs are consumed.
+5. Configure GEMINI_API_KEY and/or OPENAI_API_KEY in the local environment. Image model defaults are GEMINI_IMAGE_MODEL=gemini-3.1-flash-image and OPENAI_IMAGE_MODEL=gpt-image-2.6-flare; .env.example now documents them.
+6. Test one selected slide first. Image generation calls paid provider APIs. Compare the provider-specific pricing note in the UI before submitting more slides.
+7. For Vercel, configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. The visual endpoints intentionally reject generation/uploads when Vercel is detected without durable Cloudinary storage.
+8. Complete the browser acceptance checklist: light/dark mode, desktop/mobile, loading and job status, text re-composition after edits, stale-image invalidation after AI carousel rebuild, per-slide regeneration, replacement, removal, and ZIP export.
+
+Do not paste API secrets into chat or commit them. Real provider tests and production Huey/Cloudinary checks remain pending until the user's environment is configured.
