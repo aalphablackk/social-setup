@@ -184,6 +184,5 @@ The visual-generation UI now surfaces current public standard pricing where it c
 
 ## Latest CI result — 6 December 2026
 
-<badge>Not applicable</badge>
 
 GitHub Actions run #747 passed: 215 tests, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks. Run details: https://github.com/aalphablackk/social-setup/actions/runs/47665730582. Real provider smoke tests, browser acceptance and production worker/media-storage verification remain pending; the CI suite does not make paid provider calls.
