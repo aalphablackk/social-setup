@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -346,7 +347,7 @@ class ContentFieldEditingTests(TestCase):
         )
 
     def test_editing_approved_content_creates_a_new_draft_snapshot(self):
-        original_package = dict(self.draft.package)
+        original_package = deepcopy(self.draft.package)
         self.draft.status = ContentDraft.Status.APPROVED
         self.draft.save(update_fields=["status"])
         self.client.login(username="editor", password="pass12345")
