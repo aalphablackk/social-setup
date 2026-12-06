@@ -179,7 +179,6 @@ def execute_carousel_visual_job(job_id):
         ])
         attempt_count = job.attempt_count
         draft = job.draft
-        owner = job.owner
         slide_numbers = list(job.slide_numbers)
         provider_name = job.provider_name
         model_name = job.model_name
