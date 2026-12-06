@@ -781,3 +781,30 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - GitHub Actions run #759 passed on the latest documentation-updated branch head 6d8264b4f4d6c03c64b12bbf7d66f0fdb2d45a0e: 215 tests in 36.181 seconds, Django system checks, migration consistency/application, and PostgreSQL least-privilege queue smoke checks.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47666302403
 - No code changes were made after the #754 implementation verification; this run also verifies the final handover/checklist updates.
+
+## 6 December 2026 — Windows verification and generation runtime investigation
+
+### User-reported local verification
+- Applied content.0004_carousel_visual_assets successfully with python manage.py migrate.
+- python manage.py check: no issues (0 silenced).
+- python manage.py makemigrations --check --dry-run: no changes detected.
+- python manage.py test --verbosity 2: 215 tests passed in 611.550 seconds.
+- The test output includes expected simulated provider/storage exceptions in failure-path tests; the suite completed with OK.
+
+### Code-path review
+- Initial content creation persists a ContentGenerationJob and enqueues it after transaction commit.
+- Carousel visual generation persists CarouselVisualJob records and enqueues work on the same Huey instance.
+- research/management/commands/run_research_worker.py is the shared consumer command. content/apps.py imports content.tasks during app startup, so the shared worker registers content and visual tasks as well as research tasks.
+- The web server alone cannot execute queued generation. The worker must be running with the same checkout, virtual environment, environment variables and queue/database configuration.
+- Detailed Windows worker commands and job-state diagnosis are recorded in docs/content-generation-jobs.md.
+
+### Authentication review
+- Content creation, visual generation, visual job polling and content job polling are protected by login_required.
+- Draft and job retrieval remains owner-scoped.
+- The generation-status and visual-status polling scripts explicitly use credentials: same-origin.
+- No evidence in the inspected view/template code supports removing authentication or ownership checks. If the browser still redirects an already signed-in user to login, the next diagnostic is the exact request URL/status and whether the browser sent the session cookie. Do not share cookie values or secrets.
+
+### Verification boundary / next action
+- The 215 passing tests confirm automated behavior but do not exercise a real Gemini/OpenAI API call or prove that the user's Huey worker is running.
+- Next runtime acceptance: run python manage.py run_research_worker alongside runserver, then test one real text-generation job and one single-slide image-generation job. Record whether each job stays queued, reaches running, or fails, and capture the safe error/worker output.
+- Browser session continuity still needs an end-to-end check with an already authenticated user.
