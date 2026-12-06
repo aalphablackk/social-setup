@@ -101,6 +101,7 @@ class AIProviderPreferenceTests(TestCase):
             get_user_provider_preference(anonymous)
 
 
+@override_settings(GEMINI_API_KEY="test-key", OPENAI_API_KEY="test-key")
 class AIProviderSettingsViewTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
