@@ -292,3 +292,13 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Implementation and regression tests have been committed to the Phase 3 feature branch.
 - GitHub Actions for this exact implementation head have not yet been checked. Do not treat migration, worker runtime, retry/recovery or full-suite validation as passed until CI and a local worker smoke test complete.
 - Browser walkthrough should verify submit, poll, completion redirect, failed state and leaving/reopening the status URL.
+
+
+
+## 6 December 2026 — Content-generation job test isolation
+
+- Fixed `content.test_jobs.ContentGenerationJobViewTests.test_create_persists_job_and_enqueues_after_commit`.
+- The test previously queried with `ContentGenerationJob.objects.get(owner=self.owner)`, which incorrectly assumed the owner had no other generation jobs. Existing setup or additional job records could make that query raise `MultipleObjectsReturned` even when the request correctly created a new job.
+- The test now snapshots the owner's existing job IDs before the POST, filters for jobs created by that request, asserts exactly one new job exists, and validates that job's queued status, payload, enqueue call and redirect.
+- Commit: `8b57dfaeb22241f78204a78e23706d5c546cce34` on `feature/content-engine-phase-3`.
+- Local test execution and full-suite verification are pending; the change must not be marked verified until run locally and CI passes.
