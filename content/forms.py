@@ -142,7 +142,7 @@ class ContentBriefForm(forms.Form):
 
     def _clean_custom_choice(self, field_name):
         value = self.cleaned_data.get(field_name, "")
-        custom = self.cleaned_data.get(f"{field_name}_custom", "").strip()
+        custom = self.data.get(f"{field_name}_custom", "").strip()
         if value == "custom":
             if not custom:
                 raise forms.ValidationError(f"Describe your custom {field_name.replace('_', ' ')}.")
@@ -151,7 +151,7 @@ class ContentBriefForm(forms.Form):
 
     def clean_tone(self):
         tone = self.cleaned_data.get("tone", "")
-        custom = self.cleaned_data.get("tone_custom", "").strip()
+        custom = self.data.get("tone_custom", "").strip()
         if tone == "custom":
             if not custom:
                 raise forms.ValidationError("Describe the custom tone you want.")
