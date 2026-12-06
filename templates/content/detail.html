@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="d-flex flex-wrap gap-2">
         <form method="post" action="{% url 'content:regenerate_visual' draft.pk slide.slide_number %}" data-loading-text="Queueing slide regeneration...">{% csrf_token %}
           <input type="hidden" name="provider" value="{{ effective_providers.carousel_visuals }}">
-          <input type="hidden" name="art_direction" value="editorial">
+          <input type="hidden" name="art_direction" value="{{ slide.asset.art_direction|default:'editorial' }}">
           <button class="btn btn-sm btn-outline-primary" type="submit">Regenerate this slide</button>
         </form>
         {% if slide.asset and slide.asset.image %}<form method="post" action="{% url 'content:remove_visual' draft.pk slide.slide_number %}" data-loading-text="Removing image...">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove image</button></form>{% endif %}
