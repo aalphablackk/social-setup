@@ -604,3 +604,13 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Removed server-rendered `hidden` attributes from non-active carousel slides and detail panels. With JavaScript enabled, the navigator initializes and shows one slide at a time; without JavaScript, all slide content remains visible rather than silently disappearing.
 - Added a regression assertion for the second slide and its visual direction in the rendered page.
 - Commits: `dfbb887c2c0a1bec96b2b5831f55fd43d97c35cf`, `096281df6e7420f97663dcdf645668769fe9ed0c`.
+
+
+### Live brief summary and final visual UI handoff
+- Added a live creative-brief panel to the create workspace. It reflects topic, direction, tone, platform, format, audience, brand and selected research evidence as the user changes the controls.
+- Added responsive, theme-token-based styling for the summary panel and refreshed the app.css cache key to `20261206-contentstudio-cards2`.
+- Added template regression assertions for the live summary and its JavaScript update hook.
+- Custom choice fields now use `OpenChoiceField`, which preserves required validation without restricting users to the suggested list.
+- Current code commits: `83e547da0d2e75ad795ed6e0cbf670854ca8911e`, `0cf0ec3aa0a76f1de3e087a019ff0ced1b47cbe5`, `95bf8285a975b8d9b21b00e44432a0320e69912a`, `5049b75bfa059261cec5dffb44a62babc31634e3`, `b1ba156e643a15f1346e0a3020f2e7587e49c521`, `c79f777b0ab83cd27bc57a2ed2ef06e2feb32ac9`.
+- CI run #490 is queued for the later carousel fallback/test commit `096281df6e7420f97663dcdf645668769fe9ed0c`: https://github.com/aalphablackk/social-setup/actions/runs/47649193049.
+- Local Django tests and real-browser visual checks remain pending.
