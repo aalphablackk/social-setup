@@ -226,6 +226,35 @@ class CarouselVisualViewTests(TestCase):
         response = self.client.get(reverse("content:visual_job_poll", args=[job.pk]))
         self.assertEqual(response.status_code, 404)
 
+    @patch("content.views.generate_content_package")
+    def test_regenerating_carousel_marks_existing_artwork_stale(self, generate):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.background_image.save("background.png", ContentFile(sample_png()), save=False)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        generate.return_value = {
+            "ideas": [],
+            "package": {
+                "carousel": [
+                    {"number": 1, "heading": "A newly generated hook", "body": "New copy."},
+                ],
+            },
+        }
+        response = self.client.post(
+            reverse("content:regenerate", args=[self.draft.pk, "carousel"]),
+            {"provider": "gemini"},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        asset.refresh_from_db()
+        self.assertTrue(asset.is_stale)
+        self.assertEqual(asset.status, CarouselSlideAsset.Status.FAILED)
+        self.assertIn("Carousel copy changed", asset.error_message)
+        export = self.client.get(reverse("content:export_visuals", args=[self.draft.pk]))
+        self.assertRedirects(export, reverse("content:detail", args=[self.draft.pk]))
+
     def test_detail_exposes_provider_model_and_per_slide_regeneration_controls(self):
         response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
         self.assertEqual(response.status_code, 200)
