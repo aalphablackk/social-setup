@@ -224,3 +224,13 @@ The live brief summary now includes the selected objective and recognition goal 
 
 
 CI run #490 passed with **175 tests**, Django system check, migration consistency and PostgreSQL queue smoke checks. This run covers the carousel no-JavaScript fallback. The latest live-summary expansion (objective and recognition goal) is being checked separately in run #504: https://github.com/aalphablackk/social-setup/actions/runs/47649347353.
+
+## 15. Simple-English and hook-first generation update — 6 December 2026
+
+- The content-generation prompt now requires simple, everyday English across ideas and generated assets: familiar words, short sentences, active voice, plain explanations for necessary technical terms and no unnecessary jargon or corporate/academic phrasing.
+- For carousel and combined formats, slide 1 is explicitly the hook slide. The prompt requires a strong, specific opening and forbids greetings, generic introductions, definitions or background-first openings.
+- The first slide heading is normalized to the package hook after response validation. The package hook therefore appears as the actual first carousel heading.
+- Slide 1 body should deepen the hook in one or two short sentences; slide 2 must pay off the promise; later slides should add new value and form a connected story.
+- The prompt explicitly avoids fake claims, exaggerated promises and empty clickbait.
+- Regression tests cover hook normalization and prompt instructions. The new changes still require CI and local test execution; the previously reported 175-test local pass predates this update.
+- Real Gemini/OpenAI sample review is required to judge output quality beyond prompt-contract tests.
