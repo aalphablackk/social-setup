@@ -150,6 +150,17 @@ class ContentBriefFormResearchScopeTests(TestCase):
         )
 
 
+    def test_guided_fields_still_accept_custom_values(self):
+        form = ContentBriefForm(user=self.user)
+        self.assertEqual(form.fields["direction"].clean("Education"), "Education")
+        self.assertEqual(form.fields["tone"].clean("Practical"), "Practical")
+        self.assertEqual(form.fields["audience"].clean("Small business owners"), "Small business owners")
+        self.assertEqual(
+            form.fields["recognition_goal"].clean("Useful AI educator"),
+            "Useful AI educator",
+        )
+
+
 class ContentOutputValidationTests(TestCase):
     def valid_payload(self):
         return {
