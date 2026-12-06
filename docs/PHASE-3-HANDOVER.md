@@ -242,3 +242,7 @@ CI run #490 passed with **175 tests**, Django system check, migration consistenc
 - The editor is authenticated and owner-scoped; it uses the existing POST save endpoint and validation.
 - The current carousel stage is still a text/layout preview, not the final export-ready image artwork. A designed slide renderer/export workflow remains outstanding.
 - New tests cover double-hyphen cleanup, editor access, and the reduced detail page. Run the full test suite and manually review the editor on desktop/mobile and in both themes after pulling.
+
+
+### Follow-up: editor save feedback test — 6 December 2026
+The user's first local verification after the editor-page extraction found one stale test assertion. The save form and its `Saving changes...` loading label now live on the dedicated editor route, not the content detail route. The regression test now requests `content:edit` and checks the loading label there. The detail page remains responsible for regeneration/loading feedback and carousel preview. The user's reported full-suite result before this test-only correction was 177 passed / 1 failed; re-run locally after pulling the correction.
