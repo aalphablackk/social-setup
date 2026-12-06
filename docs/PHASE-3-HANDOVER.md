@@ -203,3 +203,7 @@ The shared approved-content fork helper creates the editable draft and copies al
 
 ### Follow-up — compatibility of visual brief choices
 The choice-card UI is a progressive enhancement of the existing Django fields. Tone, direction, audience and recognition goal keep accepting user-defined values (including values posted by existing clients); their preset list is guidance, not a closed vocabulary. The earlier CI runs #444 and #456 exposed a closed-choice validation regression. It was corrected and a regression test added. Latest validation run #465 is pending: https://github.com/aalphablackk/social-setup/actions/runs/47648881094.
+
+
+### Open-choice implementation correction
+The compatibility fix uses a dedicated `OpenChoiceField` subclass for direction, tone, audience and recognition goal. A prior attempt to set `validate_choice=False` did not bypass ChoiceField validation in the project's Django version and CI #465 remained red. The subclass now calls the base Field required-value validation without restricting values to the suggested choices. Verify the current branch head in CI.
