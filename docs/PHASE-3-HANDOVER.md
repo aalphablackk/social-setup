@@ -266,3 +266,10 @@ Implemented the Phase 3 visual pipeline on feature/content-engine-phase-3. The b
 Cloudinary storage is optional for local development and enabled by explicit environment credentials. Vercel image generation/upload is blocked without durable media storage. Production worker and Cloudinary verification remain deployment tasks.
 
 Verification: CI run #605 passed 196 tests on an earlier implementation snapshot. The latest source-image, stale-state, cleanup, and recovery changes still need a fresh CI run and local Windows verification. Real provider smoke tests and desktop/mobile browser acceptance are outstanding.
+
+
+## Verification and pricing handover — 6 December 2026
+
+Run #696 passed 212 tests plus Django system checks, migration consistency/application and PostgreSQL queue smoke tests on commit 03507b6a5ae2b9e243306d0d412fbdb6fdd9d4ec. Pricing-display and related UI/test refinements were added afterwards; rerun CI against the current branch head before marking Phase 3 accepted.
+
+Image pricing guidance is based on published Standard API rates checked 6 December 2026: Gemini 3.1 Flash Image about $0.067 per 1K image plus $0.50 per 1M input tokens; OpenAI gpt-image-2.6-flare $4 per 1M image input, $15 per 1M image output and $2.50 per 1M text input. The OpenAI UI shows token rates rather than a guessed per-image total. See https://ai.google.dev/gemini-api/docs/pricing and https://platform.openai.com/pricing/.
