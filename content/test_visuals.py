@@ -9,6 +9,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
+from datetime import timedelta
 from PIL import Image
 
 from content.models import ContentDraft, CarouselVisualJob, CarouselSlideAsset
@@ -16,7 +18,7 @@ from content.services.visuals import (
     build_slide_prompt,
     compose_carousel_slide,
 )
-from content.tasks import execute_carousel_visual_job
+from content.tasks import execute_carousel_visual_job, recover_stale_carousel_visual_jobs
 from content.views import _create_editable_copy
 
 
@@ -438,6 +440,19 @@ class CarouselVisualTaskTests(TestCase):
         self.assertTrue(all(asset.image and asset.background_image and asset.status == CarouselSlideAsset.Status.READY for asset in assets))
         self.assertTrue(all(asset.width == 1080 and asset.height == 1350 for asset in assets))
         self.assertEqual(generate.call_count, 2)
+
+    @patch("content.tasks.enqueue_carousel_visual_job")
+    def test_stale_running_visual_job_is_requeued(self, enqueue):
+        self.job.status = CarouselVisualJob.Status.RUNNING
+        self.job.attempt_count = 1
+        self.job.last_activity_at = timezone.now() - timedelta(hours=1)
+        self.job.save(update_fields=["status", "attempt_count", "last_activity_at"])
+        with self.captureOnCommitCallbacks(execute=True):
+            recovered = recover_stale_carousel_visual_jobs.call_local()
+        self.job.refresh_from_db()
+        self.assertEqual(recovered, 1)
+        self.assertEqual(self.job.status, CarouselVisualJob.Status.QUEUED)
+        enqueue.assert_called_once_with(self.job.pk)
 
     @patch("content.tasks.generate_composed_slide")
     def test_worker_keeps_previous_image_when_regeneration_fails(self, generate):
