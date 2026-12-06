@@ -352,4 +352,4 @@ Do not describe provider selection or image generation as complete until the UI,
 - The content brief should use structured options for common preferences (including tone), while retaining custom values for distinctive audiences, voices and positioning.
 - Provider configuration and AI actions must remain readable in light and dark themes through Workbeam design tokens rather than hard-coded light-only colors.
 - Approved content is a preserved snapshot. Building around a different angle from an approved record creates a new draft with copied research-source links; it must not overwrite the approved package or status.
-- The same immutability principle should be applied consistently to future editing and regeneration operations on approved records.
+- Manual edits, section regeneration, full-package regeneration and angle rebuilding on approved records create a separate editable draft with copied research-source associations. The approved source remains immutable.
