@@ -808,3 +808,21 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - The 215 passing tests confirm automated behavior but do not exercise a real Gemini/OpenAI API call or prove that the user's Huey worker is running.
 - Next runtime acceptance: run python manage.py run_research_worker alongside runserver, then test one real text-generation job and one single-slide image-generation job. Record whether each job stays queued, reaches running, or fails, and capture the safe error/worker output.
 - Browser session continuity still needs an end-to-end check with an already authenticated user.
+
+
+## 6 December 2026 — visible generation loading and visual job progress
+
+### User-reported UX gap
+- The user reported that generation did not visibly communicate that work was happening.
+- The shared loading overlay existed, but the shared script had an old cache-busting version; the UI also gave limited live feedback for queued visual jobs.
+
+### Changes
+- Hardened the global form-submit loading handler: capture-phase handling, explicit submitter fallback, accessible busy state, immediate button spinner/label, and forced overlay paint before navigation.
+- Bumped the shared app.js asset version so browsers request the updated loader instead of reusing a cached script.
+- Expanded queued/running carousel visual job UI with a visible spinner, animated progress indicator, current status label, and explanatory background-processing message.
+- Visual status polling now updates the displayed state and resolves terminal states before refreshing the page.
+
+### Verification boundary
+- Changes are committed on feature/content-engine-phase-3.
+- GitHub Actions must validate the updated head. Browser acceptance is still required to confirm the overlay is visible on form submission and that queued/running/completed/failed visual states are represented correctly.
+- Progress animation is intentionally indeterminate; no fake percentage is shown because the worker does not expose provider-level progress.
