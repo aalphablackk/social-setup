@@ -14,6 +14,48 @@ document.addEventListener("DOMContentLoaded", function () {
         ["id_recognition_goal", "custom-recognition-wrap"],
     ];
 
+    function enhanceChoiceCards() {
+        document.querySelectorAll("[data-choice-cards]").forEach(function (wrap) {
+            const select = wrap.querySelector("select");
+            if (!select || wrap.dataset.choiceEnhanced === "true") return;
+            const mode = wrap.dataset.choiceCards || "chips";
+            const group = document.createElement("div");
+            group.className = mode === "cards" ? "wb-choice-grid" : "wb-choice-chips";
+            group.setAttribute("role", "group");
+            group.setAttribute("aria-label", wrap.dataset.choiceLabel || "Choose an option");
+            Array.from(select.options).forEach(function (option) {
+                if (option.disabled) return;
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = mode === "cards" ? "wb-choice-card" : "wb-choice-chip";
+                button.dataset.value = option.value;
+                button.setAttribute("aria-pressed", option.selected ? "true" : "false");
+                button.textContent = option.textContent;
+                button.addEventListener("click", function () {
+                    select.value = option.value;
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                    syncChoiceCards(select, group);
+                });
+                group.appendChild(button);
+            });
+            select.classList.add("wb-choice-native");
+            select.setAttribute("aria-hidden", "true");
+            select.tabIndex = -1;
+            select.insertAdjacentElement("afterend", group);
+            wrap.dataset.choiceEnhanced = "true";
+            syncChoiceCards(select, group);
+            select.addEventListener("change", function () { syncChoiceCards(select, group); });
+        });
+    }
+
+    function syncChoiceCards(select, group) {
+        group.querySelectorAll("button[data-value]").forEach(function (button) {
+            const selected = button.dataset.value === select.value;
+            button.classList.toggle("is-selected", selected);
+            button.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+    }
+
     function filterResearchByBrand() {
         if (!brandSelect || !researchSelect) return;
         const selectedBrand = brandSelect.value
@@ -47,6 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
     brandSelect?.addEventListener("change", filterResearchByBrand);
     toneSelect?.addEventListener("change", toggleCustomTone);
     choiceFields.forEach(function (item) { toggleCustomChoice(item[0], item[1]); });
+    enhanceChoiceCards();
     filterResearchByBrand();
     toggleCustomTone();
 });
@@ -91,7 +134,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_providers:settings' %}">Provider preferences</a>
             </div>
             <div class="row g-3 align-items-end">
-                <div class="col-lg-6 wb-content-field">
+                <div class="col-lg-6 wb-content-field" data-choice-cards="cards" data-choice-label="Content direction">
                     <label class="form-label fw-semibold" for="{{ form.provider.id_for_label }}">Generate with</label>
                     {{ form.provider }}
                     {{ form.provider.errors }}
@@ -137,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         {{ form.direction_custom }}{{ form.direction_custom.errors }}
                     </div>
                 </div>
-                <div class="col-12 wb-content-field">
+                <div class="col-12 wb-content-field" data-choice-cards="chips" data-choice-label="Recognition goal">
                     <label class="form-label" for="{{ form.brief.id_for_label }}">Additional context <span class="fw-normal wb-content-muted">(optional)</span></label>
                     {{ form.brief }}{{ form.brief.errors }}
                     <div class="form-text">Share an experience, argument, challenge or point you want the content to communicate.</div>
@@ -176,7 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
             </div>
             <div class="row g-3">
-                <div class="col-md-4 wb-content-field">
+                <div class="col-md-4 wb-content-field" data-choice-cards="chips" data-choice-label="Content objective">
                     <label class="form-label" for="{{ form.objective.id_for_label }}">What should this content achieve?</label>
                     {{ form.objective }}{{ form.objective.errors }}
                 </div>
@@ -184,11 +227,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     <label class="form-label" for="{{ form.platform.id_for_label }}">Where will you share it?</label>
                     {{ form.platform }}{{ form.platform.errors }}
                 </div>
-                <div class="col-md-4 wb-content-field">
+                <div class="col-md-4 wb-content-field" data-choice-cards="chips" data-choice-label="Publishing platform">
                     <label class="form-label" for="{{ form.content_format.id_for_label }}">Content format</label>
                     {{ form.content_format }}{{ form.content_format.errors }}
                 </div>
-                <div class="col-md-6 wb-content-field">
+                <div class="col-md-6 wb-content-field" data-choice-cards="chips" data-choice-label="Tone">
                     <label class="form-label" for="{{ form.tone.id_for_label }}">Preferred tone</label>
                     {{ form.tone }}{{ form.tone.errors }}
                     <div class="form-text">Choose a starting voice or select Custom tone to describe your own.</div>
