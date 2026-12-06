@@ -418,3 +418,29 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 3. Pass the exact provider/model through the Huey worker and record it on the completed draft and usage event.
 4. Add a provider selector beside each saved-draft AI regeneration action and pass the choice through the relevant service call.
 5. Extend tests to cover request tampering, disabled providers, job persistence and historical provider attribution.
+
+
+## 6 December 2026 — Provider selection wired through text generation
+
+### Implemented
+- Added an authenticated AI Provider Settings page at `/settings/ai/settings/` for the user's Gemini/OpenAI default and operation-specific overrides.
+- The settings page only offers providers enabled by the administrator and configured with a server-side API key. API keys are never requested in the UI.
+- Linked AI Provider Settings from the Content Studio library and content creation page.
+- Added a provider selector to the initial content brief. The chosen provider and configured text model are snapshotted on `ContentGenerationJob` before enqueueing.
+- Updated the Huey worker to pass the job's provider/model through the content generation service and store the same attribution on `ContentDraft`.
+- Updated text provider methods to accept a pinned model ID, so a queued job is not silently redirected if the environment's default model changes before execution.
+- Added per-action provider selectors to saved-draft package, carousel, caption, script and angle-rebuild actions. Each action resolves its own saved operation override when the request does not explicitly choose a provider.
+- Saved the effective provider/model on the draft after a regeneration. Existing `AIUsageRecord` continues to record provider, model and task type for successful text requests.
+- Added tests for queued job provider/model snapshots, generation-service provider/model pass-through, angle rebuild attribution and the account settings workflow.
+
+### Migration conflict found and corrected
+- The first CI attempt for the provider-preference slice (run #312, commit `9d60ccf`) failed at `makemigrations --check --dry-run` because `ai_providers` already had a separate `0003_aiusage_cached_input_tokens` migration. The new preference migration introduced a second leaf.
+- Added `ai_providers.0004_merge_provider_preference`, depending on both migration leaves. Neither migration was deleted or rewritten.
+- Run #312's PostgreSQL queue smoke job passed; its MySQL job stopped at migration consistency, so it did not run migrations or the test suite.
+- CI for the corrected migration graph and the full provider-selection implementation is pending.
+
+### Remaining scope and verification
+- Local Django checks and tests have not been run from the developer's Windows checkout. Do not treat this slice as verified until the latest CI run and local migration/test commands pass.
+- Real-provider API calls have not been made. Verify Gemini and OpenAI separately with valid server-side credentials before production use.
+- Image-generation provider interfaces, asynchronous visual asset jobs, hashtag output and provenance, and deterministic carousel image composition remain unimplemented.
+- Browser acceptance is still required for account settings, initial provider selection, action-level overrides, queued status display, and saved-draft regeneration.
