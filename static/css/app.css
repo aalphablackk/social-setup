@@ -5839,3 +5839,61 @@ footer {
 .wb-content-page .form-label { margin-bottom:.4rem; }
 .wb-content-page .card h2,
 .wb-content-page .card h3 { font-weight:720; }
+
+
+/* =========================================================
+   CONTENT LIBRARY — status filters and approved work
+   ========================================================= */
+.wb-library-panel {
+    padding: 1.25rem;
+    background: var(--wb-surface);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-lg);
+    box-shadow: var(--wb-shadow-sm);
+}
+.wb-content-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-bottom: .9rem;
+    border-bottom: 1px solid var(--wb-border);
+}
+.wb-content-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .48rem .8rem;
+    color: var(--wb-text-muted);
+    background: var(--wb-surface-muted);
+    border: 1px solid transparent;
+    border-radius: var(--wb-radius-pill);
+    font-size: .82rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: color var(--wb-transition), background var(--wb-transition), border-color var(--wb-transition);
+}
+.wb-content-filter span {
+    min-width: 1.35rem;
+    padding: .08rem .35rem;
+    color: inherit;
+    background: color-mix(in srgb, var(--wb-text-muted) 12%, transparent);
+    border-radius: var(--wb-radius-pill);
+    text-align: center;
+    font-size: .72rem;
+    font-variant-numeric: tabular-nums;
+}
+.wb-content-filter:hover,
+.wb-content-filter.active {
+    color: var(--wb-primary);
+    background: var(--wb-primary-soft);
+    border-color: color-mix(in srgb, var(--wb-primary) 24%, var(--wb-border));
+}
+.wb-content-filter.active span {
+    background: color-mix(in srgb, var(--wb-primary) 15%, transparent);
+}
+@media (max-width: 575.98px) {
+    .wb-library-panel { padding: 1rem; }
+    .wb-content-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wb-content-filter { justify-content: space-between; }
+    #content-search { min-width: 0 !important; flex: 1 1 100%; }
+}
