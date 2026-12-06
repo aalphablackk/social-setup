@@ -10,7 +10,13 @@
       <p class="text-secondary mb-0">{{ draft.title }} · {{ slides|length }} slides</p>
     </div>
     {% if has_visual_assets %}
-      <a class="btn btn-outline-primary" href="{% url 'content:export_visuals' draft.pk %}"><i class="bi bi-download me-1"></i> Download all slides (.zip)</a>
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'content:recompose_visuals' draft.pk %}" data-loading-overlay="true" data-loading-title="Refreshing slide design" data-loading-copy="Workbeam is reapplying the improved typography and layout to your saved backgrounds. No new AI images are generated." data-loading-text="Refreshing...">
+          {% csrf_token %}
+          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-magic me-1"></i> Refresh typography &amp; layout</button>
+        </form>
+        <a class="btn btn-primary" href="{% url 'content:export_visuals' draft.pk %}"><i class="bi bi-download me-1"></i> Download all slides (.zip)</a>
+      </div>
     {% endif %}
   </div>
 
