@@ -189,3 +189,6 @@ GitHub Actions run #754 passed: 215 tests in 44.826 seconds, Django system check
 
 
 Final current-head CI run #754 passed 215 tests plus Django checks, migration consistency/application and PostgreSQL queue smoke checks. Real provider calls and browser/deployment acceptance remain manual.
+
+
+Final documentation-head CI run #759 passed 215 tests in 36.181 seconds, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks: https://github.com/aalphablackk/social-setup/actions/runs/47666302403.
