@@ -190,6 +190,7 @@ class CarouselSlideAsset(models.Model):
     image = models.ImageField(upload_to=carousel_asset_upload_to, blank=True)
     provider_name = models.CharField(max_length=20, blank=True)
     model_name = models.CharField(max_length=120, blank=True)
+    art_direction = models.CharField(max_length=30, choices=CarouselVisualJob.ArtDirection.choices, default=CarouselVisualJob.ArtDirection.EDITORIAL)
     prompt_version = models.CharField(max_length=32, default="carousel-visual-v1")
     prompt_hash = models.CharField(max_length=64, blank=True)
     width = models.PositiveIntegerField(default=1080)
@@ -211,6 +212,8 @@ class CarouselSlideAsset(models.Model):
             slides = self.draft.package.get("carousel", [])
             if self.slide_number < 1 or self.slide_number > len(slides):
                 raise ValidationError({"slide_number": "The selected carousel slide does not exist."})
+        if self.job_id and self.draft_id and self.job.draft_id != self.draft_id:
+            raise ValidationError({"job": "The visual job must belong to the same content draft."})
 
     def delete(self, *args, **kwargs):
         if self.image:
