@@ -115,3 +115,11 @@ The worker must run continuously for jobs to complete. A job that remains queued
 ### Verification boundary
 - Code and tests committed on feature/content-engine-phase-3.
 - CI and local test execution for this latest head are pending; browser review of the refreshed seven-slide export is still required before acceptance.
+
+
+## Centered type and audience-first writing
+
+- Final carousel typography is horizontally centered as one compact heading/body group; each line is centered independently. The text-safe zone in generated backgrounds should remain calm and avoid covering key subjects.
+- Visual prompt version: `carousel-visual-v3`. Existing exports are immutable; use the Visual Studio typography refresh or generate a fresh export to see the new composition.
+- Shared generation prompts require audience-specific, plain-language, useful writing across ideas, hooks, carousel copy, captions, explanations, CTAs and talking-head scripts. Slides should form a connected story and each visual direction must match its exact slide message.
+- Prompt guidance improves consistency but does not guarantee provider output. Review real generated samples and avoid unsupported claims, fabricated personal experiences, filler and forced engagement.
