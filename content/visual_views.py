@@ -300,6 +300,63 @@ def content_visual_studio(request, pk):
 
 
 @login_required
+@require_POST
+def content_recompose_visuals(request, pk):
+    """Reapply the current typography/layout to saved backgrounds without another AI call."""
+    draft = get_object_or_404(ContentDraft.objects.prefetch_related("carousel_assets"), pk=pk, owner=request.user)
+    draft = _editable_draft(draft)
+    slides = draft.package.get("carousel", [])
+    assets = list(draft.carousel_assets.filter(is_stale=False).exclude(background_image=""))
+    if not assets:
+        messages.error(request, "There are no saved background images to recompose yet.")
+        return redirect("content:visual_studio", pk=draft.pk)
+
+    refreshed = 0
+    failures = []
+    for asset in assets:
+        if asset.slide_number < 1 or asset.slide_number > len(slides):
+            failures.append(asset.slide_number)
+            continue
+        try:
+            asset.background_image.open("rb")
+            try:
+                background = asset.background_image.read()
+            finally:
+                asset.background_image.close()
+            rendered = compose_carousel_slide(
+                background,
+                draft=draft,
+                slide=slides[asset.slide_number - 1],
+                slide_number=asset.slide_number,
+                slide_count=len(slides),
+                art_direction=asset.art_direction,
+            )
+            old_name = asset.image.name if asset.image else ""
+            asset.image.save(
+                f"slide-{asset.slide_number:02d}-composed.png",
+                ContentFile(rendered),
+                save=False,
+            )
+            asset.status = CarouselSlideAsset.Status.READY
+            asset.is_stale = False
+            asset.error_message = ""
+            asset.width, asset.height = 1080, 1350
+            asset.save()
+            if old_name and old_name != asset.image.name:
+                asset.image.storage.delete(old_name)
+            refreshed += 1
+        except Exception:
+            logger.exception("Could not recompose visual for draft=%s slide=%s", draft.pk, asset.slide_number)
+            failures.append(asset.slide_number)
+
+    if refreshed:
+        messages.success(request, f"Updated the typography and layout on {refreshed} saved slide(s). No image-generation credits were used.")
+    if failures:
+        messages.warning(request, "Could not refresh slide(s): " + ", ".join(str(number) for number in failures))
+    return redirect("content:visual_studio", pk=draft.pk)
+
+
+@login_required
 @require_GET
 def content_download_visual(request, pk, slide_number):
     """Download one final, composed carousel slide."""
