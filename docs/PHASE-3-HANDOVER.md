@@ -278,3 +278,6 @@ Image pricing guidance is based on published Standard API rates checked 6 Decemb
 ## Latest CI correction — 6 December 2026
 
 Run #723 failed 2 test assertions and 1 test error across 213 tests. The issues were test harness placement and a pricing expectation mismatch for a deliberately custom model ID; the application correctly avoided presenting a default-model price for that custom model. The replacement failure mock is now scoped to the failure test, and pricing tests distinguish Gemini's published default model, OpenAI direct Images API standard token rates, and custom models without a reliable estimate. Run #739 is queued for the corrected head.
+
+
+Run #739 passed checks, migrations and PostgreSQL queue smoke tests; 212 of 213 tests passed. The remaining failure was a test-string mismatch: the UI says "$0.50 per 1M text/image input tokens", while the test expected a shorter phrase. The assertion has been corrected; run #740 must verify the new head.
