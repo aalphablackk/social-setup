@@ -303,8 +303,8 @@ def content_detail(request, pk):
             image_model = ""
         if provider_key == "gemini" and image_model == "gemini-3.1-flash-image":
             cost_note = (
-                "Published Standard API estimate: about $0.067 per 1K image. "
-                "Prompt input, account terms, taxes and currency conversion may add or change charges."
+                "Paid Standard API tier (no free tier for this model): about $0.067 per 1K image, "
+                "plus $0.50 per 1M text/image input tokens. Account terms, taxes and currency conversion may change charges."
             )
         elif provider_key == "openai" and image_model == "gpt-image-2.6-flare":
             cost_note = (
