@@ -341,6 +341,23 @@ class CarouselVisualTaskTests(TestCase):
         self.storage_override.disable()
         self.temp_media.cleanup()
 
+    def test_cascading_draft_deletion_removes_source_and_composed_files(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.background_image.save("background.png", ContentFile(sample_png()), save=False)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        background_name = asset.background_image.name
+        image_name = asset.image.name
+        storage = asset.image.storage
+        self.assertTrue(storage.exists(background_name))
+        self.assertTrue(storage.exists(image_name))
+        self.draft.delete()
+        self.assertFalse(storage.exists(background_name))
+        self.assertFalse(storage.exists(image_name))
+
     def test_approved_draft_fork_copies_artwork_to_an_independent_file(self):
         self.draft.status = ContentDraft.Status.APPROVED
         self.draft.save(update_fields=["status"])
