@@ -533,3 +533,10 @@ These results validate the previously pulled commit `c72a9ac`; they do not valid
 - Wrapped creation of the editable draft and copied research-source associations in a database transaction so a partial fork cannot be left behind if a provenance link fails.
 - Commit: `8581bb376f30be35e63fe1e4d78232b2693b04ba`.
 - This is included in the latest branch head; rerun the full suite locally and confirm the final CI run before acceptance.
+
+
+### Approved package snapshot isolation
+- Deep-copied the saved JSON package before applying manual edits. This avoids mutating nested Python objects on the in-memory approved record while constructing a working copy.
+- Updated the approved-edit regression test to compare a true deep snapshot of the original package.
+- Commits: `6b95178ec8648ac0524dac90002eb7a46d7b3b9c`, `44426cceaffa1149d334c97e8bdefee7d4f0bf7b`.
+- Local execution and final CI remain pending.
