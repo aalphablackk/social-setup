@@ -1,7 +1,12 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+
+logger = logging.getLogger(__name__)
 from django.db import models
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from uuid import uuid4
+import logging
 
 
 class ContentDraft(models.Model):
@@ -217,12 +222,22 @@ class CarouselSlideAsset(models.Model):
         if self.job_id and self.draft_id and self.job.draft_id != self.draft_id:
             raise ValidationError({"job": "The visual job must belong to the same content draft."})
 
-    def delete(self, *args, **kwargs):
-        if self.image:
-            self.image.delete(save=False)
-        if self.background_image:
-            self.background_image.delete(save=False)
-        return super().delete(*args, **kwargs)
-
     def __str__(self):
         return f"{self.draft} — slide {self.slide_number}"
+
+
+
+@receiver(pre_delete, sender=CarouselSlideAsset)
+def delete_carousel_slide_asset_files(sender, instance, **kwargs):
+    """Remove both source and composed images on direct or cascading deletion."""
+    for field_name in ("image", "background_image"):
+        stored_file = getattr(instance, field_name)
+        if stored_file:
+            try:
+                stored_file.delete(save=False)
+            except Exception:
+                logger.exception(
+                    "Could not delete stored carousel file for asset=%s field=%s.",
+                    instance.pk,
+                    field_name,
+                )
