@@ -17,7 +17,7 @@ from ai_providers.factory import (
     resolve_ai_provider_name,
 )
 from .forms import ContentBriefForm
-from .models import ContentDraft, ContentDraftResearchSource
+from .models import ContentDraft, ContentDraftResearchSource, CarouselVisualJob, CarouselSlideAsset
 from .services.generation import ContentGenerationError, generate_content_package
 
 
@@ -191,7 +191,8 @@ def content_detail(request, pk):
         "effective_image_model": effective_image_model,
         "carousel_visual_slides": carousel_visual_slides,
         "visual_jobs": draft.visual_jobs.all()[:5],
-        "art_direction_choices": __import__("content.models", fromlist=["CarouselVisualJob"]).CarouselVisualJob.ArtDirection.choices,
+        "art_direction_choices": CarouselVisualJob.ArtDirection.choices,
+        "has_visual_assets": draft.carousel_assets.filter(status=CarouselSlideAsset.Status.READY).exclude(image="").exists(),
         "provider_preference": preference,
     })
 
