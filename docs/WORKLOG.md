@@ -638,3 +638,21 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Django system check, migration consistency and PostgreSQL queue smoke checks passed.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47649193049
 - This verifies the carousel no-JavaScript content fallback and slide-detail assertions. The later live-summary expansion to include objective/recognition has its own run #504 in progress.
+
+## 6 December 2026 — Simple-English and hook-first carousel generation
+
+### Generation behavior
+- Strengthened the shared content-package prompt so all generated ideas and assets use simple, everyday English, short sentences, familiar words and active voice. It explicitly avoids jargon, academic/corporate language and long introductions.
+- Added a hook-first carousel rule for carousel and combined formats. Slide 1 must open with a specific, emotionally engaging hook; it cannot start with a greeting, definition, background or agenda. Slide 2 must begin paying off the opening promise, and later slides must build a connected story with new value.
+- The first carousel slide heading is normalized to the validated package hook. This makes the hook the actual first slide rather than a separate field that can be disconnected from the carousel.
+- The first-slide body remains the supporting copy and should deepen the opening in one or two short sentences. The generation prompt asks for curiosity and impact without unsupported claims, exaggerated promises or empty clickbait.
+
+### Regression coverage
+- Added validation coverage proving the first carousel heading always equals the package hook, even if the provider returns a different first-slide heading.
+- Added prompt assertions for simple-English requirements, the slide-one hook rule and the prohibition on generic introductions.
+- No database schema change or migration is expected.
+
+### Verification state
+- Before this change, the user ran the latest pulled branch locally: 175 tests passed; Django system check passed; migration consistency check reported no changes.
+- The new generation and regression-test commits have not yet been run locally or in GitHub Actions. Treat the latest code as pending verification until the new CI run and local test output are available.
+- Browser review and real Gemini/OpenAI output-quality checks are still required; prompt assertions verify the instruction contract, not subjective content quality.
