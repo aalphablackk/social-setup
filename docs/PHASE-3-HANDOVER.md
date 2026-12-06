@@ -218,3 +218,6 @@ The creation page includes a live summary panel that updates as the user edits t
 
 ### Verification update
 GitHub Actions run #481 passed: full Django suite **175 tests passed**, system check and migration consistency passed, and PostgreSQL queue smoke checks passed. It covers the interactive brief, open-choice fields and carousel workspace. Run #490 is still pending for the subsequent no-JavaScript carousel fallback and added assertion. Local Windows verification and browser review remain outstanding.
+
+
+The live brief summary now includes the selected objective and recognition goal in addition to topic, direction, tone, platform, format, audience, brand and research evidence.
