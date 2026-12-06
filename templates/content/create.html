@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!field) return fallback;
             if (field.value === "custom" && customId) {
                 const custom = document.getElementById(customId);
-                return custom && custom.value.trim() ? custom.value.trim() : "Custom " + fallback.toLowerCase();
+                return custom && custom.value.trim() ? custom.value.trim() : "Add your custom choice";
             }
             if (!field.value) return fallback;
             return field.selectedOptions && field.selectedOptions.length
