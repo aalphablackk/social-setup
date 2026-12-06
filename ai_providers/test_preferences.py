@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from ai_providers.factory import (
@@ -94,7 +95,6 @@ class AIProviderPreferenceTests(TestCase):
             )
 
     def test_anonymous_user_cannot_resolve_a_user_preference(self):
-        anonymous = get_user_model()()
-        anonymous.is_authenticated = False
+        anonymous = SimpleNamespace(is_authenticated=False)
         with self.assertRaisesMessage(ValueError, "Sign in"):
             get_user_provider_preference(anonymous)
