@@ -29,6 +29,9 @@ def _text(value, field, limit=5000, required=True):
     if not isinstance(value, str):
         raise ContentGenerationError(f"Generated field '{field}' must be text.")
     value = value.strip()
+    # Remove separator-style double hyphens while preserving normal hyphenated words.
+    value = re.sub(r"\s*--+\s*", ". ", value)
+    value = re.sub(r" {2,}", " ", value).strip()
     if required and not value:
         raise ContentGenerationError(f"Generated field '{field}' is missing.")
     if len(value) > limit:
