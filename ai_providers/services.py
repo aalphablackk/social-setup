@@ -1,3 +1,5 @@
+import base64
+import binascii
 import logging
 from decimal import Decimal
 
@@ -266,3 +268,66 @@ class OpenAIProvider:
             usage=getattr(response, "usage", None),
         )
         return text.strip()
+
+
+
+class GeminiImageProvider:
+    """Generate a single image with Gemini's native image model."""
+
+    def __init__(self):
+        api_key = settings.GEMINI_API_KEY
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is not configured.")
+        self.client = genai.Client(api_key=api_key)
+
+    def generate_image(self, prompt, *, model=None):
+        selected_model = model or getattr(
+            settings, "GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
+        )
+        interaction = self.client.interactions.create(
+            model=selected_model,
+            input=prompt,
+            response_format={
+                "type": "image",
+                "mime_type": "image/png",
+                "aspect_ratio": "4:5",
+                "image_size": "1K",
+            },
+        )
+        output = getattr(interaction, "output_image", None)
+        encoded = getattr(output, "data", None) if output else None
+        if not encoded:
+            raise ValueError("Gemini did not return an image.")
+        try:
+            return base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Gemini returned an invalid image payload.") from exc
+
+
+class OpenAIImageProvider:
+    """Generate a single image with OpenAI's Images API."""
+
+    def __init__(self):
+        api_key = settings.OPENAI_API_KEY
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY is not configured.")
+        self.client = OpenAI(api_key=api_key, max_retries=0)
+
+    def generate_image(self, prompt, *, model=None):
+        selected_model = model or getattr(
+            settings, "OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"
+        )
+        response = self.client.images.generate(
+            model=selected_model,
+            prompt=prompt,
+            size="1024x1536",
+            quality="medium",
+            output_format="png",
+        )
+        data = response.data[0].b64_json if response.data else None
+        if not data:
+            raise ValueError("OpenAI did not return an image.")
+        try:
+            return base64.b64decode(data, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("OpenAI returned an invalid image payload.") from exc
