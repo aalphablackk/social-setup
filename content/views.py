@@ -336,6 +336,14 @@ def content_detail(request, pk):
         ) if effective_providers.get("carousel_visuals") else ""
     except ValueError:
         effective_image_model = ""
+    effective_image_cost_note = next(
+        (
+            item["cost_note"]
+            for item in image_provider_choices
+            if item["key"] == effective_providers.get("carousel_visuals")
+        ),
+        "Check provider billing for current rates.",
+    )
     asset_map = {asset.slide_number: asset for asset in draft.carousel_assets.all()}
     carousel_visual_slides = [
         {
@@ -351,6 +359,7 @@ def content_detail(request, pk):
         "image_provider_choices": image_provider_choices,
         "effective_providers": effective_providers,
         "effective_image_model": effective_image_model,
+        "effective_image_cost_note": effective_image_cost_note,
         "carousel_visual_slides": carousel_visual_slides,
         "visual_jobs": draft.visual_jobs.all()[:5],
         "art_direction_choices": CarouselVisualJob.ArtDirection.choices,
