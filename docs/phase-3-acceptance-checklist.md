@@ -147,3 +147,15 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] The first-slide body deepens the hook and creates a reason to swipe without unsupported claims or empty clickbait.
 - [ ] Slide 2 pays off the opening promise; later slides add new value and form a coherent story rather than repeating points.
 - [ ] Regression tests verify first-slide hook normalization and prompt requirements; review real Gemini and OpenAI samples for quality.
+
+
+## Caption and hashtag acceptance update — 6 December 2026
+
+Implementation is present on feature/content-engine-phase-3:
+- Human-perspective caption prompt requirements and explicit anti-fabrication constraints.
+- Structured hashtag groups: niche/topic, audience/community, industry, brand and platform/context.
+- AI suggestions carry ai_suggested provenance; user-edited tags carry user_edited.
+- No platform popularity/trending/validation claim is made without a platform data source.
+- Dedicated hashtag regeneration uses the hashtags provider override.
+
+Verification is pending. Run the focused Content tests and complete suite on the current head, then review real provider outputs. Keep the relevant acceptance items unchecked until automated verification and sample review are complete.
