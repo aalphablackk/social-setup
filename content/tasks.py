@@ -241,10 +241,6 @@ def execute_carousel_visual_job(job_id):
             )
             new_image_name = asset.image.name
             asset.save()
-            if old_image_name and old_image_name != asset.image.name:
-                default_storage.delete(old_image_name)
-            if old_background_name and old_background_name != asset.background_image.name:
-                default_storage.delete(old_background_name)
         except Exception as exc:
             if new_image_name and new_image_name != old_image_name:
                 default_storage.delete(new_image_name)
@@ -266,6 +262,20 @@ def execute_carousel_visual_job(job_id):
                 "is_stale", "error_message", "updated_at",
             ])
             transient_failure = transient_failure or _retryable(exc)
+        else:
+            for old_name in (old_image_name, old_background_name):
+                if not old_name:
+                    continue
+                if old_name in (asset.image.name, asset.background_image.name):
+                    continue
+                try:
+                    default_storage.delete(old_name)
+                except Exception:
+                    logger.exception(
+                        "Could not remove replaced carousel file %s for asset=%s.",
+                        old_name,
+                        asset.pk,
+                    )
 
     if transient_failure and attempt_count < MAX_ATTEMPTS:
         CarouselVisualJob.objects.filter(pk=job_id).update(
