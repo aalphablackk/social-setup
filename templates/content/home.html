@@ -68,6 +68,7 @@
             <h3 class="h6 mb-0">{% if active_status == 'approved' %}Approved content{% elif active_status == 'draft' %}Drafts{% elif active_status == 'archived' %}Archived content{% else %}All saved content{% endif %}</h3>
             <span class="small wb-content-muted">{{ result_count }} result{{ result_count|pluralize }}</span>
         </div>
+    </section>
 
     {% if drafts %}
         <div class="row g-3">
