@@ -257,3 +257,12 @@ The user's first local verification after the editor-page extraction found one s
 - Regression tests were added for normalization, provenance, invalid tag characters, false platform-validation claims, prompt contract, editor persistence and detail UI.
 - Implementation commit range begins at 7886bdb9d668f6d01aec67a8458b1d593f25bf04 and includes follow-up UI, validation, tests and newline/provenance corrections. The current branch head must be fetched from GitHub before local pull or CI claims.
 - Verification is pending: no local Windows test output or GitHub Actions result for the latest head is recorded here. Real provider output review and browser checks remain required.
+
+
+## Phase 3 carousel visual handover — 6 December 2026
+
+Implemented the Phase 3 visual pipeline on feature/content-engine-phase-3. The branch now contains Gemini/OpenAI image adapters, provider/model snapshots, shared art direction, Huey per-slide jobs, transient retry and stale-job recovery, independently persisted source artwork and final PNG compositions, manual text re-composition, per-slide retry/replacement/removal, preview and ZIP export. Artwork is marked stale and excluded from export when AI carousel copy or art direction changes. Approved-draft forks and duplicates copy artwork to independent files; cascading deletion cleans both files.
+
+Cloudinary storage is optional for local development and enabled by explicit environment credentials. Vercel image generation/upload is blocked without durable media storage. Production worker and Cloudinary verification remain deployment tasks.
+
+Verification: CI run #605 passed 196 tests on an earlier implementation snapshot. The latest source-image, stale-state, cleanup, and recovery changes still need a fresh CI run and local Windows verification. Real provider smoke tests and desktop/mobile browser acceptance are outstanding.
