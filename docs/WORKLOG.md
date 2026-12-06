@@ -444,3 +444,12 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Real-provider API calls have not been made. Verify Gemini and OpenAI separately with valid server-side credentials before production use.
 - Image-generation provider interfaces, asynchronous visual asset jobs, hashtag output and provenance, and deterministic carousel image composition remain unimplemented.
 - Browser acceptance is still required for account settings, initial provider selection, action-level overrides, queued status display, and saved-draft regeneration.
+
+
+### Provider-selection verification — GitHub Actions run #373
+- Validated head: `273379acd643f9a4ceaacb5dd13afb728653273b`.
+- MySQL 8.4 job passed Django system checks, `makemigrations --check --dry-run`, migration application and the complete suite: **170 tests passed in 18.815 seconds**.
+- PostgreSQL 16 job passed queue schema provisioning and restricted-role queue operations.
+- This run includes the provider preference migration merge, account settings UI, initial job provider/model snapshot, Huey pass-through, saved-draft action selectors, model pinning, provider attribution and their regression tests.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47643736570
+- The latest documentation-only acceptance update follows this validated head. Local Windows checks, actual Gemini/OpenAI API smoke tests and desktop/mobile browser acceptance remain outstanding.
