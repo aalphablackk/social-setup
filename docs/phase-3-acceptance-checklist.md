@@ -223,3 +223,14 @@ A passing mocked test suite is not evidence of live provider availability, a run
 - [ ] Verify updated app.js is loaded in the browser (new cache-busting version) on desktop and mobile, in light and dark themes.
 
 The progress indicator is indeterminate by design. Do not display a numeric completion percentage unless the worker starts reporting real progress.
+
+
+### Carousel Visual Studio and session continuity — 6 December 2026
+- [ ] Open Visual Studio from a content draft and verify each slide can be navigated like the text carousel.
+- [ ] Verify generated slide artwork loads (not a broken image) in local development and production media storage.
+- [ ] Open each image full-size and download an individual slide.
+- [ ] Download the complete carousel ZIP and verify every expected image is included.
+- [ ] Verify slides with missing/stale/failed artwork show an explicit fallback state rather than a broken image.
+- [ ] Verify regeneration status updates in the dedicated page and completed assets appear after refresh.
+- [ ] Verify another authenticated user cannot view the workspace or download another owner's artwork.
+- [ ] Leave a signed-in browser idle for a representative period; confirm the sliding 14-day session policy and explicit logout behavior.
