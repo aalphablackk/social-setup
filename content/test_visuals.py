@@ -338,6 +338,46 @@ class CarouselVisualTaskTests(TestCase):
         self.draft.refresh_from_db()
         self.assertEqual(self.draft.status, ContentDraft.Status.APPROVED)
 
+    def test_editing_slide_copy_refreshes_text_overlay_without_ai_generation(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.background_image.save("background.png", ContentFile(sample_png()), save=False)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        old_image_name = asset.image.name
+        self.client.login(username="visual-task", password="pass12345")
+        response = self.client.post(
+            reverse("content:update", args=[self.draft.pk]),
+            {
+                "title": self.draft.title,
+                "hook": "A refreshed hook",
+                "caption": "A practical caption.",
+                "cta": "",
+                "explanation": "",
+                "presentation": "",
+                "claim_notes": "",
+                "slide_heading_0": "A refreshed hook",
+                "slide_body_0": "A new body that should appear on the exported image.",
+                "slide_visual_0": "A calm editorial desk scene.",
+                "slide_heading_1": "Find the repeated task",
+                "slide_body_1": "Look for work that follows the same steps each time.",
+                "slide_visual_1": "A clear workflow scene.",
+                "slide_heading_2": "Keep a human review",
+                "slide_body_2": "Check the result before you rely on it.",
+                "slide_visual_2": "A person reviewing a result.",
+            },
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        asset.refresh_from_db()
+        self.assertNotEqual(asset.image.name, old_image_name)
+        self.assertTrue(asset.background_image)
+        self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
+        self.assertEqual(asset.error_message, "")
+        with Image.open(asset.image.path) as rendered:
+            self.assertEqual(rendered.size, (1080, 1350))
+
     @patch("content.tasks.generate_composed_slide")
     def test_worker_persists_independent_slide_assets_and_completes_job(self, generate):
         generate.return_value = (sample_png(), sample_png(), "a" * 64)
