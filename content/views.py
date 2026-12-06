@@ -1,4 +1,5 @@
 from copy import deepcopy
+import logging
 import re
 
 from django.contrib import messages
@@ -21,6 +22,8 @@ from .forms import ContentBriefForm
 from .models import ContentDraft, ContentDraftResearchSource, CarouselVisualJob, CarouselSlideAsset
 from .services.generation import ContentGenerationError, generate_content_package
 from .services.visuals import compose_carousel_slide
+
+logger = logging.getLogger(__name__)
 
 
 def _copy_carousel_assets(source, target):
@@ -129,9 +132,6 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
             asset.save(update_fields=[
                 "image", "status", "is_stale", "error_message", "width", "height", "updated_at",
             ])
-            if old_image_name and old_image_name != asset.image.name:
-                asset.image.storage.delete(old_image_name)
-            refreshed += 1
         except Exception:
             if new_image_name and new_image_name != old_image_name:
                 asset.image.storage.delete(new_image_name)
@@ -141,8 +141,19 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 "Slide text changed, but the image could not be refreshed. "
                 "Regenerate or upload a replacement visual."
             )
-            asset.save(update_fields=["status", "error_message", "updated_at"])
+            asset.save(update_fields=["status", "is_stale", "error_message", "updated_at"])
             failed += 1
+        else:
+            if old_image_name and old_image_name != asset.image.name:
+                try:
+                    asset.image.storage.delete(old_image_name)
+                except Exception:
+                    logger.exception(
+                        "Could not remove replaced carousel image %s for asset=%s.",
+                        old_image_name,
+                        asset.pk,
+                    )
+            refreshed += 1
     return refreshed, failed
 
 
