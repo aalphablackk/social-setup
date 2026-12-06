@@ -630,3 +630,11 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Extended the live brief summary to reflect objective and recognition goal as well as topic, direction, tone, platform, format, audience, brand and research evidence.
 - Added template regression assertions for the objective and recognition summary fields.
 - Commits: `4b11da5f0275044e14313cf79ebeb596fc5b6ed3`, `a9d3ab8a947acb242a487777b016bd69b8138f10`.
+
+
+### CI verification — carousel fallback and preview assertions
+- GitHub Actions run #490 passed on commit `096281df6e7420f97663dcdf645668769fe9ed0c`.
+- Complete Django test suite: **175 tests passed** in 25.108 seconds.
+- Django system check, migration consistency and PostgreSQL queue smoke checks passed.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47649193049
+- This verifies the carousel no-JavaScript content fallback and slide-detail assertions. The later live-summary expansion to include objective/recognition has its own run #504 in progress.
