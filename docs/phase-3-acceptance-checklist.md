@@ -180,3 +180,10 @@ Automated verification is still pending for the newest commits. Run the complete
 GitHub Actions run #696 passed 212 tests, Django system checks, migration consistency/application and PostgreSQL queue smoke checks on commit 03507b6a5ae2b9e243306d0d412fbdb6fdd9d4ec. Provider pricing guidance and related UI/test refinements were committed after that snapshot. Keep final acceptance pending until the current head has its own successful CI run and local/browser/provider acceptance.
 
 The visual-generation UI now surfaces current public standard pricing where it can be grounded: Gemini 3.1 Flash Image approximately $0.067 per 1K output image plus input tokens; OpenAI gpt-image-2.6-flare token rates are shown rather than an invented per-image total. These are reference rates, not account-specific billing quotes. Sources: https://ai.google.dev/gemini-api/docs/pricing and https://platform.openai.com/pricing/.
+
+
+## Latest CI result — 6 December 2026
+
+<badge>Not applicable</badge>
+
+GitHub Actions run #747 passed: 215 tests, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks. Run details: https://github.com/aalphablackk/social-setup/actions/runs/47665730582. Real provider smoke tests, browser acceptance and production worker/media-storage verification remain pending; the CI suite does not make paid provider calls.
