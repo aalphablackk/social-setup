@@ -346,3 +346,18 @@ Use current provider API documentation and supported model IDs at implementation
 8. Complete local storage and production storage configuration tests, full Django suite, CI, and desktop/mobile browser acceptance.
 
 Do not describe image generation as implemented until an image is actually generated through the configured provider, persisted, previewed and exported successfully in a real local workflow.
+
+
+## Provider selection clarification — Gemini and OpenAI
+
+The user's requested "AI switch" means a provider selector, not an AI enable/disable toggle. The product must support choosing **Gemini** or **OpenAI**.
+
+- Add an account/workspace-level default provider setting (Gemini or OpenAI).
+- Add a per-capability provider override for ideas, carousel copy, captions, hashtags, talking-head scripts, AI editing and image generation.
+- Every AI action should visibly indicate the provider/model it will use. Where an override is available, expose it next to that action.
+- If a capability has no override, inherit the configured default provider.
+- Text and image generation are distinct capabilities. The chosen provider must have an implementation for that modality; do not assume the text client can generate images.
+- Validate provider configuration and model availability before enqueueing. If the selected provider is unavailable or fails, show a clear error. Never silently route to the other provider; fallback is a separately configurable, explicit policy.
+- Record the effective provider and model on each job/usage event so historical outputs remain auditable if defaults change.
+- Keep secrets in environment/server configuration. Users select configured providers; they never enter or receive API keys in ordinary feature forms.
+- The previously described AI enabled/disabled behavior is not the meaning of the user's request. A separate capability disable control may be considered as an optional product feature, but it is not a substitute for provider selection and should not be added by assumption.
