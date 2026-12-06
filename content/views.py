@@ -38,17 +38,19 @@ def _copy_carousel_assets(source, target):
             status=asset.status,
             error_message=asset.error_message,
         )
-        if asset.image:
-            asset.image.open("rb")
-            try:
-                image_bytes = asset.image.read()
-            finally:
-                asset.image.close()
-            copied.image.save(
-                f"slide-{asset.slide_number}.png",
-                ContentFile(image_bytes),
-                save=False,
-            )
+        for field_name in ("background_image", "image"):
+            source_file = getattr(asset, field_name)
+            if source_file:
+                source_file.open("rb")
+                try:
+                    image_bytes = source_file.read()
+                finally:
+                    source_file.close()
+                getattr(copied, field_name).save(
+                    f"slide-{asset.slide_number}-{field_name}.png",
+                    ContentFile(image_bytes),
+                    save=False,
+                )
         copied.full_clean()
         copied.save()
 
