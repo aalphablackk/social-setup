@@ -303,3 +303,30 @@ Final current-head CI: run #754 passed 215 tests, Django checks, migration consi
 
 
 Final documentation-head CI run #759 passed 215 tests in 36.181 seconds, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks on commit 6d8264b4f4d6c03c64b12bbf7d66f0fdb2d45a0e. Real provider calls, local Windows tests, browser acceptance and production Huey/Cloudinary verification remain outstanding.
+
+## 17. Local Windows verification and generation/authentication follow-up — 6 December 2026
+
+The user ran the following checks from the Windows development checkout after pulling the latest Phase 3 branch:
+
+- python manage.py migrate: applied content.0004_carousel_visual_assets successfully.
+- python manage.py check: no issues.
+- python manage.py makemigrations --check --dry-run: no changes detected.
+- python manage.py test --verbosity 2: 215 tests passed in 611.550 seconds.
+
+This confirms migration consistency and automated application behavior on that checkout. It does not prove live provider calls or a running background worker.
+
+### Generation runtime
+Both initial text generation and carousel visual generation are queued through the shared Huey instance. The worker entry point already present in this repository is python manage.py run_research_worker; it consumes the shared queue and loads Content tasks through ContentConfig.ready(). The web server alone is insufficient. See content-generation-jobs.md for exact Windows commands and the single-terminal run_local option.
+
+The remaining runtime check is to start the worker, submit one text-generation request, then submit one single-slide visual-generation request using configured provider credentials. Record the job state transitions and worker/provider logs without exposing secrets.
+
+### Authentication continuity
+The creation, visual-generation and polling views already use Django's authenticated-session checks. The status polling scripts explicitly send same-origin credentials, and draft/job lookups remain owner-scoped. Do not weaken these checks. Browser acceptance must verify that a user who is already signed in can navigate from the workspace to Create Content, submit generation, open an owned draft, queue visuals and poll job status without another login prompt. If a redirect to login occurs, capture the request URL/status and confirm whether the session cookie is sent; never copy cookie or CSRF values into a report.
+
+### Current status
+- Automated local tests: passed (215/215).
+- Migration/system checks: passed.
+- Live text provider call: not yet verified.
+- Live image provider call: not yet verified.
+- Background worker execution on the user's machine: not yet verified.
+- Browser authentication continuity: not yet verified.
