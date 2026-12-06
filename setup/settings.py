@@ -194,6 +194,28 @@ else:
     }
 
 
+# Optional durable media storage. Local development keeps Django's filesystem
+# storage; production can enable Cloudinary by providing all three credentials.
+CLOUDINARY_CLOUD_NAME = config("CLOUDINARY_CLOUD_NAME", default="")
+CLOUDINARY_API_KEY = config("CLOUDINARY_API_KEY", default="")
+CLOUDINARY_API_SECRET = config("CLOUDINARY_API_SECRET", default="")
+if all((CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)):
+    INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
+    CLOUDINARY_STORAGE = {
+        "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
+        "API_KEY": CLOUDINARY_API_KEY,
+        "API_SECRET": CLOUDINARY_API_SECRET,
+    }
+    STORAGES = {
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -347,6 +369,14 @@ GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 GEMINI_MODEL = config(
     "GEMINI_MODEL",
     default="gemini-3.8-flash",
+)
+GEMINI_IMAGE_MODEL = config(
+    "GEMINI_IMAGE_MODEL",
+    default="gemini-3.1-flash-image",
+)
+OPENAI_IMAGE_MODEL = config(
+    "OPENAI_IMAGE_MODEL",
+    default="gpt-image-2.6-flare",
 )
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
