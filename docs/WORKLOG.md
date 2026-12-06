@@ -374,3 +374,14 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 4. Implement the image provider abstraction, async asset generation and storage.
 5. Add UI switches, previews, per-slide regeneration and deterministic text composition.
 6. Run local tests and browser verification; update this worklog with exact command/output evidence.
+
+
+## 6 December 2026 — Clarification: AI switch means Gemini/OpenAI provider selector
+
+- User clarified that by "AI switch" they mean choosing the AI provider (Gemini or OpenAI), not enabling/disabling AI.
+- Product requirement corrected: a default provider selector in AI settings plus per-operation overrides, with the effective provider visible beside AI actions.
+- Text and image generation are separate modalities; each requires a provider implementation that actually supports the requested output.
+- No silent fallback between providers. Errors and unavailable configuration must be visible; any fallback policy must be explicitly configured and logged.
+- Preserve provider/model metadata per job and usage record. Keep API credentials server-side.
+- The earlier capability on/off switches are not part of this user requirement and must not be implemented as a substitute.
+- This is a documentation clarification only. No application code or tests changed in this correction.
