@@ -404,3 +404,128 @@ Acceptance still requires the newest CI run, local Windows tests, real Gemini/Op
 
 ### Evaluation
 Evaluate real outputs across technical education, small-business marketing, product education, personal/project lessons and evidence-backed topical explainers. Score audience recognition, specificity, originality, clarity, emotional honesty, usefulness, narrative progression, voice naturalness and factual integrity. Compare multiple briefs and providers; do not infer quality from valid JSON or one attractive sample.
+
+
+## 17. Owner-directed expansion — multi-profile engagement and monetization system
+
+The owner has clarified that Workbeam must support multiple profiles and brands and that content performance should connect audience engagement to credible monetization outcomes. This addendum expands the Phase 3 product contract. It does not claim that social OAuth connections, publishing or analytics are already implemented.
+
+### 17.1 Multi-profile operating model
+
+A single Workbeam user may manage multiple distinct identities: personal creator, professional profile, business brand, startup, freelancer, agency/client brand or organization. Every content workflow must begin with an explicit profile context or a clearly labelled independent/personal context.
+
+- Reuse Brand and BrandKnowledge as the source of brand identity, audience, products/services, voice, positioning and proof.
+- Do not assume one Workbeam account equals one social profile or one brand.
+- Keep profile-specific audience, tone, offers, links, platform strategy, content history and performance learning separate.
+- Switching the selected brand/profile must switch every downstream generation input and visible context. Never carry over another brand's products, testimonials, stories, audience assumptions or CTAs.
+- Support one brand publishing to multiple platform profiles, and one user managing multiple brands. A social profile connection must be an explicit, owner-authorized relationship to a Brand, not a replacement for Brand.
+- Independent/personal content must remain possible without forcing a business brand.
+- Agency/client access and team roles require explicit membership and authorization; they must not be simulated by allowing users to select another owner's Brand.
+
+### 17.2 Engagement is an outcome, not a generic CTA
+
+Every generated post must have a deliberate engagement design appropriate to its objective, audience and platform. The model should choose one primary audience action and, where useful, one secondary action.
+
+Supported actions include:
+- Comment with a meaningful answer, choice, experience or question.
+- Save because the content is a useful reference, checklist or process.
+- Share/send because a clearly identified person or group would benefit.
+- Reply or participate in a discussion.
+- Follow for a clearly stated future value.
+- Send a DM using a clear, honest reason and next step.
+- Visit a relevant page, register, enquire, book or purchase.
+
+A comment prompt must be answerable and specific. Prefer a genuine decision, trade-off, experience, useful example or perspective question over empty engagement bait such as "Comment YES", "Agree?", or an unrelated question. Never manufacture controversy, shame the audience or ask for comments that add no value.
+
+The post body must earn the CTA. The CTA must match what the content has delivered and the relationship stage. Avoid stacking multiple unrelated asks.
+
+### 17.3 Engagement-to-monetization journey
+
+For each content package, Workbeam should understand and expose the intended journey:
+
+1. **Discovery:** attract the right audience through relevant, specific and shareable content.
+2. **Recognition:** help the audience understand the creator/brand's perspective and expertise.
+3. **Conversation:** invite meaningful comments, replies, questions or DMs and provide a useful response path.
+4. **Trust:** deliver consistent education, evidence, demonstrations, transparent stories and proof the owner actually supplied.
+5. **Intent:** identify the appropriate next step for an interested audience member.
+6. **Conversion or relationship:** support an enquiry, booking, product/service purchase, affiliate recommendation, subscription, partnership or community action.
+7. **Retention:** give existing customers/community members reasons to return, participate and recommend.
+
+Not every post should sell. Workbeam should balance relationship-building and commercial content over a campaign or content sequence, while allowing the owner to choose a direct-response objective when appropriate.
+
+### 17.4 Monetization modes
+
+Support the monetization models that fit the selected profile. Do not assume platform-native monetization is available or that a profile is eligible.
+
+- Own products: physical goods, ecommerce, digital downloads, templates, courses and resources.
+- Services: consulting, freelancing, agency services, retainers, appointments and bookings.
+- Lead generation: qualified enquiries, quote requests, demos and discovery calls.
+- Affiliate/referral: disclosed recommendations with an owner-supplied affiliate destination and honest relationship disclosure.
+- Brand partnerships/sponsorships: sponsored posts, creator collaborations and paid partnerships with accurate disclosure.
+- Audience-supported income: memberships, subscriptions, paid communities, tips and donations.
+- Platform-native monetization: eligible creator programs, ads/revenue sharing, subscriptions, gifts/stars or similar programs where the platform and account actually support them.
+- Events and education: webinars, workshops, tickets and paid learning experiences.
+
+For each brand, let the owner define actual offers, destination URLs, price/range where appropriate, proof, availability, geographic constraints, preferred conversion action and disclosure requirements. Never invent a product, price, discount, affiliate link, eligibility status, partnership or earnings claim.
+
+### 17.5 Content purpose and monetization fit
+
+Each content package should be classified internally and shown to the user through a concise strategy summary:
+- Primary purpose: reach/discovery, education, conversation, authority, trust, lead generation, conversion, retention or community.
+- Audience stage: unfamiliar, aware, evaluating, ready to act or existing customer/member.
+- Primary engagement action and the reason it fits.
+- Monetization fit: none/relationship-building, soft bridge, lead capture, direct offer, affiliate, sponsorship, subscription or platform-native.
+- Conversion destination/action when one has been configured.
+- What to measure: comments/replies, saves, shares, profile visits, DMs, link clicks, enquiries, bookings, sales or repeat participation.
+
+The generation service must not label engagement as revenue or imply that a post generated sales without connected, attributable data.
+
+### 17.6 Comment and community companion
+
+The content package should eventually include a small conversation playbook:
+- A primary comment question that follows naturally from the post.
+- Two or three optional follow-up questions that deepen the discussion.
+- Suggested reply approaches for common response types (question, agreement, disagreement, personal example, buying intent).
+- A respectful DM bridge only when a user expresses relevant intent; no unsolicited or deceptive sales pressure.
+- A response boundary for sensitive, factual or customer-support questions that require human review.
+
+Do not auto-post replies or send DMs without explicit user authorization. Human review remains the default.
+
+### 17.7 Social profile connection model
+
+Brand-connected profile management is a product priority. The connection layer should be designed as a separate integration entity linked to Brand, with:
+- platform and platform account identifier;
+- display name/handle and profile URL;
+- owning Workbeam user and associated Brand;
+- connection state, scopes/permissions and last verified time;
+- encrypted/token-vault reference for credentials, expiry and revocation state;
+- explicit disconnect/reconnect and permission review;
+- audit history for connect, refresh, disconnect and publishing actions.
+
+Never store raw OAuth access/refresh tokens in ordinary JSON fields, templates, logs or browser storage. Use each platform's official OAuth/API requirements, supported account types, scopes, review rules and rate limits. A connection must not be represented as successful until the provider confirms it.
+
+The Phase 3 branch should establish the profile-aware content contract and user experience. Actual OAuth connections, publishing and platform API workflows remain a separately tested integration slice (currently planned under Phase 6) unless the owner explicitly reprioritizes them after provider feasibility and security review.
+
+### 17.8 Cost-aware AI operating rules
+
+- Reuse the selected Brand and active knowledge instead of asking the model to rediscover the same context.
+- Keep shared system instructions stable and place variable profile/brief data after the reusable prompt prefix where the provider supports prompt caching.
+- Prefer one well-scoped content-package request over multiple overlapping requests. Do not call AI again to produce a CTA or engagement question that can be generated in the same package.
+- Make image generation opt-in and per selected slide; never generate visuals as a hidden side effect of text generation.
+- Recompose saved backgrounds locally after text-only edits; do not pay for another image call.
+- Record text tokens and image operations separately, by user, profile/brand, operation, provider/model and draft/job where possible.
+- Display measured usage and distinguish provider-reported actual cost from configured estimates. If price or usage is unknown, say so rather than inventing a cost.
+- Add fair configurable quotas only after usage is attributable and policy is defined. Show expected operation scope before costly actions; prevent accidental duplicate submissions.
+- Do not silently downgrade models, switch providers, reduce output quality or suppress requested work to save cost.
+
+### 17.9 Acceptance scenarios
+
+Evaluate at least these distinct contexts without cross-contamination:
+1. Personal professional profile: authority, thoughtful discussion, collaborations and career opportunities.
+2. Creator profile: community, audience retention, sponsorship readiness and eligible creator monetization.
+3. Small business: customer education, enquiries, product/service sales and retention.
+4. Freelancer/agency: proof-led authority, qualified leads, consultation bookings and client-specific voice.
+5. Product/startup brand: product education, objections, demos, waitlist or trial conversion.
+6. Independent/non-commercial profile: useful conversation and community without forced monetization.
+
+For every scenario, review audience specificity, human voice, factual integrity, platform fit, comment quality, CTA relevance, offer accuracy, profile isolation and cost/usage attribution. A valid JSON response alone is not acceptance.

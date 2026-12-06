@@ -1002,3 +1002,38 @@ No new application-code behavior or migration is introduced by this documentatio
 ### Verification boundary
 - Prompt and test changes are committed on the Phase 3 feature branch.
 - Local focused/full tests and real-provider output evaluation must be run after pulling this commit. No live API call or measured cost saving is claimed by this documentation entry.
+
+
+## 6 December 2026 — owner-directed multi-profile, engagement and monetization expansion
+
+### User direction
+- Workbeam must support multiple profiles/brands, not a single assumed identity.
+- Content must deliberately invite meaningful audience interaction (especially useful comments and follow-up conversations).
+- Engagement and monetization must work together: content should support discovery, recognition, trust, intent and appropriate commercial or community outcomes.
+- The product should connect social profiles to their associated brands when the official platform integration is implemented.
+
+### Research-informed decisions
+- Buffer's 2026 analysis of 52M+ posts across 10 platforms reports that posts with creator/brand replies were associated with stronger engagement across six platforms. The report explicitly cautions that this is observational and not proof of causation, and that platform metrics/formats differ. https://buffer.com/resources/state-of-social-media-engagement-2026/
+- A 2025 Journal of Marketing Management study distinguishes informational, entertaining, remunerative and contextual branded content, and examines how these content types motivate active engagement such as comments and shares. Its authors caution that findings may not generalize to every audience/industry. https://doi.org/10.1080/0267257X.2025.2544808
+- Sprout Social's 2026 consumer/marketer report emphasizes human-generated content, platform-specific behavior and personalized customer experiences. https://sproutsocial.com/insights/data/2026-social-media-content-strategy-report/
+- Product implication: optimize for meaningful interactions and audience value, not empty comment bait or generic CTA repetition. Design conversion paths without forcing every post to sell.
+
+### Product contract added to Phase 3 plan
+- One user can manage multiple personal/business/creator/freelancer/client brand contexts; generation and learning must remain isolated by selected brand/profile.
+- Every post gets an intentional primary engagement action, with a specific answerable comment prompt where appropriate.
+- Each package should identify purpose, audience stage, intended interaction, monetization fit and configured next step.
+- Monetization models include own products/services, lead generation, affiliate/referral, sponsorship/partnership, memberships/subscriptions, events/education and platform-native programs where eligibility is actually confirmed.
+- No fabricated offers, pricing, earnings, testimonials, affiliate destinations, platform eligibility or sales attribution.
+- Add a comment/reply playbook for human-reviewed community management; do not auto-reply or DM without explicit authorization.
+- Design social profile connections as brand-linked OAuth entities with encrypted credential handling, scopes, status, expiry/revocation and audit history. Actual platform OAuth/publishing remains an integration slice requiring official API feasibility/security review; no false "connected" state.
+- Add profile-aware usage attribution, separate text/image spend, explicit visual scope, duplicate-action protection, measured costs only and fair quota policy before enforcement.
+
+### Immediate regression correction
+- CI run #862 on commit 28980b8 failed only in the full test job because the prompt's consolidated language standard no longer contained the exact compatibility phrase asserted by the existing provider-selection test. The PostgreSQL queue smoke job passed.
+- Restored the explicit wording "simple, everyday English" in the language standard while retaining the improved human-angle framework. No product behavior or schema change is intended by this compatibility correction.
+
+### Verification status
+- The user's local output reports 227/228 full-suite tests passing, with the same single prompt assertion failure in the focused and full runs; Django system check passed.
+- The CI failure is confirmed at workflow run #862: https://github.com/aalphablackk/social-setup/actions/runs/47702893857
+- The compatibility correction and this plan/worklog expansion are committed to the existing feature branch. Re-run focused content tests and full CI before treating the corrected head as green.
+- No OAuth connection, publishing, analytics, real monetization eligibility or measured revenue feature is claimed as implemented by this planning/documentation update.
