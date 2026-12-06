@@ -266,6 +266,16 @@ class CarouselVisualViewTests(TestCase):
         self.assertContains(response, "about $0.067 per 1K image")
         self.assertContains(response, "Regenerate this slide")
 
+    def test_openai_direct_image_api_rates_are_shown_when_provider_is_available(self):
+        with override_settings(
+            OPENAI_API_KEY="openai-test-key",
+            OPENAI_IMAGE_MODEL="gpt-image-2.6-flare",
+        ):
+            response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertContains(response, "Direct Images API Standard rates")
+        self.assertContains(response, "$30 per 1M image-output tokens")
+        self.assertContains(response, "$5 per 1M text-input tokens")
+
     def test_export_keeps_previous_image_when_last_regeneration_failed(self):
         asset = CarouselSlideAsset.objects.create(
             draft=self.draft,
