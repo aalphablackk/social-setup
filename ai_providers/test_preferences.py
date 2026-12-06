@@ -99,3 +99,45 @@ class AIProviderPreferenceTests(TestCase):
         anonymous = SimpleNamespace(is_authenticated=False)
         with self.assertRaisesMessage(ValueError, "Sign in"):
             get_user_provider_preference(anonymous)
+
+
+class AIProviderSettingsViewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="provider-settings-user",
+            password="test-password",
+        )
+        AIProviderSettings.objects.create(
+            gemini_enabled=True,
+            openai_enabled=True,
+            default_provider=AIProviderSettings.Provider.GEMINI,
+        )
+
+    def test_settings_page_requires_authentication(self):
+        from django.urls import reverse
+
+        response = self.client.get(reverse("ai_providers:settings"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    def test_user_can_save_default_and_operation_override(self):
+        from django.urls import reverse
+
+        self.client.login(username="provider-settings-user", password="test-password")
+        response = self.client.post(reverse("ai_providers:settings"), {
+            "default_provider": "gemini",
+            "provider_caption": "openai",
+        })
+        self.assertRedirects(response, reverse("ai_providers:settings"))
+        preference = AIProviderPreference.objects.get(user=self.user)
+        self.assertEqual(preference.default_provider, "gemini")
+        self.assertEqual(preference.operation_overrides, {"caption": "openai"})
+
+    def test_settings_page_explains_when_no_provider_is_configured(self):
+        from django.urls import reverse
+
+        with patch("ai_providers.factory.get_available_providers", return_value={}):
+            self.client.login(username="provider-settings-user", password="test-password")
+            response = self.client.get(reverse("ai_providers:settings"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No AI provider is currently enabled and configured")
