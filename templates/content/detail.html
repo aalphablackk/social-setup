@@ -6,7 +6,12 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
   <div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p></div>
   <div class="d-flex flex-wrap gap-2">
-    <form method="post" action="{% url 'content:status' draft.pk 'approved' %}" data-loading-text="Approving...">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
+    {% if draft.status == 'approved' %}
+      <span class="wb-status wb-status-active align-self-center">Approved</span>
+      <form method="post" action="{% url 'content:status' draft.pk 'draft' %}" data-loading-text="Moving to drafts...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Move to drafts</button></form>
+    {% else %}
+      <form method="post" action="{% url 'content:status' draft.pk 'approved' %}" data-loading-text="Approving...">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
+    {% endif %}
     <form method="post" action="{% url 'content:duplicate' draft.pk %}" data-loading-text="Duplicating...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
     <form method="post" action="{% url 'content:delete' draft.pk %}" data-loading-text="Deleting..." onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
   </div>
