@@ -66,6 +66,11 @@ CSRF_COOKIE_SECURE = config(
     cast=bool,
 )
 
+# Sliding inactivity window: active users stay signed in while using Workbeam.
+SESSION_COOKIE_AGE = config("SESSION_COOKIE_AGE", default=1209600, cast=int)
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS",
     default="localhost,127.0.0.1",
