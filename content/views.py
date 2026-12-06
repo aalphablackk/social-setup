@@ -345,17 +345,31 @@ def content_select_angle(request, pk):
         "content_format": draft.content_format, "tone": draft.tone,
         "audience": draft.audience, "recognition_goal": draft.recognition_goal,
     }
+    requested_provider = request.POST.get("provider", "").strip() or None
     try:
+        selected_provider = resolve_ai_provider_name(
+            user=request.user,
+            operation="content_package",
+            provider_name=requested_provider,
+        )
+        selected_model = get_provider_model_name(selected_provider)
         generated = generate_content_package(
             user=request.user, brief=brief, brand=draft.brand, finding=finding,
             selected_angle=selected,
+            provider_name=selected_provider,
+            model_name=selected_model,
+            operation="content_package",
         )
-    except ContentGenerationError as exc:
+    except (ContentGenerationError, ValueError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
     draft.selected_angle = selected
     draft.title = selected["title"]
     draft.package = {**generated["package"], "ideas": ideas}
-    draft.save(update_fields=["selected_angle", "title", "package", "updated_at"])
+    draft.ai_provider = selected_provider
+    draft.ai_model = selected_model
+    draft.save(update_fields=[
+        "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
+    ])
     messages.success(request, "Content has been rebuilt around your selected angle.")
     return redirect("content:detail", pk=pk)
