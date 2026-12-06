@@ -192,3 +192,23 @@ Final current-head CI run #754 passed 215 tests plus Django checks, migration co
 
 
 Final documentation-head CI run #759 passed 215 tests in 36.181 seconds, Django system checks, migration consistency/application and PostgreSQL least-privilege queue smoke checks: https://github.com/aalphablackk/social-setup/actions/runs/47666302403.
+
+## Generation runtime and authentication continuity — 6 December 2026
+
+### Automated local verification reported by the user
+- [x] python manage.py migrate applied content.0004_carousel_visual_assets.
+- [x] python manage.py check reported no issues.
+- [x] python manage.py makemigrations --check --dry-run reported no changes.
+- [x] python manage.py test --verbosity 2 passed all 215 tests (611.550 seconds).
+
+### Runtime/browser checks still required
+- [ ] Start the web server and the shared worker in separate terminals using python manage.py runserver and python manage.py run_research_worker.
+- [ ] Submit a real text-generation request with a configured provider; confirm job transitions queued → running → completed and a draft is saved.
+- [ ] Submit a one-slide visual-generation request; confirm the worker consumes the job and persists the final image.
+- [ ] Confirm a queued job does not remain queued because the worker is stopped or using a different environment/queue.
+- [ ] While already signed in, navigate to Create Content, submit a generation request, open the owned draft, generate visuals and poll both job statuses without being redirected to login.
+- [ ] Confirm an anonymous user is still redirected to login and a different authenticated user still cannot access another user's draft/job.
+- [ ] If an authenticated user is redirected to login, inspect the request host and whether the browser sends its session cookie; do not weaken authentication or owner checks as a workaround.
+- [ ] Review the real provider failure message and worker log for configuration/model/API errors without exposing API keys.
+
+A passing mocked test suite is not evidence of live provider availability, a running Huey consumer or successful browser session continuity. Keep these runtime items unchecked until they are observed.
