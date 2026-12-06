@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 from dashboard.views import home, landing
@@ -13,3 +15,6 @@ urlpatterns = [
     path("content/", include("content.urls")),
     path("settings/ai/", include("ai_providers.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
