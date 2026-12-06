@@ -8,6 +8,13 @@ from ai_providers.factory import get_available_providers, get_user_provider_pref
 from .models import ContentDraft
 
 
+class OpenChoiceField(forms.ChoiceField):
+    """Render suggested options while accepting user-defined values."""
+
+    def validate(self, value):
+        forms.Field.validate(self, value)
+
+
 class ContentBriefForm(forms.Form):
     brand = forms.ModelChoiceField(
         queryset=Brand.objects.none(),
@@ -32,7 +39,7 @@ class ContentBriefForm(forms.Form):
         ("community", "Start a community conversation"),
         ("custom", "Custom direction…"),
     ]
-    direction = forms.ChoiceField(choices=DIRECTION_CHOICES, required=False)
+    direction = OpenChoiceField(choices=DIRECTION_CHOICES, required=False)
     direction_custom = forms.CharField(max_length=120, required=False, label="Describe your direction")
     brief = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
     objective = forms.ChoiceField(choices=ContentDraft.Objective.choices)
@@ -55,7 +62,7 @@ class ContentBriefForm(forms.Form):
         ("witty", "Witty and playful"),
         ("custom", "Custom tone…"),
     ]
-    tone = forms.ChoiceField(choices=TONE_CHOICES, required=False)
+    tone = OpenChoiceField(choices=TONE_CHOICES, required=False)
     tone_custom = forms.CharField(max_length=80, required=False, label="Describe your tone")
     AUDIENCE_CHOICES = [
         ("", "Use brand audience / let Workbeam infer"),
@@ -70,7 +77,7 @@ class ContentBriefForm(forms.Form):
         ("existing customers", "Existing customers"),
         ("custom", "Custom audience…"),
     ]
-    audience = forms.ChoiceField(choices=AUDIENCE_CHOICES, required=False)
+    audience = OpenChoiceField(choices=AUDIENCE_CHOICES, required=False)
     audience_custom = forms.CharField(
         required=False, widget=forms.Textarea(attrs={"rows": 2}), label="Describe your audience"
     )
@@ -85,7 +92,7 @@ class ContentBriefForm(forms.Form):
         ("business problem-solver", "A business problem-solver"),
         ("custom", "Custom recognition goal…"),
     ]
-    recognition_goal = forms.ChoiceField(choices=RECOGNITION_CHOICES, required=False)
+    recognition_goal = OpenChoiceField(choices=RECOGNITION_CHOICES, required=False)
     recognition_goal_custom = forms.CharField(
         required=False, widget=forms.Textarea(attrs={"rows": 2}),
         label="Describe your recognition goal",
@@ -93,11 +100,6 @@ class ContentBriefForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        # Presets are suggestions, not a closed vocabulary. Keep accepting
-        # custom values from existing clients and direct form submissions.
-        for field_name in ("direction", "tone", "audience", "recognition_goal"):
-            self.fields[field_name].validate_choice = False
-
         available_providers = get_available_providers()
         self.fields["provider"].choices = list(available_providers.items())
         preference = get_user_provider_preference(user)
