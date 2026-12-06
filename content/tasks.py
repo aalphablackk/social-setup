@@ -1,6 +1,8 @@
 import logging
 from datetime import timedelta
 
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 from huey import RetryTask, crontab
@@ -8,8 +10,12 @@ from huey import RetryTask, crontab
 from research.queue import huey
 from research.models import ResearchFinding
 from brands.models import Brand
-from .models import ContentDraft, ContentDraftResearchSource, ContentGenerationJob
+from .models import (
+    ContentDraft, ContentDraftResearchSource, ContentGenerationJob,
+    CarouselVisualJob, CarouselSlideAsset,
+)
 from .services.generation import ContentGenerationError, generate_content_package
+from .services.visuals import generate_composed_slide
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
@@ -146,4 +152,184 @@ def recover_stale_content_jobs():
             recovered += 1
     if recovered:
         logger.info("Re-enqueued %s stale content generation job(s).", recovered)
+    return recovered
+
+
+
+@huey.task()
+def execute_carousel_visual_job(job_id):
+    now = timezone.now()
+    with transaction.atomic():
+        job = CarouselVisualJob.objects.select_for_update().select_related("draft", "owner").filter(pk=job_id).first()
+        if not job or job.status in (
+            CarouselVisualJob.Status.COMPLETED,
+            CarouselVisualJob.Status.PARTIAL,
+            CarouselVisualJob.Status.FAILED,
+        ):
+            return job_id
+        if job.status == CarouselVisualJob.Status.RUNNING:
+            return job_id
+        job.status = CarouselVisualJob.Status.RUNNING
+        job.attempt_count += 1
+        job.started_at = job.started_at or now
+        job.last_activity_at = now
+        job.error_message = ""
+        job.save(update_fields=[
+            "status", "attempt_count", "started_at", "last_activity_at", "error_message",
+        ])
+        attempt_count = job.attempt_count
+        draft = job.draft
+        owner = job.owner
+        slide_numbers = list(job.slide_numbers)
+        provider_name = job.provider_name
+        model_name = job.model_name
+        art_direction = job.art_direction
+
+    slides = draft.package.get("carousel", [])
+    transient_failure = False
+    for slide_number in slide_numbers:
+        slide = slides[slide_number - 1]
+        asset, _created = CarouselSlideAsset.objects.get_or_create(
+            draft=draft,
+            slide_number=slide_number,
+            defaults={
+                "job": job,
+                "status": CarouselSlideAsset.Status.FAILED,
+                "error_message": "Waiting for image generation.",
+            },
+        )
+        if (
+            asset.job_id == job.pk
+            and asset.status == CarouselSlideAsset.Status.READY
+            and asset.image
+        ):
+            continue
+        try:
+            rendered, prompt_hash = generate_composed_slide(
+                draft=draft,
+                slide=slide,
+                slide_number=slide_number,
+                slide_count=len(slides),
+                provider_name=provider_name,
+                model_name=model_name,
+                art_direction=art_direction,
+            )
+            old_image_name = asset.image.name if asset.image else ""
+            asset.job = job
+            asset.provider_name = provider_name
+            asset.model_name = model_name
+            asset.prompt_version = "carousel-visual-v1"
+            asset.prompt_hash = prompt_hash
+            asset.width = 1080
+            asset.height = 1350
+            asset.status = CarouselSlideAsset.Status.READY
+            asset.error_message = ""
+            asset.image.save(
+                f"slide-{slide_number}.png",
+                ContentFile(rendered),
+                save=False,
+            )
+            asset.save()
+            if old_image_name and old_image_name != asset.image.name:
+                default_storage.delete(old_image_name)
+        except Exception as exc:
+            logger.exception(
+                "Carousel visual generation failed for job=%s slide=%s.",
+                job.pk,
+                slide_number,
+            )
+            asset.job = job
+            asset.provider_name = provider_name
+            asset.model_name = model_name
+            asset.status = CarouselSlideAsset.Status.FAILED
+            asset.error_message = "This slide could not be generated. You can retry it."
+            asset.save(update_fields=[
+                "job", "provider_name", "model_name", "status",
+                "error_message", "updated_at",
+            ])
+            transient_failure = transient_failure or _retryable(exc)
+
+    if transient_failure and attempt_count < MAX_ATTEMPTS:
+        CarouselVisualJob.objects.filter(pk=job_id).update(
+            status=CarouselVisualJob.Status.QUEUED,
+            last_activity_at=timezone.now(),
+            error_message="A temporary image-provider issue occurred. Workbeam will retry.",
+        )
+        raise RetryTask(delay=30 * attempt_count)
+
+    ready_count = CarouselSlideAsset.objects.filter(
+        job=job,
+        status=CarouselSlideAsset.Status.READY,
+        image__gt="",
+    ).count()
+    failed_count = CarouselSlideAsset.objects.filter(
+        job=job,
+        status=CarouselSlideAsset.Status.FAILED,
+    ).count()
+    if ready_count == len(slide_numbers):
+        final_status = CarouselVisualJob.Status.COMPLETED
+        error_message = ""
+    elif ready_count:
+        final_status = CarouselVisualJob.Status.PARTIAL
+        error_message = f"{failed_count} slide visual(s) need another attempt."
+    else:
+        final_status = CarouselVisualJob.Status.FAILED
+        error_message = "No slide visuals were generated. You can retry the failed slides."
+    CarouselVisualJob.objects.filter(pk=job_id).update(
+        status=final_status,
+        error_message=error_message,
+        completed_at=timezone.now(),
+        last_activity_at=timezone.now(),
+    )
+    return job_id
+
+
+def enqueue_carousel_visual_job(job_id):
+    result = execute_carousel_visual_job(job_id)
+    CarouselVisualJob.objects.filter(pk=job_id).update(task_id=result.id)
+    return result
+
+
+@huey.periodic_task(crontab(minute="*/5"))
+def recover_stale_carousel_visual_jobs():
+    cutoff = timezone.now() - STALE_AFTER
+    ids = list(CarouselVisualJob.objects.filter(
+        status__in=[CarouselVisualJob.Status.QUEUED, CarouselVisualJob.Status.RUNNING],
+        last_activity_at__lt=cutoff,
+    ).values_list("pk", flat=True))
+    recovered = 0
+    for job_id in ids:
+        with transaction.atomic():
+            job = CarouselVisualJob.objects.select_for_update().filter(pk=job_id).first()
+            if not job or job.status not in (
+                CarouselVisualJob.Status.QUEUED,
+                CarouselVisualJob.Status.RUNNING,
+            ):
+                continue
+            if job.attempt_count >= MAX_ATTEMPTS:
+                ready_count = job.assets.filter(
+                    status=CarouselSlideAsset.Status.READY,
+                    image__gt="",
+                ).count()
+                job.status = (
+                    CarouselVisualJob.Status.PARTIAL
+                    if ready_count else CarouselVisualJob.Status.FAILED
+                )
+                job.error_message = "Visual generation stopped unexpectedly. Retry any failed slides."
+                job.completed_at = timezone.now()
+                job.last_activity_at = timezone.now()
+                job.save(update_fields=[
+                    "status", "error_message", "completed_at", "last_activity_at",
+                ])
+                continue
+            job.status = CarouselVisualJob.Status.QUEUED
+            job.error_message = ""
+            job.last_activity_at = timezone.now()
+            job.save(update_fields=["status", "error_message", "last_activity_at"])
+            transaction.on_commit(
+                lambda queued_id=job.pk: enqueue_carousel_visual_job(queued_id)
+            )
+            recovered += 1
+    if recovered:
+        logger.info("Re-enqueued %s stale carousel visual job(s).", recovered)
     return recovered
