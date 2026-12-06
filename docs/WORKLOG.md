@@ -709,3 +709,30 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - This work has not yet been run in the developer's local Windows checkout or confirmed by a GitHub Actions run at the new branch head.
 - Real Gemini/OpenAI sample review is still required to assess caption quality and hashtag relevance beyond prompt and schema tests.
 - No claim is made that hashtags have measured popularity, reach or trending status.
+
+
+## 6 December 2026 — Carousel visual-generation workflow
+
+### Implemented
+- Added separate Gemini and OpenAI image-generation adapters. The image operation resolves its own provider/model through the existing per-operation preference system and does not silently switch providers.
+- Added persistent CarouselVisualJob and CarouselSlideAsset records, with owner/draft scope, provider/model snapshots, slide selection, art direction, status, prompt version/hash, dimensions, retry count and activity timestamps.
+- Added queued per-slide generation through the shared Huey worker, partial-failure handling, retry of transient provider failures and stale-job recovery.
+- Added Gemini 3.1 Flash Image and OpenAI image model configuration through server-side settings.
+- Added independent source-artwork and final-composition files. Pillow produces a consistent 1080 × 1350 PNG and renders the exact editable slide heading/body separately from the generated background.
+- Manual copy edits recompose the saved source artwork locally without another image-generation call. Visual-direction changes and AI carousel/angle rebuilds mark old artwork stale so it cannot be exported as if it matched the new copy.
+- Added per-slide regeneration, upload replacement, remove, status polling and ZIP export. Replacement uploads are validated and normalized before composition.
+- Approved-draft forks and duplicate drafts copy source and composed artwork into independent owner/draft-scoped files. Direct and cascading deletion clean both stored files.
+- Added optional Cloudinary media storage configuration. Vercel visual generation/upload is blocked until durable media storage credentials are configured; local development retains filesystem storage.
+- The UI displays provider/model, shared art direction, slide selection, background job status, preview, replacement/removal actions and a clear provider-billing caveat. Workbeam does not invent an account-specific image cost estimate.
+
+### Regression coverage added
+- Gemini/OpenAI image adapter payload decoding and provider resolution.
+- Prompt art direction, text-free background instructions and deterministic 4:5 composition.
+- Job ownership, slide validation, selected-slide queueing, duplicate-job prevention and approved-content forking.
+- Per-slide asset persistence, replacement/removal, ZIP export, stale-image exclusion, local text recomposition, independent file copying and cascading file cleanup.
+- Worker partial failure, previous-image preservation and stale-job recovery.
+
+### Verification boundary
+- CI run #605 passed 196 tests for the earlier visual implementation snapshot.
+- Further source-artwork, stale-state, file-cleanup, provider-selector and recovery changes have been added since that run. A fresh CI run on the current head is required before calling this slice verified.
+- Real Gemini/OpenAI image API smoke tests, provider billing review, desktop/mobile browser acceptance and production Huey/Cloudinary deployment verification remain outstanding.
