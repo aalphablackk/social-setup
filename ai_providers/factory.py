@@ -1,12 +1,19 @@
 from django.conf import settings
 
 from ai_providers.models import AIProviderPreference, AIProviderSettings
-from ai_providers.services import GeminiProvider, OpenAIProvider
+from ai_providers.services import (
+    GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
+)
 
 
 PROVIDERS = {
     "gemini": GeminiProvider,
     "openai": OpenAIProvider,
+}
+
+IMAGE_PROVIDERS = {
+    "gemini": GeminiImageProvider,
+    "openai": OpenAIImageProvider,
 }
 
 
@@ -104,4 +111,33 @@ def get_ai_provider(provider_name=None, *, user=None, operation=None):
     if provider_class is None:
         raise ValueError("Unsupported AI provider.")
 
+    return provider_class()
+
+
+
+def get_image_model_name(provider_name):
+    """Return the configured image model ID for the selected provider."""
+    if provider_name not in IMAGE_PROVIDERS:
+        raise ValueError("Unsupported image provider.")
+    defaults = {
+        "gemini": "gemini-3.1-flash-image",
+        "openai": "gpt-image-2.6-flare",
+    }
+    return getattr(
+        settings,
+        f"{provider_name.upper()}_IMAGE_MODEL",
+        defaults[provider_name],
+    )
+
+
+def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_visuals"):
+    """Resolve an enabled provider without silently switching modalities/providers."""
+    selected = resolve_ai_provider_name(
+        user=user,
+        operation=operation,
+        provider_name=provider_name,
+    )
+    provider_class = IMAGE_PROVIDERS.get(selected)
+    if provider_class is None:
+        raise ValueError("The selected provider does not support image generation.")
     return provider_class()
