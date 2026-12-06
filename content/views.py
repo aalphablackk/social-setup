@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -181,7 +183,7 @@ def content_update(request, pk):
         messages.error(request, "Enter a title of 200 characters or fewer.")
         return redirect("content:detail", pk=pk)
 
-    package = dict(draft.package)
+    package = deepcopy(draft.package)
     text_limits = {
         "hook": 500, "caption": 5000, "cta": 500,
         "explanation": 1800, "presentation": 1800, "claim_notes": 1500,
