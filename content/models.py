@@ -107,6 +107,13 @@ def carousel_asset_upload_to(instance, filename):
 
 
 class CarouselVisualJob(models.Model):
+    class ArtDirection(models.TextChoices):
+        EDITORIAL = "editorial", "Editorial photography"
+        MINIMAL = "minimal", "Minimal and clean"
+        BOLD = "bold", "Bold graphic illustration"
+        WARM = "warm", "Warm lifestyle photography"
+        ABSTRACT = "abstract", "Abstract 3D forms"
+
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
         RUNNING = "running", "Running"
@@ -126,6 +133,7 @@ class CarouselVisualJob(models.Model):
     )
     provider_name = models.CharField(max_length=20)
     model_name = models.CharField(max_length=120)
+    art_direction = models.CharField(max_length=30, choices=ArtDirection.choices, default=ArtDirection.EDITORIAL)
     slide_numbers = models.JSONField(default=list)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED, db_index=True)
     task_id = models.CharField(max_length=64, blank=True)
