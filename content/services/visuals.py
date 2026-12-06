@@ -182,4 +182,4 @@ def generate_composed_slide(*, draft, slide, slide_number, slide_count, provider
         slide_number=slide_number,
         slide_count=slide_count,
     )
-    return rendered, hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    return generated, rendered, hashlib.sha256(prompt.encode("utf-8")).hexdigest()
