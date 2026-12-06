@@ -31,43 +31,50 @@ themeToggle?.addEventListener("click", () => {
 });
 
 
-// Progressive loading feedback for longer-running form submissions.
-// Forms opt in with data-loading-overlay or data-loading-text.
+// Reliable loading feedback for long-running Workbeam actions.
+// Use capture phase so the overlay is shown before other submit handlers run.
 document.addEventListener("submit", (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
     if (form.dataset.loadingHandled === "true") return;
 
     const submitter = event.submitter || form.querySelector(
-        'button[type="submit"], input[type="submit"]'
+        'button[type="submit"], button:not([type]), input[type="submit"]'
     );
-    if (!submitter) return;
+    const wantsOverlay = form.dataset.loadingOverlay === "true";
+    const loadingText = form.dataset.loadingText || "Working...";
 
+    if (!submitter && !wantsOverlay) return;
     form.dataset.loadingHandled = "true";
-    submitter.disabled = true;
 
-    if (submitter instanceof HTMLButtonElement) {
-        submitter.dataset.originalContent = submitter.innerHTML;
-        submitter.innerHTML = `
-            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-            <span>${form.dataset.loadingText || "Working..."}</span>
-        `;
-    } else if (submitter instanceof HTMLInputElement) {
-        submitter.dataset.originalValue = submitter.value;
-        submitter.value = form.dataset.loadingText || "Working...";
+    if (submitter) {
+        submitter.disabled = true;
+        submitter.setAttribute("aria-busy", "true");
+        if (submitter instanceof HTMLButtonElement) {
+            submitter.dataset.originalContent = submitter.innerHTML;
+            submitter.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                <span>${loadingText}</span>
+            `;
+        } else if (submitter instanceof HTMLInputElement) {
+            submitter.dataset.originalValue = submitter.value;
+            submitter.value = loadingText;
+        }
     }
 
-    if (form.dataset.loadingOverlay === "true") {
+    if (wantsOverlay) {
         const overlay = document.getElementById("wbLoadingOverlay");
         const title = document.getElementById("wbLoadingTitle");
         const copy = document.getElementById("wbLoadingCopy");
-
         if (overlay) {
-            if (title) title.textContent = form.dataset.loadingTitle || "Working on your request";
-            if (copy) copy.textContent = form.dataset.loadingCopy || "Please keep this page open. This may take a moment.";
+            if (title) title.textContent = form.dataset.loadingTitle || "Workbeam is working";
+            if (copy) copy.textContent = form.dataset.loadingCopy || "Your request is being submitted. Please keep this page open.";
             overlay.hidden = false;
+            overlay.removeAttribute("hidden");
             overlay.setAttribute("aria-hidden", "false");
             document.body.classList.add("wb-is-loading");
+            // Force a paint before the browser starts the navigation/request.
+            overlay.getBoundingClientRect();
         }
     }
-});
+}, true);
