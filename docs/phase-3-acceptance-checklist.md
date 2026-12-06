@@ -70,15 +70,19 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - No auto-publishing, scheduling, social-account integrations, analytics, project ingestion or rendered video/voice is part of Phase 3.
 
 
-## Expanded acceptance — AI switches, caption quality, hashtags and carousel images
+## Expanded acceptance — provider selection, caption quality, hashtags and carousel visuals
 
-### Capability switches and no-AI behavior
-- [ ] Each AI-assisted capability has its own visible, accessible on/off control: ideas, carousel copy, caption, hashtags, talking-head script, visuals and AI editing assistance where offered.
-- [ ] New briefs default to AI enabled, but users can disable capabilities independently.
-- [ ] Disabling one capability does not disable unrelated capabilities.
-- [ ] Server-side tests prove a disabled capability never calls the AI provider or queues an AI task.
-- [ ] Manual-only content can be created, saved, edited and reopened without provider credentials.
-- [ ] AI actions are explicit; saving a manual edit never triggers hidden generation.
+### Gemini/OpenAI provider selection
+- [ ] Account-level AI settings allow selecting Gemini or OpenAI as the default provider.
+- [ ] Each AI-assisted operation clearly displays its effective provider.
+- [ ] Per-operation overrides work independently for ideas, carousel copy, captions, hashtags, talking-head scripts, AI-assisted editing and visuals.
+- [ ] Operations without an override inherit the account default.
+- [ ] A provider disabled by the administrator or missing required credentials is unavailable with a clear explanation.
+- [ ] No silent fallback occurs between Gemini and OpenAI.
+- [ ] The selected provider and model are recorded on the generation job and resulting draft/usage record.
+- [ ] Changing the account default does not rewrite the provider metadata of completed jobs or drafts.
+- [ ] Provider API keys remain server-side and are never exposed in rendered HTML or client-side JavaScript.
+- [ ] Automated tests cover preference inheritance, operation override precedence, disabled providers and ownership.
 
 ### Caption and hashtag quality
 - [ ] Captions use a concrete human perspective, recognizable audience tension and a useful takeaway.
@@ -89,8 +93,8 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] No hashtag volume, reach, popularity or trending claim appears without a dated platform/analytics source.
 
 ### Carousel visual workflow
-- [ ] Text-only carousel creation remains available without image-generation calls.
-- [ ] User explicitly starts image generation and sees the selected slide count/scope.
+- [ ] Text-only carousel creation remains available; visual generation is a separate explicit action.
+- [ ] The user sees the selected provider, slide count/scope and any available cost information before starting image generation.
 - [ ] Each slide receives an independently stored image asset and generation status.
 - [ ] Visual style remains coherent across slides using shared art direction.
 - [ ] Exact slide text is rendered separately from the generated visual and remains editable.
@@ -99,17 +103,3 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] Image assets persist across server restarts and are owner-scoped.
 - [ ] Preview, image replacement/removal and final export work in a real local browser workflow.
 - [ ] Production remote storage is configured and verified before deployment claims are made.
-
-
-
-## Provider selection acceptance — Gemini and OpenAI
-
-- [ ] Account/workspace AI settings allow selecting Gemini or OpenAI as the default provider.
-- [ ] Each AI-assisted operation clearly displays its effective provider.
-- [ ] Per-operation provider overrides work independently for ideas, carousel copy, captions, hashtags, talking-head scripts, AI editing and visuals.
-- [ ] Operations without an override inherit the account/workspace default.
-- [ ] Image generation resolves to a supported image-generation implementation for the selected provider; text-generation methods are never misused for image output.
-- [ ] Missing credentials, unsupported models, rate limits and provider errors are surfaced clearly.
-- [ ] No silent provider fallback occurs; any fallback requires an explicit, visible setting and is recorded.
-- [ ] Job and usage records retain effective provider/model metadata even if the default provider is changed later.
-- [ ] Provider API keys remain server-side and are never exposed in rendered HTML or client-side JavaScript.
