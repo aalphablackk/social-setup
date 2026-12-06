@@ -339,3 +339,17 @@ class ContentLibraryViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["active_status"], "all")
         self.assertEqual(response.context["result_count"], 3)
+
+    def test_owner_can_move_approved_content_back_to_drafts(self):
+        response = self.client.post(
+            reverse("content:status", args=[self.approved.pk, ContentDraft.Status.DRAFT])
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.approved.pk]))
+        self.approved.refresh_from_db()
+        self.assertEqual(self.approved.status, ContentDraft.Status.DRAFT)
+
+    def test_approved_content_detail_shows_approved_state_and_return_action(self):
+        response = self.client.get(reverse("content:detail", args=[self.approved.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Approved")
+        self.assertContains(response, "Move to drafts")
