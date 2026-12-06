@@ -270,7 +270,7 @@ JSON schema:
  "package":{{
   "hook":"",
   "carousel":[{{"number":1,"heading":"","body":"","visual_direction":""}}],
-  "caption":"","hashtags":[{"category":"niche_topic","tags":[""],"provenance":"ai_suggested"}],
+  "caption":"","hashtags":[{{"category":"niche_topic","tags":[""],"provenance":"ai_suggested"}}],
   "cta":"","explanation":"","presentation":"","claim_notes":"",
   "talking_head":{{"spoken_hook":"","script":"","beats":[""],"on_screen_text":[""],"closing":"","delivery_notes":""}}
  }}
