@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from django import forms
 
 from brands.models import Brand
@@ -26,7 +28,22 @@ class ContentBriefForm(forms.Form):
         ("facebook", "Facebook"), ("x", "X"), ("tiktok", "TikTok"),
     ])
     content_format = forms.ChoiceField(choices=ContentDraft.Format.choices)
-    tone = forms.CharField(max_length=80, required=False)
+    TONE_CHOICES = [
+        ("", "Let Workbeam choose"),
+        ("conversational", "Conversational and natural"),
+        ("professional", "Professional and polished"),
+        ("authoritative", "Confident and authoritative"),
+        ("educational", "Clear and educational"),
+        ("thoughtful", "Thoughtful and reflective"),
+        ("storytelling", "Personal storytelling"),
+        ("bold", "Bold and opinionated"),
+        ("empathetic", "Warm and empathetic"),
+        ("persuasive", "Persuasive, not pushy"),
+        ("witty", "Witty and playful"),
+        ("custom", "Custom tone…"),
+    ]
+    tone = forms.ChoiceField(choices=TONE_CHOICES, required=False)
+    tone_custom = forms.CharField(max_length=80, required=False, label="Describe your tone")
     audience = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}))
     provider = forms.ChoiceField(choices=(), label="AI provider")
     recognition_goal = forms.CharField(
@@ -55,7 +72,31 @@ class ContentBriefForm(forms.Form):
         self.fields["brand"].queryset = Brand.objects.filter(
             created_by=user, is_active=True
         )
-        self.fields["research_finding"].queryset = ResearchFinding.objects.filter(
+        findings = ResearchFinding.objects.filter(
             session__created_by=user,
             session__status="completed",
-        ).select_related("session")
+        ).select_related("session", "session__brand")
+
+        selected_brand_id = (self.data.get("brand") if self.is_bound else self.initial.get("brand"))
+        if selected_brand_id:
+            findings = findings.filter(session__brand_id=selected_brand_id)
+
+        self.fields["research_finding"].queryset = findings
+        grouped = defaultdict(list)
+        for finding in findings:
+            brand_name = finding.session.brand.name if finding.session.brand_id else "Independent research"
+            label = finding.topic or finding.finding[:110]
+            grouped[brand_name].append((finding.pk, label))
+        self.fields["research_finding"].choices = [
+            ("", self.fields["research_finding"].empty_label or "No research source"),
+            *[(brand_name, options) for brand_name, options in sorted(grouped.items())],
+        ]
+
+    def clean_tone(self):
+        tone = self.cleaned_data.get("tone", "")
+        custom = self.cleaned_data.get("tone_custom", "").strip()
+        if tone == "custom":
+            if not custom:
+                raise forms.ValidationError("Describe the custom tone you want.")
+            return custom
+        return tone
