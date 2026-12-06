@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
       </div>
       <div class="wb-carousel-slides" aria-live="polite" aria-atomic="true">
         {% for slide in draft.package.carousel %}
-        <article class="wb-carousel-slide {% if forloop.first %}is-active{% endif %}" data-carousel-slide="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+        <article class="wb-carousel-slide {% if forloop.first %}is-active{% endif %}" data-carousel-slide="{{ forloop.counter0 }}">
           <div class="wb-carousel-slide-kicker">THE STORY · {{ forloop.counter|stringformat:"02d" }}</div>
           <h3>{{ slide.heading }}</h3>
           <p>{{ slide.body }}</p>
@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <span class="wb-carousel-detail-number" data-carousel-detail-number>01</span>
       </div>
       {% for slide in draft.package.carousel %}
-      <div class="wb-carousel-detail-copy" data-carousel-detail="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+      <div class="wb-carousel-detail-copy" data-carousel-detail="{{ forloop.counter0 }}">
         <p class="small wb-content-muted mb-2">Visual direction</p>
         <p class="mb-0">{{ slide.visual_direction|default:"No visual direction provided yet." }}</p>
       </div>
