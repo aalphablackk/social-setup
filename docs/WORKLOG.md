@@ -329,3 +329,48 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Browser acceptance remains necessary for desktop/mobile layout and the approve-to-library workflow.
 
 - Follow-up UX: approved cards now use a clear review action; the detail page shows the approved state and allows the owner to move content back to Drafts. Added regression coverage for this status transition and its detail-page affordance.
+
+
+## 6 December 2026 — Phase 3 product expansion: capability-level AI controls and carousel visual engine
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)  
+**Baseline inspected:** `c024d3e3e04725ff19d34749dd2aa473dc88a2c9`.
+
+### User direction
+- Improve captions with a more human, audience-aware point of view.
+- Include relevant hashtags with honest research provenance.
+- Generate actual visual assets for carousel slides.
+- Show a separate AI on/off switch on every capability that uses AI.
+
+### Repository findings
+- Initial creation uses the persisted `ContentGenerationJob` and Huey worker; saved-draft regeneration and angle selection still call the AI synchronously.
+- The current JSON package has no hashtag structure or image asset references.
+- The text generation provider factory exposes Gemini/OpenAI text generation only; it is not an image-generation interface.
+- `setup/settings.py` currently enables local `MEDIA_ROOT`; the Cloudinary setup is commented out. Remote persistence must not be assumed.
+- Current content generation is one combined provider call, so genuine per-capability switches require service-level gating and separate/manual execution paths, not decorative UI toggles.
+- Research findings can support topic relevance but do not establish platform hashtag volume, reach or popularity.
+
+### Owner-approved design
+- Independent switches for idea discovery, carousel copy, caption, hashtag suggestions, talking-head script, carousel visuals and AI-assisted editing where offered.
+- Defaults enabled for a new brief; disabled capabilities must not call a provider or enqueue work. Manual editing and manual-only creation remain available.
+- Caption prompt emphasizes real audience tension, a clear human point of view, useful specifics and natural language; it must not invent personal experience or evidence.
+- Hashtags carry explicit provenance. AI-suggested tags must not be presented as platform-validated or trending.
+- Carousel images are generated as separate background/illustration assets, with shared art direction. Exact slide typography is rendered separately and deterministically.
+- Use existing Huey infrastructure for asynchronous visual work, with per-slide status, retry, individual regeneration and asset persistence.
+- Explicit user action and cost awareness are required before image generation; no fabricated cost estimates.
+
+### Implementation and verification status
+- Added this product/architecture addendum to the Phase 3 plan and expanded the acceptance checklist.
+- This commit is documentation only. No application code, model or migration has been changed yet.
+- OpenAI and Gemini official API documentation was reviewed for current image-generation interfaces and model lifecycle. The implementation must use current supported model IDs, not deprecated image model IDs.
+- Local Django tests, provider smoke tests, image storage verification and browser tests have not been run for this expansion.
+- Authentication diagnostic remains open: confirm whether clicking Content Studio redirects to `/accounts/login/?next=/content/create/` or remains on `/content/create/` while displaying a login screen.
+
+### Next implementation sequence
+1. Add validated capability flags and per-slide visual metadata to the data contract/job payload.
+2. Implement provider-level gating and manual-only paths.
+3. Improve caption/hashtag generation and tests.
+4. Implement the image provider abstraction, async asset generation and storage.
+5. Add UI switches, previews, per-slide regeneration and deterministic text composition.
+6. Run local tests and browser verification; update this worklog with exact command/output evidence.
