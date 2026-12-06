@@ -20,6 +20,7 @@ from ai_providers.factory import (
 from .forms import ContentBriefForm
 from .models import ContentDraft, ContentDraftResearchSource, CarouselVisualJob, CarouselSlideAsset
 from .services.generation import ContentGenerationError, generate_content_package
+from .services.visuals import compose_carousel_slide
 
 
 def _copy_carousel_assets(source, target):
@@ -53,6 +54,72 @@ def _copy_carousel_assets(source, target):
                 )
         copied.full_clean()
         copied.save()
+
+
+def _recompose_changed_slide_assets(draft, previous_package, updated_package):
+    """Refresh final PNGs from saved source artwork when slide copy changes."""
+    previous_slides = previous_package.get("carousel", [])
+    updated_slides = updated_package.get("carousel", [])
+    refreshed = 0
+    failed = 0
+    for asset in draft.carousel_assets.all():
+        index = asset.slide_number - 1
+        if index >= len(previous_slides) or index >= len(updated_slides):
+            continue
+        previous_slide = previous_slides[index]
+        updated_slide = updated_slides[index]
+        if (
+            previous_slide.get("heading") == updated_slide.get("heading")
+            and previous_slide.get("body") == updated_slide.get("body")
+        ):
+            continue
+        if not asset.background_image:
+            asset.status = CarouselSlideAsset.Status.FAILED
+            asset.error_message = (
+                "Slide text changed, but no source artwork is available to refresh the image. "
+                "Regenerate or upload a replacement visual."
+            )
+            asset.save(update_fields=["status", "error_message", "updated_at"])
+            failed += 1
+            continue
+        try:
+            asset.background_image.open("rb")
+            try:
+                background = asset.background_image.read()
+            finally:
+                asset.background_image.close()
+            rendered = compose_carousel_slide(
+                background,
+                draft=draft,
+                slide=updated_slide,
+                slide_number=asset.slide_number,
+                slide_count=len(updated_slides),
+            )
+            old_image_name = asset.image.name if asset.image else ""
+            asset.image.save(
+                f"slide-{asset.slide_number}.png",
+                ContentFile(rendered),
+                save=False,
+            )
+            asset.status = CarouselSlideAsset.Status.READY
+            asset.error_message = ""
+            asset.width = 1080
+            asset.height = 1350
+            asset.save(update_fields=[
+                "image", "status", "error_message", "width", "height", "updated_at",
+            ])
+            if old_image_name and old_image_name != asset.image.name:
+                asset.image.storage.delete(old_image_name)
+            refreshed += 1
+        except Exception:
+            asset.status = CarouselSlideAsset.Status.FAILED
+            asset.error_message = (
+                "Slide text changed, but the image could not be refreshed. "
+                "Regenerate or upload a replacement visual."
+            )
+            asset.save(update_fields=["status", "error_message", "updated_at"])
+            failed += 1
+    return refreshed, failed
 
 
 def _create_editable_copy(draft):
@@ -276,6 +343,7 @@ def content_update(request, pk):
         messages.error(request, "Enter a title of 200 characters or fewer.")
         return redirect("content:detail", pk=pk)
 
+    previous_package = deepcopy(draft.package)
     package = deepcopy(draft.package)
     text_limits = {
         "hook": 500, "caption": 5000, "cta": 500,
@@ -370,6 +438,21 @@ def content_update(request, pk):
     draft.title = title
     draft.package = package
     draft.save(update_fields=["title", "package", "updated_at"])
+    refreshed_assets, failed_assets = _recompose_changed_slide_assets(
+        draft,
+        previous_package,
+        package,
+    )
+    if refreshed_assets:
+        messages.info(
+            request,
+            f"{refreshed_assets} slide visual(s) were refreshed from saved artwork without another image-generation request.",
+        )
+    if failed_assets:
+        messages.warning(
+            request,
+            f"{failed_assets} slide visual(s) need regeneration or a replacement image after the text edit.",
+        )
     messages.success(
         request,
         "Your edits were saved as a new draft. The approved version is unchanged."
