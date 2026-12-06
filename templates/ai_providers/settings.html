@@ -31,6 +31,7 @@
                     No AI provider is currently enabled and configured. Ask the administrator to enable Gemini or OpenAI and configure its server-side API key.
                 </div>
             {% endif %}
+            <p class="small text-secondary mt-2">Only providers enabled by the administrator and backed by a server-side API key appear here. To make OpenAI selectable, enable it in Django Admin under AI Provider Settings and configure <code>OPENAI_API_KEY</code> on the server.</p>
             <form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}
