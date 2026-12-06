@@ -41,6 +41,12 @@ Do not generate or commit another migration unless the migration consistency che
 - [ ] Edit the title, hook, slide copy, caption, CTA, script, explanation and presentation notes individually; save, reopen and confirm persistence.
 - [ ] Approve, duplicate and delete a draft.
 - [ ] Confirm one user cannot view, edit, regenerate, duplicate or delete another user's draft.
+- [ ] Open AI Provider Settings from Content Studio; confirm only administrator-enabled providers with configured server-side credentials are selectable.
+- [ ] Save a default provider and an operation-specific override; confirm other operations continue to inherit the default.
+- [ ] Create content with a selected provider; confirm the queued job/status page displays the selected provider and model.
+- [ ] Change the account default after a job is queued; confirm the queued job still uses its snapshotted provider/model.
+- [ ] Regenerate the full package, carousel, caption and talking-head script with different provider choices; confirm the draft records the provider/model used for the latest generation.
+- [ ] Disable a provider in Django Admin or remove its server-side API key; confirm it is unavailable and no automatic cross-provider fallback occurs.
 
 ## Content-quality scenarios
 
@@ -65,7 +71,7 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 ## Known acceptance boundaries
 
 - Current-news detection is a conservative keyword guard, not a general fact-checker. Users must verify factual claims and sources.
-- Generation is synchronous in this delivery; asynchronous jobs, cancellation and retry UX are not included yet.
+- Initial content creation is queued through Huey and requires a separate worker. Saved-draft regeneration and angle rebuilding remain synchronous. Generation cannot currently be cancelled, and provider-internal progress is not available.
 - The editor uses field-level controls for the title, hook, carousel slide copy and visual direction, caption, CTA, talking-head script, speaking beats, on-screen text cues, explanation, presentation and evidence notes. The local browser walkthrough must verify these controls on desktop and mobile.
 - No auto-publishing, scheduling, social-account integrations, analytics, project ingestion or rendered video/voice is part of Phase 3.
 
