@@ -18,6 +18,7 @@ class Migration(migrations.Migration):
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("provider_name", models.CharField(max_length=20)),
                 ("model_name", models.CharField(max_length=120)),
+                ("art_direction", models.CharField(choices=[("editorial", "Editorial photography"), ("minimal", "Minimal and clean"), ("bold", "Bold graphic illustration"), ("warm", "Warm lifestyle photography"), ("abstract", "Abstract 3D forms")], default="editorial", max_length=30)),
                 ("slide_numbers", models.JSONField(default=list)),
                 ("status", models.CharField(choices=[("queued", "Queued"), ("running", "Running"), ("completed", "Completed"), ("partial", "Partially completed"), ("failed", "Failed")], db_index=True, default="queued", max_length=20)),
                 ("task_id", models.CharField(blank=True, max_length=64)),
