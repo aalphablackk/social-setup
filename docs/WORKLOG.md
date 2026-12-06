@@ -598,3 +598,9 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - This preserves existing submissions such as `Education`, `Practical`, `Small business owners` and `Useful AI educator`, while keeping the same visual preset cards/chips.
 - Added `OpenChoiceField` implementation commit: `c79f777b0ab83cd27bc57a2ed2ef06e2feb32ac9`.
 - Latest branch head must be rechecked for a new CI run; previous run #465 failed before this corrected implementation.
+
+
+### Carousel progressive-enhancement fallback
+- Removed server-rendered `hidden` attributes from non-active carousel slides and detail panels. With JavaScript enabled, the navigator initializes and shows one slide at a time; without JavaScript, all slide content remains visible rather than silently disappearing.
+- Added a regression assertion for the second slide and its visual direction in the rendered page.
+- Commits: `dfbb887c2c0a1bec96b2b5831f55fd43d97c35cf`, `096281df6e7420f97663dcdf645668769fe9ed0c`.
