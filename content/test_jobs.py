@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from unittest.mock import patch
@@ -10,6 +10,7 @@ from content.models import ContentGenerationJob
 User = get_user_model()
 
 
+@override_settings(GEMINI_API_KEY="test-key", GEMINI_MODEL="test-gemini-model")
 class ContentGenerationJobViewTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username="job-owner", password="pass12345")
@@ -43,6 +44,7 @@ class ContentGenerationJobViewTests(TestCase):
         self.client.login(username="job-owner", password="pass12345")
         data = {
             "topic": "Practical AI for small businesses",
+            "provider": "gemini",
             "direction": "Education",
             "brief": "Focus on useful workflows.",
             "objective": "education",
@@ -68,5 +70,7 @@ class ContentGenerationJobViewTests(TestCase):
         job = created_jobs.get()
         self.assertEqual(job.status, ContentGenerationJob.Status.QUEUED)
         self.assertEqual(job.payload["brief"]["topic"], data["topic"])
+        self.assertEqual(job.provider_name, "gemini")
+        self.assertEqual(job.model_name, "test-gemini-model")
         enqueue.assert_called_once_with(job.pk)
         self.assertEqual(response.url, reverse("content:generation_status", args=[job.pk]))
