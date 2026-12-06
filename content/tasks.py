@@ -203,6 +203,10 @@ def execute_carousel_visual_job(job_id):
             and asset.image
         ):
             continue
+        old_image_name = asset.image.name if asset.image else ""
+        old_background_name = asset.background_image.name if asset.background_image else ""
+        new_image_name = ""
+        new_background_name = ""
         try:
             background, rendered, prompt_hash = generate_composed_slide(
                 draft=draft,
@@ -213,8 +217,6 @@ def execute_carousel_visual_job(job_id):
                 model_name=model_name,
                 art_direction=art_direction,
             )
-            old_image_name = asset.image.name if asset.image else ""
-            old_background_name = asset.background_image.name if asset.background_image else ""
             asset.job = job
             asset.provider_name = provider_name
             asset.model_name = model_name
@@ -236,12 +238,18 @@ def execute_carousel_visual_job(job_id):
                 ContentFile(rendered),
                 save=False,
             )
+            new_background_name = asset.background_image.name
+            new_image_name = asset.image.name
             asset.save()
             if old_image_name and old_image_name != asset.image.name:
                 default_storage.delete(old_image_name)
             if old_background_name and old_background_name != asset.background_image.name:
                 default_storage.delete(old_background_name)
         except Exception as exc:
+            if new_image_name and new_image_name != old_image_name:
+                default_storage.delete(new_image_name)
+            if new_background_name and new_background_name != old_background_name:
+                default_storage.delete(new_background_name)
             logger.exception(
                 "Carousel visual generation failed for job=%s slide=%s.",
                 job.pk,
