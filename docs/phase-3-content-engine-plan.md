@@ -289,6 +289,7 @@ The user's requested "AI switch" means choosing the AI provider, not enabling or
 - Provide an account-level default provider preference.
 - Provide an optional provider override for each AI-assisted operation: idea discovery, carousel copy, caption, hashtags, talking-head script, AI-assisted editing and carousel visuals.
 - Every AI action must show its effective provider and model. An operation without an override inherits the account default.
+- On the initial Create Content screen, place the provider selector in a dedicated, prominent panel immediately below the page hero—not buried among secondary brief fields. On saved-draft screens, visibly label the provider selector beside each implemented AI regeneration action.
 - The server validates provider choices against administrator-enabled providers and available credentials. A disabled or unconfigured provider must produce a clear error; it must never silently switch to another provider.
 - Text and image generation are separate modalities. Each must use a provider implementation that supports the requested output.
 - Persist the effective provider/model on generation jobs and resulting content/usage metadata so later preference changes do not rewrite historical attribution.
