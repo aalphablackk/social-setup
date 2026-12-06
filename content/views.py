@@ -191,7 +191,7 @@ def content_edit(request, pk):
         {"key": "platform_context", "label": "Platform / context"},
     ]
     for field in hashtag_fields:
-        field["tags"] = "\\n".join(existing_groups.get(field["key"], {}).get("tags", []))
+        field["tags"] = "\n".join(existing_groups.get(field["key"], {}).get("tags", []))
     return render(request, "content/edit.html", {
         "draft": draft,
         "hashtag_fields": hashtag_fields,
@@ -248,7 +248,7 @@ def content_update(request, pk):
                 cleaned_groups.append(existing_groups[category])
             continue
         raw_tags = request.POST.get(post_key, "")
-        tags = [tag.strip().lstrip("#") for tag in raw_tags.replace(",", "\\n").splitlines() if tag.strip()]
+        tags = [tag.strip().lstrip("#") for tag in raw_tags.replace(",", "\n").splitlines() if tag.strip()]
         if len(tags) > 8 or any(
             len(tag) > 60 or not re.fullmatch(r"[A-Za-z0-9_]{2,60}", tag)
             for tag in tags
