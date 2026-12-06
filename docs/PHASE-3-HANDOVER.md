@@ -175,3 +175,17 @@ A queued request can remain queued if the worker is not running. The status page
 
 ### Approved-copy transaction detail
 The shared approved-content fork helper creates the editable draft and copies all linked research sources inside one database transaction. This prevents an incomplete copy with missing provenance if the operation fails.
+
+
+## 13. Current implementation handoff — 6 December 2026
+
+- Current branch head: `590347fb0040885e096a532802b690c0f3b16e20`.
+- No database migration was introduced by the brand-aware research, guided brief, theme-contrast or approved-snapshot changes.
+- The guided brief now has presets for direction, tone, audience and recognition goal, with custom-value inputs; topic and additional context remain free-form by design.
+- Research options are grouped by source brand when no brand is selected, and the form queryset is scoped to the selected brand on submission.
+- Approved records are forked atomically before angle rebuilds, manual edits or regeneration; their original content and research-source associations are preserved.
+- The content JSON package is deep-copied before manual field edits to avoid shared nested-object mutation.
+- Regression tests cover research grouping/scoping, approved angle branching and approved edit branching.
+- Developer local verification before these changes: `manage.py check` clean and 48 tests passed on the previous head. The new tests have not yet been run in the developer checkout.
+- GitHub Actions run #436 is in progress: https://github.com/aalphablackk/social-setup/actions/runs/47647678028. Do not treat the latest changes as CI-verified until it completes successfully.
+- Manual browser checks still required: light/dark theme contrast, brand switching and research group filtering, custom brief values, and verifying approved content remains unchanged after branching.
