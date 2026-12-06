@@ -256,11 +256,10 @@ def content_update(request, pk):
             messages.error(request, f"Check the {category.replace('_', ' ')} hashtag list.")
             return redirect("content:detail", pk=pk)
         if tags:
-            previous = existing_groups.get(category, {})
             cleaned_groups.append({
                 "category": category,
                 "tags": [f"#{tag}" for tag in tags],
-                "provenance": previous.get("provenance", "user_edited"),
+                "provenance": "user_edited",
             })
     package["hashtags"] = cleaned_groups
 
