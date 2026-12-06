@@ -168,6 +168,6 @@ A queued request can remain queued if the worker is not running. The status page
 - Research choices on Create Content are grouped by source brand (and Independent research). Selecting a brand filters the available findings; the server-side queryset is also scoped to that brand.
 - Tone now has common presets and a custom-tone option.
 - The Gemini/OpenAI configuration link now uses a theme-aware secondary outline style instead of a light-only outline style.
-- Choosing a new angle from approved content creates a new draft and copies research-source associations, leaving the approved source unchanged.
+- Choosing a new angle, editing manually, or regenerating a section/package from approved content creates a new draft and copies research-source associations, leaving the approved source unchanged.\n- The brief now offers guided choices for direction, audience, recognition goal and tone, with custom-value inputs for each.
 - Regression tests have been added, but must be run locally and in CI before this slice is considered verified.
 - Manual browser acceptance is still required in light and dark modes, including switching brands and confirming the research selector options update.
