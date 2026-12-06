@@ -100,3 +100,16 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] Preview, image replacement/removal and final export work in a real local browser workflow.
 - [ ] Production remote storage is configured and verified before deployment claims are made.
 
+
+
+## Provider selection acceptance — Gemini and OpenAI
+
+- [ ] Account/workspace AI settings allow selecting Gemini or OpenAI as the default provider.
+- [ ] Each AI-assisted operation clearly displays its effective provider.
+- [ ] Per-operation provider overrides work independently for ideas, carousel copy, captions, hashtags, talking-head scripts, AI editing and visuals.
+- [ ] Operations without an override inherit the account/workspace default.
+- [ ] Image generation resolves to a supported image-generation implementation for the selected provider; text-generation methods are never misused for image output.
+- [ ] Missing credentials, unsupported models, rate limits and provider errors are surfaced clearly.
+- [ ] No silent provider fallback occurs; any fallback requires an explicit, visible setting and is recorded.
+- [ ] Job and usage records retain effective provider/model metadata even if the default provider is changed later.
+- [ ] Provider API keys remain server-side and are never exposed in rendered HTML or client-side JavaScript.
