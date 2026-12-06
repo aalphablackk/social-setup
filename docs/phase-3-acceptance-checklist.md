@@ -173,3 +173,10 @@ The visual-generation workflow is now implemented on feature/content-engine-phas
 - Optional Cloudinary storage is configured through environment credentials. Vercel image operations are blocked until persistent storage is available.
 
 Automated verification is still pending for the newest commits. Run the complete CI suite and local Windows tests, then perform real provider and browser acceptance. Public/provider account pricing is not guessed; the interface directs users to check their provider billing.
+
+
+## Latest automated verification — 6 December 2026
+
+GitHub Actions run #696 passed 212 tests, Django system checks, migration consistency/application and PostgreSQL queue smoke checks on commit 03507b6a5ae2b9e243306d0d412fbdb6fdd9d4ec. Provider pricing guidance and related UI/test refinements were committed after that snapshot. Keep final acceptance pending until the current head has its own successful CI run and local/browser/provider acceptance.
+
+The visual-generation UI now surfaces current public standard pricing where it can be grounded: Gemini 3.1 Flash Image approximately $0.067 per 1K output image plus input tokens; OpenAI gpt-image-2.6-flare token rates are shown rather than an invented per-image total. These are reference rates, not account-specific billing quotes. Sources: https://ai.google.dev/gemini-api/docs/pricing and https://platform.openai.com/pricing/.
