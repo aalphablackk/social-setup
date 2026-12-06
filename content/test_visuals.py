@@ -575,6 +575,22 @@ class CarouselVisualStudioTests(TestCase):
         self.assertContains(response, "Make AI useful in your daily work")
         self.assertContains(response, "data-visual-next")
 
+    def test_owner_can_refresh_saved_typography_without_regenerating_images(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft, slide_number=1, art_direction="editorial",
+        )
+        asset.background_image.save("source.png", ContentFile(sample_png()), save=False)
+        asset.image.save("old-composition.png", ContentFile(sample_png()), save=True)
+        old_name = asset.image.name
+        response = self.client.post(reverse("content:recompose_visuals", args=[self.draft.pk]))
+        self.assertRedirects(response, reverse("content:visual_studio", args=[self.draft.pk]))
+        asset.refresh_from_db()
+        self.assertNotEqual(asset.image.name, old_name)
+        self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
+        self.assertFalse(asset.is_stale)
+        self.assertTrue(asset.background_image)
+        self.assertIn("slide-01-composed", asset.image.name)
+
     def test_owner_can_download_composed_slide_image(self):
         asset = CarouselSlideAsset.objects.create(draft=self.draft, slide_number=1)
         asset.image.save("slide.png", ContentFile(sample_png()), save=True)
