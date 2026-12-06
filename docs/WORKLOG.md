@@ -545,3 +545,39 @@ These results validate the previously pulled commit `c72a9ac`; they do not valid
 ### Handover refresh
 - Refreshed `docs/PHASE-3-HANDOVER.md` with the latest branch head, no-migration note, current feature behavior, local verification boundary, and CI run #436 status.
 - Commit: `9d9c822d6edac768396de576a0fe0de4dc5d2ad7`.
+
+
+## 6 December 2026 — Visual Content Studio and interactive carousel preview
+
+### User experience direction
+The user asked to move the Content Studio away from a plain sequence of forms and make generated carousels feel like visual post cards with their slide details, navigation and interaction.
+
+### Implemented on `feature/content-engine-phase-3`
+- Replaced the static two-column carousel storyline with a responsive carousel workspace.
+- Added a large visual slide card with a branded header, slide heading/body, footer context and platform label.
+- Added previous/next controls, slide count, progress indicator and clickable slide thumbnails.
+- Added a contextual details panel that switches the selected slide's visual direction and title.
+- Added interactive choice cards for content direction and compact selectable chips for objective, platform, format, tone, audience and recognition goal. The existing Django select fields remain the submitted/validated source of truth; JavaScript progressively enhances them, and without JavaScript the native controls remain available.
+- Added Workbeam-token-based styling for light and dark themes, responsive mobile layout and reduced-motion handling.
+- Refreshed the static stylesheet cache key.
+- Corrected the Content Studio detail page title block while touching the template.
+
+### Regression coverage
+- Content Studio tests now render a two-slide fixture and assert the carousel workspace, previous/next controls, slide selection controls and visual-direction details.
+- Creation-page tests assert that interactive choice-card enhancement hooks are rendered.
+- These tests have been added but have not yet been executed on the latest branch head. The previous local 48-test result in the uploaded terminal log applies to commit `c72a9ac`, before this visual UI work.
+
+### Implementation commits
+- `17b764ca1f81da768d5b45a76d339bac4ce8f5ef` — interactive carousel preview template and slide navigation.
+- `c3346d11b580c201b7adb48a02cf9712bff9db29` — responsive carousel workspace styling.
+- `30e7866c4da394c6da88b88e668a2be131132f00` — interactive brief choice cards.
+- `b2ce8fab72d1533c96dce0fc4d383fd9b4beeec2` — theme-aware choice card/chip styles.
+- `7a9bd88d71f248bfc8539d0be33d877d98e1a744` — stylesheet cache refresh.
+- `98bb20a31c1b40b7597b96dbd4aa355f2ccf52fa` — UI regression assertions.
+- `38c540018da345932a99361118916de0625087fb` — corrected field-to-choice-card mapping.
+
+### Remaining acceptance
+- Run the focused and full Django test suites on the final branch head.
+- Inspect carousel slide sizing with long headings/body copy and one-slide packages.
+- Browser-check slide navigation, keyboard interaction, mobile layout, light/dark themes and no-JavaScript fallback.
+- Review generated card design with the user's actual brand palette and image assets in a later visual-asset implementation; the current card is a deterministic text preview, not a generated image or exported social graphic.
