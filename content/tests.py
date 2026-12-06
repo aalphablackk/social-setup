@@ -318,6 +318,9 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Your starting point")
         self.assertContains(response, "Connect your context")
         self.assertContains(response, "Shape the outcome")
+        self.assertContains(response, "Choose your AI provider")
+        self.assertContains(response, "Generate with")
+        self.assertContains(response, 'name="provider"')
         self.assertContains(response, 'data-loading-overlay="true"')
         self.assertContains(response, "Developing your content")
         self.assertContains(response, 'name="provider"')
@@ -330,6 +333,8 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Regenerating your package")
         self.assertContains(response, 'name="provider"')
         self.assertContains(response, "AI providers")
+        self.assertContains(response, 'aria-label="AI provider for full package"')
+        self.assertContains(response, 'aria-label="AI provider for caption"')
         self.assertContains(response, 'data-loading-text="Saving changes..."')
 
 
