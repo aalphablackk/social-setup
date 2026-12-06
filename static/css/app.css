@@ -6087,3 +6087,47 @@ footer {
     .wb-choice-card,.wb-choice-chip { transition:none; }
     .wb-choice-card:hover { transform:none; }
 }
+
+
+.wb-brief-live-preview {
+    padding:1.1rem 1.2rem; color:var(--wb-text);
+    background:
+        radial-gradient(ellipse at 100% 0%, color-mix(in srgb,var(--wb-secondary) 10%,transparent),transparent 22rem),
+        var(--wb-surface);
+    border:1px solid color-mix(in srgb,var(--wb-primary) 30%,var(--wb-border));
+    border-radius:var(--wb-radius-lg); box-shadow:var(--wb-shadow-sm);
+}
+.wb-brief-live-preview-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.wb-brief-preview-mark {
+    display:grid; place-items:center; width:2.65rem; height:2.65rem; flex:0 0 2.65rem;
+    color:var(--wb-primary); background:var(--wb-primary-soft);
+    border-radius:.85rem; font-size:1.05rem;
+}
+.wb-brief-preview-grid {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem;
+}
+.wb-brief-preview-grid > div,.wb-brief-preview-context {
+    display:grid; gap:.22rem; min-width:0; padding:.7rem .8rem;
+    background:var(--wb-surface-muted); border:1px solid var(--wb-border);
+    border-radius:var(--wb-radius-md);
+}
+.wb-brief-preview-grid span,.wb-brief-preview-context span {
+    color:var(--wb-text-muted); font-size:.66rem; font-weight:750;
+    letter-spacing:.07em; text-transform:uppercase;
+}
+.wb-brief-preview-grid strong,.wb-brief-preview-context strong {
+    overflow-wrap:anywhere; color:var(--wb-text); font-size:.8rem; font-weight:700;
+}
+.wb-brief-preview-context {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem;
+    margin-top:.6rem; background:var(--wb-primary-soft);
+    border-color:color-mix(in srgb,var(--wb-primary) 20%,var(--wb-border));
+}
+.wb-brief-preview-context span { color:var(--wb-primary); }
+@media (max-width:767.98px) {
+    .wb-brief-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:420px) {
+    .wb-brief-live-preview { padding:.9rem; }
+    .wb-brief-preview-grid { grid-template-columns:1fr 1fr; gap:.4rem; }
+}
