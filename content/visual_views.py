@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.base import ContentFile
+from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -95,7 +96,7 @@ def content_generate_visuals(request, pk):
             provider_name=request.POST.get("provider", "").strip(),
             art_direction=request.POST.get("art_direction", "editorial"),
         )
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, ValidationError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
     messages.info(
@@ -121,7 +122,7 @@ def content_regenerate_visual(request, pk, slide_number):
             provider_name=request.POST.get("provider", "").strip(),
             art_direction=request.POST.get("art_direction", "editorial"),
         )
-    except ValueError as exc:
+    except (ValueError, ValidationError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
     messages.info(request, f"Slide {slide_number} visual regeneration was queued.")
@@ -157,6 +158,9 @@ def content_replace_visual(request, pk, slide_number):
     if uploaded.size > 10 * 1024 * 1024:
         messages.error(request, "The replacement image must be 10 MB or smaller.")
         return redirect("content:detail", pk=pk)
+    if settings.VERCEL_DEPLOYMENT and not settings.CLOUDINARY_MEDIA_STORAGE_ENABLED:
+        messages.error(request, "Persistent image storage is not configured for this deployment.")
+        return redirect("content:detail", pk=pk)
     try:
         with Image.open(uploaded) as image:
             image.verify()
@@ -167,10 +171,12 @@ def content_replace_visual(request, pk, slide_number):
             if image.width * image.height > 25_000_000:
                 raise ValueError("The uploaded image dimensions are too large.")
             width, height = image.size
+            normalized = io.BytesIO()
+            image.convert("RGB").save(normalized, format="PNG", optimize=True)
+            image_bytes = normalized.getvalue()
     except (OSError, ValueError) as exc:
         messages.error(request, str(exc) or "The uploaded file is not a valid image.")
         return redirect("content:detail", pk=pk)
-    uploaded.seek(0)
     draft = _editable_draft(draft)
     asset, _created = CarouselSlideAsset.objects.get_or_create(
         draft=draft,
@@ -178,7 +184,11 @@ def content_replace_visual(request, pk, slide_number):
         defaults={"status": CarouselSlideAsset.Status.READY},
     )
     old_name = asset.image.name if asset.image else ""
-    asset.image.save(uploaded.name, uploaded, save=False)
+    asset.image.save(
+        f"slide-{slide_number}.png",
+        ContentFile(image_bytes),
+        save=False,
+    )
     asset.status = CarouselSlideAsset.Status.READY
     asset.error_message = ""
     asset.provider_name = "user_upload"
@@ -230,7 +240,7 @@ def content_export_visuals(request, pk):
             asset.image.open("rb")
             try:
                 archive.writestr(
-                    f"slide-{asset.slide_number:02d}.png",
+                    f"slide-{asset.slide_number:02d}.{asset.image.name.rsplit(chr(46), 1)[-1]}",
                     asset.image.read(),
                 )
             finally:
