@@ -46,16 +46,6 @@ def _validate_visual_request(*, request, draft, provider_name, art_direction):
 
 
 def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_direction=None):
-    _validate_visual_request(
-        request=request,
-        draft=draft,
-        provider_name=provider_name,
-        art_direction=art_direction,
-    )
-    if settings.VERCEL_DEPLOYMENT and not settings.CLOUDINARY_MEDIA_STORAGE_ENABLED:
-        raise ValueError(
-            "Carousel image storage is not configured for this deployment. Add Cloudinary media credentials before generating visuals."
-        )
     selected_provider = resolve_ai_provider_name(
         user=request.user,
         operation="carousel_visuals",
