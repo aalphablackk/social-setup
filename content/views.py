@@ -17,6 +17,30 @@ from .models import ContentDraft, ContentDraftResearchSource
 from .services.generation import ContentGenerationError, generate_content_package
 
 
+def _create_editable_copy(draft):
+    """Fork an approved content snapshot into a separate editable draft."""
+    copied = ContentDraft.objects.create(
+        owner=draft.owner,
+        brand=draft.brand,
+        title=draft.title,
+        topic=draft.topic,
+        brief=draft.brief,
+        objective=draft.objective,
+        platform=draft.platform,
+        content_format=draft.content_format,
+        tone=draft.tone,
+        audience=draft.audience,
+        recognition_goal=draft.recognition_goal,
+        selected_angle=draft.selected_angle,
+        package=draft.package,
+        ai_provider=draft.ai_provider,
+        ai_model=draft.ai_model,
+    )
+    for source in draft.research_sources.all():
+        ContentDraftResearchSource.objects.create(draft=copied, finding=source.finding)
+    return copied
+
+
 @login_required
 def content_home(request):
     owned_drafts = ContentDraft.objects.filter(owner=request.user)
@@ -214,11 +238,18 @@ def content_update(request, pk):
 
         package["talking_head"] = script
 
+    was_approved = draft.status == ContentDraft.Status.APPROVED
+    if was_approved:
+        draft = _create_editable_copy(draft)
     draft.title = title
     draft.package = package
     draft.save(update_fields=["title", "package", "updated_at"])
-    messages.success(request, "Your content edits have been saved.")
-    return redirect("content:detail", pk=pk)
+    messages.success(
+        request,
+        "Your edits were saved as a new draft. The approved version is unchanged."
+        if was_approved else "Your content edits have been saved.",
+    )
+    return redirect("content:detail", pk=draft.pk)
 
 
 @login_required
@@ -316,6 +347,10 @@ def content_regenerate(request, pk, section):
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
 
+    was_approved = draft.status == ContentDraft.Status.APPROVED
+    if was_approved:
+        draft = _create_editable_copy(draft)
+
     package = dict(draft.package)
     if section == "all":
         package = {**generated["package"], "ideas": generated["ideas"]}
@@ -331,8 +366,12 @@ def content_regenerate(request, pk, section):
     draft.save(update_fields=[
         "package", "selected_angle", "title", "ai_provider", "ai_model", "updated_at"
     ])
-    messages.success(request, f"{section.replace('_', ' ').title()} regenerated. Other sections were preserved.")
-    return redirect("content:detail", pk=pk)
+    messages.success(
+        request,
+        f"{section.replace('_', ' ').title()} regenerated in a new draft. The approved version is unchanged."
+        if was_approved else f"{section.replace('_', ' ').title()} regenerated. Other sections were preserved.",
+    )
+    return redirect("content:detail", pk=draft.pk)
 
 
 @login_required
@@ -375,38 +414,15 @@ def content_select_angle(request, pk):
     except (ContentGenerationError, ValueError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
-    target_draft = draft
-    if draft.status == ContentDraft.Status.APPROVED:
-        # Approved content is an immutable snapshot. Explore another angle in
-        # a fresh draft so the approved version and its research links survive.
-        target_draft = ContentDraft.objects.create(
-            owner=draft.owner,
-            brand=draft.brand,
-            title=selected["title"],
-            topic=draft.topic,
-            brief=draft.brief,
-            objective=draft.objective,
-            platform=draft.platform,
-            content_format=draft.content_format,
-            tone=draft.tone,
-            audience=draft.audience,
-            recognition_goal=draft.recognition_goal,
-            selected_angle=selected,
-            package={**generated["package"], "ideas": ideas},
-            ai_provider=selected_provider,
-            ai_model=selected_model,
-        )
-        for source in draft.research_sources.all():
-            ContentDraftResearchSource.objects.create(draft=target_draft, finding=source.finding)
-    else:
-        target_draft.selected_angle = selected
-        target_draft.title = selected["title"]
-        target_draft.package = {**generated["package"], "ideas": ideas}
-        target_draft.ai_provider = selected_provider
-        target_draft.ai_model = selected_model
-        target_draft.save(update_fields=[
-            "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
-        ])
+    target_draft = _create_editable_copy(draft) if draft.status == ContentDraft.Status.APPROVED else draft
+    target_draft.selected_angle = selected
+    target_draft.title = selected["title"]
+    target_draft.package = {**generated["package"], "ideas": ideas}
+    target_draft.ai_provider = selected_provider
+    target_draft.ai_model = selected_model
+    target_draft.save(update_fields=[
+        "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
+    ])
     if target_draft.pk != draft.pk:
         messages.success(request, "A new draft was created. Your approved content remains unchanged.")
     else:
