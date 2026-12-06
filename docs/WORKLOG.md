@@ -581,3 +581,12 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Inspect carousel slide sizing with long headings/body copy and one-slide packages.
 - Browser-check slide navigation, keyboard interaction, mobile layout, light/dark themes and no-JavaScript fallback.
 - Review generated card design with the user's actual brand palette and image assets in a later visual-asset implementation; the current card is a deterministic text preview, not a generated image or exported social graphic.
+
+
+### Follow-up — preserve open-ended brief values and CI correction
+- The first visual-choice implementation exposed a compatibility regression: converting tone, direction, audience and recognition goal to closed ChoiceFields rejected existing direct/custom values such as `Practical` and `Small business owners`.
+- GitHub Actions runs #444 and #456 exposed the same failure in `test_create_persists_job_and_enqueues_after_commit` (the view returned the form with HTTP 200 instead of queueing the valid request with HTTP 302).
+- Kept the guided presets, but disabled closed-choice validation for those four preference fields. Presets remain the visible UI options; server-side form validation continues to validate required fields and custom-value inputs, while existing custom values remain accepted.
+- Added a regression test for custom values on all four fields.
+- Fix commit: `0e27684172b62cedd21cabc02fd9663f073752ac`; regression test commit: `272df643392f131ebb530f03f7191ca016e6596d`.
+- Latest CI run #465 is testing commit `272df643392f131ebb530f03f7191ca016e6596d`: https://github.com/aalphablackk/social-setup/actions/runs/47648881094. It was still in progress at the time of this documentation update.
