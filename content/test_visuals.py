@@ -292,6 +292,7 @@ class CarouselVisualViewTests(TestCase):
         self.assertEqual(asset.provider_name, "user_upload")
         self.assertEqual((asset.width, asset.height), (1080, 1350))
         self.assertTrue(asset.background_image)
+        self.assertFalse(asset.is_stale)
         self.assertTrue(asset.image.name.endswith(".png"))
 
     def test_owner_can_remove_visual(self):
@@ -404,6 +405,7 @@ class CarouselVisualTaskTests(TestCase):
         self.assertNotEqual(asset.image.name, old_image_name)
         self.assertTrue(asset.background_image)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
+        self.assertFalse(asset.is_stale)
         self.assertEqual(asset.error_message, "")
         with Image.open(asset.image.path) as rendered:
             self.assertEqual(rendered.size, (1080, 1350))
