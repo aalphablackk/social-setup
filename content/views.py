@@ -191,6 +191,17 @@ def content_detail(request, pk):
     )
     preference = get_user_provider_preference(request.user)
     provider_choices = list(get_available_providers().items())
+    image_provider_choices = []
+    for provider_key, provider_label in provider_choices:
+        try:
+            image_model = get_image_model_name(provider_key)
+        except ValueError:
+            image_model = ""
+        image_provider_choices.append({
+            "key": provider_key,
+            "label": provider_label,
+            "model": image_model,
+        })
     operations = ("content_package", "carousel", "caption", "hashtags", "talking_head", "carousel_visuals")
     effective_providers = {}
     for operation in operations:
@@ -220,6 +231,7 @@ def content_detail(request, pk):
     return render(request, "content/detail.html", {
         "draft": draft,
         "provider_choices": provider_choices,
+        "image_provider_choices": image_provider_choices,
         "effective_providers": effective_providers,
         "effective_image_model": effective_image_model,
         "carousel_visual_slides": carousel_visual_slides,
