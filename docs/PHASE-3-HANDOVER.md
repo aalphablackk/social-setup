@@ -199,3 +199,7 @@ The shared approved-content fork helper creates the editable draft and copies al
 - Updated stylesheet cache key to `20261206-contentstudio-cards1`.
 - Regression tests were extended for choice enhancement hooks and a two-slide preview fixture. Run them on the latest pulled head before acceptance.
 - Manual checks: desktop and mobile, light and dark themes, keyboard navigation, single/multiple slides, long copy and reduced-motion preference.
+
+
+### Follow-up — compatibility of visual brief choices
+The choice-card UI is a progressive enhancement of the existing Django fields. Tone, direction, audience and recognition goal keep accepting user-defined values (including values posted by existing clients); their preset list is guidance, not a closed vocabulary. The earlier CI runs #444 and #456 exposed a closed-choice validation regression. It was corrected and a regression test added. Latest validation run #465 is pending: https://github.com/aalphablackk/social-setup/actions/runs/47648881094.
