@@ -19,27 +19,27 @@ from .services.generation import ContentGenerationError, generate_content_packag
 
 def _create_editable_copy(draft):
     """Fork an approved content snapshot into a separate editable draft."""
-    copied = ContentDraft.objects.create(
-        owner=draft.owner,
-        brand=draft.brand,
-        title=draft.title,
-        topic=draft.topic,
-        brief=draft.brief,
-        objective=draft.objective,
-        platform=draft.platform,
-        content_format=draft.content_format,
-        tone=draft.tone,
-        audience=draft.audience,
-        recognition_goal=draft.recognition_goal,
-        selected_angle=draft.selected_angle,
-        package=draft.package,
-        ai_provider=draft.ai_provider,
-        ai_model=draft.ai_model,
-    )
-    for source in draft.research_sources.all():
-        ContentDraftResearchSource.objects.create(draft=copied, finding=source.finding)
+    with transaction.atomic():
+        copied = ContentDraft.objects.create(
+            owner=draft.owner,
+            brand=draft.brand,
+            title=draft.title,
+            topic=draft.topic,
+            brief=draft.brief,
+            objective=draft.objective,
+            platform=draft.platform,
+            content_format=draft.content_format,
+            tone=draft.tone,
+            audience=draft.audience,
+            recognition_goal=draft.recognition_goal,
+            selected_angle=draft.selected_angle,
+            package=draft.package,
+            ai_provider=draft.ai_provider,
+            ai_model=draft.ai_model,
+        )
+        for source in draft.research_sources.all():
+            ContentDraftResearchSource.objects.create(draft=copied, finding=source.finding)
     return copied
-
 
 @login_required
 def content_home(request):
