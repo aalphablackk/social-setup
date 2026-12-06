@@ -676,3 +676,10 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 
 ### Verification
 - Regression tests were added, but this latest code has not yet been executed locally or confirmed by GitHub Actions.
+
+
+### Follow-up verification fix — 6 December 2026
+- The user's first local run after the dedicated-editor change exposed one stale assertion: the detail-page test still expected the save-loading attribute on the detail response.
+- Updated the regression test to request the dedicated editor route and assert that the save form exposes `data-loading-text="Saving changes..."` there, while the detail-page checks continue to cover regeneration feedback and carousel preview.
+- User-reported verification before this test correction: `python manage.py check` passed; the content app suite had 37/38 passing and the full suite had 177/178 passing. The sole failure was this assertion mismatch, not an application exception.
+- Re-run the content tests and full suite after pulling this correction. Do not treat the previous 177/178 result as a pass.
