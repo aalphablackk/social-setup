@@ -330,3 +330,31 @@ The creation, visual-generation and polling views already use Django's authentic
 - Live image provider call: not yet verified.
 - Background worker execution on the user's machine: not yet verified.
 - Browser authentication continuity: not yet verified.
+
+
+## Current Phase 3 status — 6 December 2026
+
+**Active branch:** `feature/content-engine-phase-3`  
+**PR:** [#4 — open, unmerged](https://github.com/aalphablackk/social-setup/pull/4)  
+**Latest code head at verification:** `a8edc9d871552416aeb762cf8dfc7ebf6ff6298b`
+
+### Latest local verification reported by the user
+- Focused visual tests: **35/35 passed**.
+- Full Django suite: **228/228 passed**.
+- Django system check: clean.
+- Migration consistency check: no changes detected.
+- The user has since confirmed that generation is working in the application.
+
+The automated results and owner-reported runtime confirmation are separate evidence. The latter does not automatically verify every browser, security, provider-attribution or production deployment acceptance item.
+
+### Next work, in priority order
+1. Complete the remaining desktop/mobile browser walkthrough and confirm loading/status, editor, visual refresh, per-slide actions, previews and exports.
+2. Verify idle-session continuity, explicit logout, anonymous behavior and cross-user authorization.
+3. Verify provider/model attribution and failure handling using the configured real providers.
+4. Verify production Huey worker consumption and durable Cloudinary media storage.
+5. Review fresh real-provider content against the quality scenarios and resolve any concrete defects.
+
+### Out of Phase 3 scope
+Social publishing, scheduling, analytics, connected social accounts and rendered video/voice remain later-phase work. Do not expand Phase 3 into these areas without an explicit scope decision.
+
+Continue on the existing feature branch. Do not switch to or merge into main/master without explicit approval.

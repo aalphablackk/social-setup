@@ -296,3 +296,29 @@ The progress indicator is indeterminate by design. Do not display a numeric comp
 - [ ] Image prompts explicitly reserve the lower 35 percent as a calm typography-safe zone.
 - [ ] Stored asset paths retain sanitized descriptive labels such as `slide-01-composed` while remaining UUID-unique and owner/draft/slide scoped.
 - [ ] Focused visual tests and the complete suite pass on the current branch head.
+
+
+## Final local verification and owner runtime confirmation — 6 December 2026
+
+### Verified
+- [x] Focused visual tests: **35/35 passed** (user-provided terminal output).
+- [x] Full Django suite: **228/228 passed** (user-provided terminal output).
+- [x] Django system check: no issues.
+- [x] Migration consistency: no changes detected.
+- [x] Owner confirms that generation is working in the application.
+
+The owner confirmation establishes that the generation workflow is functioning in the user's environment. It is not a substitute for each detailed browser/security/deployment check below.
+
+### Still to verify before Phase 3 close-out
+- [ ] Desktop and mobile walkthrough, including light/dark themes and loading/status feedback.
+- [ ] Edit slide text and confirm the final composition refreshes from saved artwork without another image-provider call.
+- [ ] Per-slide regeneration, replacement, removal, stale/failed asset fallback and recovery.
+- [ ] Full-size image preview, individual slide download and ZIP completeness.
+- [ ] Representative idle-session test, explicit logout and expired-session behavior.
+- [ ] Anonymous access and cross-user draft/job/artwork denial.
+- [ ] Real provider/model attribution and controlled provider failure behavior.
+- [ ] Production Huey worker and durable media-storage verification.
+- [ ] Review fresh outputs for current-news evidence, audience relevance, story arc, caption/hashtag provenance and factual accuracy.
+
+### Scope boundary
+Publishing, scheduling, social-account integrations, analytics and rendered video/voice remain outside Phase 3 and should not block Phase 3 acceptance unless the product scope is explicitly changed.

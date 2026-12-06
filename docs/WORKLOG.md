@@ -947,3 +947,29 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 ### Validation status
 - Changes are committed to `feature/content-engine-phase-3`; rerun the focused visual tests and full suite locally before treating this regression set as verified.
 - No migrations are expected because these changes affect view logic, prompt text and upload-path generation only.
+
+
+## 6 December 2026 — Phase 3 generation runtime confirmed by owner
+
+**Branch:** `feature/content-engine-phase-3`  
+**Verified code head before this documentation update:** `a8edc9d871552416aeb762cf8dfc7ebf6ff6298b`
+
+### Automated verification reported by the user
+- Focused carousel visual suite: **35/35 tests passed**.
+- Full Django suite: **228/228 tests passed**.
+- `python manage.py check`: no issues.
+- `python manage.py makemigrations --check --dry-run`: no changes detected.
+
+### Runtime confirmation
+- The user subsequently confirmed that generation is working in the application.
+- This is recorded as owner-reported runtime confirmation, distinct from the automated test results.
+- The confirmation does not by itself establish every individual acceptance detail (for example, exact job-state transitions, all download paths, cross-user denial, idle-session duration, production media storage or production worker deployment). Those checks remain open unless separately observed and recorded.
+
+### Remaining Phase 3 work
+1. Finish the browser acceptance checklist for desktop/mobile, light/dark themes, loading states, editing/recomposition, per-slide regeneration/replacement/removal, image preview and individual/ZIP downloads.
+2. Verify authentication continuity during a representative idle period, explicit logout, anonymous access and cross-user denial.
+3. Verify real provider/model attribution and safe failure behavior for the configured text and image providers; do not expose API credentials.
+4. Verify production Huey worker operation and durable media storage (Cloudinary) before deployment claims.
+5. Review fresh generated outputs against the documented content-quality scenarios and fix any concrete quality defects.
+
+No new application-code behavior or migration is introduced by this documentation update.
