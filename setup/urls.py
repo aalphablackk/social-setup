@@ -11,4 +11,5 @@ urlpatterns = [
     path("brand/", include("brands.urls")),
     path("research/", include("research.urls")),
     path("content/", include("content.urls")),
+    path("settings/ai/", include("ai_providers.urls")),
 ]
