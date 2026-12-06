@@ -6,6 +6,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from ai_providers.factory import get_provider_model_name
+
 from .forms import ContentBriefForm
 from .models import ContentGenerationJob
 
@@ -38,6 +40,8 @@ def content_create(request):
             with transaction.atomic():
                 job = ContentGenerationJob.objects.create(
                     owner=request.user,
+                    provider_name=data["provider"],
+                    model_name=get_provider_model_name(data["provider"]),
                     payload={
                         "brief": brief,
                         "brand_id": brand.pk if brand else None,
