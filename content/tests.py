@@ -189,6 +189,8 @@ class ContentOutputValidationTests(TestCase):
         clean = _validate_package(self.valid_payload(), "both")
         self.assertEqual(len(clean["package"]["carousel"]), 3)
         self.assertEqual(clean["ideas"][0]["title"], "A better AI workflow")
+        self.assertEqual(clean["package"]["carousel"][0]["heading"], clean["package"]["hook"])
+        self.assertEqual(clean["package"]["carousel"][1]["heading"], "Problem")
 
     @patch("content.services.generation.get_ai_provider")
     def test_generation_uses_requested_provider_and_pinned_model(self, get_provider):
@@ -222,6 +224,11 @@ class ContentOutputValidationTests(TestCase):
             operation="caption",
         )
         provider.generate_text.assert_called_once()
+        prompt = provider.generate_text.call_args.args[0]
+        self.assertIn("simple, everyday English", prompt)
+        self.assertIn("slide 1 MUST be the hook slide", prompt)
+        self.assertIn("exact same text as package.hook", prompt)
+        self.assertIn("Do not begin with a greeting, definition, background, agenda or generic introduction", prompt)
         self.assertEqual(
             provider.generate_text.call_args.kwargs["model"],
             "test-openai-model",
