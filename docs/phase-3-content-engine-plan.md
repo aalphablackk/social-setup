@@ -278,26 +278,22 @@ A user can start with a manual idea, ask Workbeam for ideas, or select an owned 
 Provider usage is recorded, malformed outputs and provider errors are handled, all required automated tests pass, manual quality scenarios are reviewed, and the repository documentation contains exact validation evidence.
 
 
-## 15. Owner-approved Content Studio expansion — AI controls, human voice and carousel visuals
+## 15. Owner-approved Content Studio expansion — provider selectors, human voice and carousel visuals
 
 This addendum extends Phase 3; it does not replace the existing content workflow.
 
-### 15.1 Capability-level AI controls
+### 15.1 Gemini/OpenAI provider selection
 
-Every user-facing capability that can invoke an AI model must expose a clear, local AI on/off control. Controls are enabled by default for a new creation brief, but the user can disable individual capabilities. A disabled capability must not make a provider request, enqueue an AI task, or silently fall back to AI.
+The user's requested "AI switch" means choosing the AI provider, not enabling or disabling AI. The product must support **Gemini** and **OpenAI**.
 
-Initial capability keys:
-- `ideas`: discover and compare content ideas/angles.
-- `carousel_copy`: write or regenerate carousel slide copy.
-- `caption`: draft or rewrite the caption.
-- `hashtags`: suggest relevant hashtags.
-- `talking_head`: draft or rewrite the face-to-camera script.
-- `visuals`: generate or regenerate slide artwork.
-- `assist_edit`: optional AI rewrite/improve actions in manual editing surfaces.
-
-Controls are independent. A capability being off must not disable manual editing or other enabled capabilities. For example, a user can write a caption manually while asking AI to create carousel copy and visuals. Existing content remains editable when every AI capability is off.
-
-The server is authoritative: validate and persist the selected capability flags in the generation job payload/draft metadata, and enforce them in services. Hiding a button or disabling a client control is not sufficient. A no-AI path must accept user-supplied/manual content and must never invoke the provider factory.
+- Provide an account-level default provider preference.
+- Provide an optional provider override for each AI-assisted operation: idea discovery, carousel copy, caption, hashtags, talking-head script, AI-assisted editing and carousel visuals.
+- Every AI action must show its effective provider and model. An operation without an override inherits the account default.
+- The server validates provider choices against administrator-enabled providers and available credentials. A disabled or unconfigured provider must produce a clear error; it must never silently switch to another provider.
+- Text and image generation are separate modalities. Each must use a provider implementation that supports the requested output.
+- Persist the effective provider/model on generation jobs and resulting content/usage metadata so later preference changes do not rewrite historical attribution.
+- API keys remain in server-side environment/configuration and are never exposed in templates or client-side JavaScript.
+- The existing site-level `AIProviderSettings` remains the administrator's provider-availability control. Per-user preferences determine the user's default and operation overrides within that allowed set.
 
 ### 15.2 Human-angle caption and hashtag contract
 
@@ -309,13 +305,13 @@ Caption generation should sound like a thoughtful person speaking to a real audi
 - a useful takeaway and a proportionate CTA;
 - no invented first-person experience, personal anecdotes, client outcomes or statistics.
 
-The caption must complement the carousel rather than repeat slide copy. Users can edit it manually and can regenerate it independently when its AI switch is enabled.
+The caption must complement the carousel rather than repeat slide copy. Users can edit it manually and regenerate it independently using the selected effective provider.
 
 Hashtags are structured data, grouped by niche/topic, audience/community, industry, brand and platform/context. Every suggestion records its provenance. Use explicit provenance values such as `ai_suggested`, `research_supported` and `platform_validated`. Existing ResearchFinding context can support topical relevance, but it is not evidence of hashtag volume, reach or popularity. Do not display popularity scores or claim a hashtag is trending unless a real platform/analytics source is integrated and the metric, source and observation date are retained.
 
 ### 15.3 Carousel visual engine
 
-Carousel artwork is a separate asynchronous capability, not a side effect of text generation. The visual job should:
+Carousel artwork is a separate asynchronous provider operation, not a side effect of text generation. The visual job should:
 1. use the approved slide message and visual direction;
 2. apply one shared art-direction profile across the carousel (palette, visual style, lighting, composition, aspect ratio and brand identity where available);
 3. generate one visual asset per selected slide;
@@ -326,7 +322,7 @@ Carousel artwork is a separate asynchronous capability, not a side effect of tex
 
 Do not ask an image model to typeset exact slide copy. Render heading/body text deterministically as a separate compositing step (HTML/CSS renderer or Pillow) so spelling, line breaks, brand fonts and contrast remain reliable. The generated visual should be the background/illustration/photo layer, not the authoritative text layer.
 
-Use the existing Huey queue for visual generation. Keep image provider configuration separate from text generation while reusing the existing configured provider selection where supported. Store image bytes through a verified storage backend. Current settings use local `MEDIA_ROOT`; Cloudinary configuration and storage are commented out, so production-ready remote persistence must be explicitly configured and tested rather than assumed. Record provider/model, prompt version, output dimensions, asset status and safe error state. Do not store base64 image payloads in JSON fields.
+Use the existing Huey queue for visual generation. Store image bytes through a verified storage backend. Current settings use local `MEDIA_ROOT`; Cloudinary configuration and storage are commented out, so production-ready remote persistence must be explicitly configured and tested rather than assumed. Record provider/model, prompt version, output dimensions, asset status and safe error state. Do not store base64 image payloads in JSON fields.
 
 ### 15.4 Provider and cost safeguards
 
@@ -336,28 +332,13 @@ Use current provider API documentation and supported model IDs at implementation
 
 ### 15.5 Implementation order and acceptance
 
-1. Extend the content data contract and job payload with validated capability flags and per-slide visual status/asset references.
-2. Add service-level AI gating and deterministic manual paths.
-3. Improve caption prompt/validation and add structured hashtag suggestions with honest provenance.
-4. Add the visual provider abstraction, asset persistence, queued jobs, retry/error handling and per-slide regeneration.
-5. Add capability switches to creation, saved-draft editing and regeneration controls.
+1. Add per-user provider defaults and operation override storage with server-side resolution and validation.
+2. Add account AI settings UI and expose the effective provider beside each AI action.
+3. Persist provider/model selection on content-generation jobs, drafts and usage events; pass the selected provider through initial generation and each regeneration endpoint.
+4. Improve caption prompt/validation and add structured hashtag suggestions with honest provenance.
+5. Add the image provider abstraction, asset persistence, queued jobs, retry/error handling and per-slide regeneration.
 6. Add visual previews, per-slide controls and deterministic text overlay/export.
-7. Add regression tests for disabled-AI provider non-invocation, manual-only creation, ownership, provider failures, duplicate jobs, asset persistence, partial regeneration and no data loss.
+7. Add regression tests for preference inheritance, override precedence, disabled/unconfigured providers, no cross-provider fallback, ownership, usage attribution, asset persistence, partial regeneration and no data loss.
 8. Complete local storage and production storage configuration tests, full Django suite, CI, and desktop/mobile browser acceptance.
 
-Do not describe image generation as implemented until an image is actually generated through the configured provider, persisted, previewed and exported successfully in a real local workflow.
-
-
-## Provider selection clarification — Gemini and OpenAI
-
-The user's requested "AI switch" means a provider selector, not an AI enable/disable toggle. The product must support choosing **Gemini** or **OpenAI**.
-
-- Add an account/workspace-level default provider setting (Gemini or OpenAI).
-- Add a per-capability provider override for ideas, carousel copy, captions, hashtags, talking-head scripts, AI editing and image generation.
-- Every AI action should visibly indicate the provider/model it will use. Where an override is available, expose it next to that action.
-- If a capability has no override, inherit the configured default provider.
-- Text and image generation are distinct capabilities. The chosen provider must have an implementation for that modality; do not assume the text client can generate images.
-- Validate provider configuration and model availability before enqueueing. If the selected provider is unavailable or fails, show a clear error. Never silently route to the other provider; fallback is a separately configurable, explicit policy.
-- Record the effective provider and model on each job/usage event so historical outputs remain auditable if defaults change.
-- Keep secrets in environment/server configuration. Users select configured providers; they never enter or receive API keys in ordinary feature forms.
-- The previously described AI enabled/disabled behavior is not the meaning of the user's request. A separate capability disable control may be considered as an optional product feature, but it is not a substitute for provider selection and should not be added by assumption.
+Do not describe provider selection or image generation as complete until the UI, actual provider calls, persisted attribution and real browser workflow are verified.
