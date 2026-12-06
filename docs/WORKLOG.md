@@ -898,3 +898,24 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Run the content visual tests and full Django suite locally/CI before acceptance.
 - Inspect a fresh seven-slide export after recomposition; existing downloaded ZIP files are snapshots and do not change retroactively.
 - Review real provider-generated copy across multiple topics and audiences. Prompt improvements guide the provider but do not guarantee every generated response is high quality; human review and iteration remain necessary.
+
+
+## 6 December 2026 — idle-tab session continuity fix
+
+### User-reported issue
+- User reports Workbeam signs them out too quickly while the page is idle.
+- Repository settings already define a sliding 14-day session, `SESSION_SAVE_EVERY_REQUEST=True`, and persistent browser cookies. However, the shared browser UI had no dedicated authenticated keep-alive request while the user left a page open.
+
+### Changes
+- Added `accounts:session_keepalive`, a GET-only endpoint that returns JSON and refreshes the authenticated session through Django's session middleware.
+- Anonymous requests receive JSON 401, not a login redirect. The keep-alive request cannot unexpectedly navigate the browser.
+- Added a shared-layout URL and a browser heartbeat every four minutes while the Workbeam tab is open, plus an immediate refresh when the tab becomes visible or regains focus.
+- Network failures do not sign the user out. A confirmed 401 stops further heartbeat attempts.
+- Preserved authentication decorators, explicit POST logout, owner checks and the 14-day persistent-session policy.
+- Added regression tests for authenticated refresh, anonymous 401/no redirect, GET-only behavior and refreshed cookie max-age.
+- Bumped the shared JavaScript cache key.
+
+### Verification boundary
+- Changes and tests are committed on feature/content-engine-phase-3.
+- Automated tests and browser acceptance are pending. Confirm the heartbeat request returns 200 in the browser Network panel and the session cookie is renewed; verify explicit logout and expired-session behavior still work.
+- The heartbeat keeps a visible/open Workbeam tab alive. A browser/device fully closed or suspended for longer than the 14-day cookie lifetime can still require sign-in.
