@@ -127,6 +127,7 @@ def _validate_package(data, content_format):
         "hook": _text(package.get("hook"), "hook", 500),
         "carousel": [],
         "caption": _text(package.get("caption"), "caption", 5000),
+        "hashtags": [],
         "cta": _text(package.get("cta"), "cta", 500),
         "explanation": _text(package.get("explanation"), "explanation", 1800),
         "presentation": _text(package.get("presentation"), "presentation", 1800),
@@ -149,6 +150,39 @@ def _validate_package(data, content_format):
                 "body": _text(slide.get("body"), f"slide {index} body", 900),
                 "visual_direction": _text(slide.get("visual_direction", ""), f"slide {index} visual direction", 300, required=False),
             })
+    hashtag_groups = package.get("hashtags", [])
+    allowed_hashtag_groups = {
+        "niche_topic", "audience_community", "industry", "brand", "platform_context",
+    }
+    allowed_provenance = {"ai_suggested", "research_supported", "platform_validated"}
+    if not isinstance(hashtag_groups, list) or len(hashtag_groups) > 5:
+        raise ContentGenerationError("Hashtag suggestions must contain at most five groups.")
+    seen_groups = set()
+    for group in hashtag_groups:
+        if not isinstance(group, dict):
+            raise ContentGenerationError("A hashtag group is malformed.")
+        category = group.get("category")
+        provenance = group.get("provenance", "ai_suggested")
+        if category not in allowed_hashtag_groups or category in seen_groups:
+            raise ContentGenerationError("Hashtag group categories are invalid or duplicated.")
+        if provenance not in allowed_provenance:
+            raise ContentGenerationError("Hashtag provenance is invalid.")
+        tags = group.get("tags", [])
+        if not isinstance(tags, list) or len(tags) > 8:
+            raise ContentGenerationError("Each hashtag group must contain at most eight suggestions.")
+        clean_tags = []
+        for tag in tags:
+            clean_tag = _text(tag, "hashtag", 80).lstrip("#")
+            if not re.fullmatch(r"[A-Za-z0-9_]{2,60}", clean_tag):
+                raise ContentGenerationError("A hashtag contains unsupported characters.")
+            clean_tags.append(f"#{clean_tag}")
+        clean["hashtags"].append({
+            "category": category,
+            "tags": clean_tags,
+            "provenance": provenance,
+        })
+        seen_groups.add(category)
+
     if clean["carousel"]:
         # The package hook is the carousel opening, not a separate unused field.
         # Keep slide one anchored to it even when a provider returns a mismatched heading.
@@ -225,7 +259,9 @@ LANGUAGE STANDARD: Write in simple, everyday English that a broad audience can u
 HOOK-FIRST CAROUSEL RULE: For carousel and both formats, slide 1 MUST be the hook slide. Its heading must be the exact same text as package.hook. Make this opening specific, emotionally engaging and hard to ignore. Use a sharp question, surprising contrast, relatable pain point, bold useful insight or clear outcome. Create curiosity without fake claims, exaggerated promises or empty clickbait. The first slide body should deepen the hook in one or two short, punchy sentences and make the reader want to swipe. Do not begin with a greeting, definition, background, agenda or generic introduction. Slide 2 must pay off the promise made by slide 1; every later slide must add a useful new step, example, proof point or action. Build a strong story arc and finish with a memorable takeaway before the CTA.
 Then develop the strongest coherent package for the supplied topic/brief, and make that package explicitly use the first idea in your ideas list as its selected angle. The first idea must be the selected angle unless selected_angle is provided in INPUT; when selected_angle is provided, use that exact perspective as the selected package angle and keep it consistent across all assets.
 Use conversational, specific language. A carousel slide must add a new step, not repeat the prior slide.
-Caption must complement, not copy, the carousel. CTA must suit the objective.
+CAPTION HUMAN-PERSPECTIVE RULE: Write as a thoughtful person speaking to one real audience, not as a generic marketing account. Start from a recognizable situation, tension or practical frustration the audience may experience. Add a clear point of view and a useful takeaway. Use a concrete example only when it is supplied in the brief or supported by the research context. Never invent first-person experience, personal anecdotes, client outcomes, statistics or claims about the author's life. Vary sentence rhythm and keep the voice natural.
+Caption must complement the carousel, add context and perspective, and must not repeat slide copy. CTA must suit the objective without forcing a sale.
+HASHTAG RULE: Return five optional groups using these category keys: niche_topic, audience_community, industry, brand, platform_context. Each group has category, tags (2-6 concise relevant tags without the # symbol) and provenance. For generated suggestions, provenance MUST be "ai_suggested". Use "research_supported" only when the supplied research directly supports the topic relevance. Never use "platform_validated": no live platform hashtag validation is available. Do not claim popularity, reach, volume or trending status. Use brand tags only when a brand name or handle is supplied; do not invent a handle. Avoid generic filler and irrelevant broad tags.
 The talking-head script must communicate the same core idea naturally, not read the slides aloud.
 If format is carousel, include carousel and omit talking_head. If talking_head, include talking_head and use an empty carousel. If both, include both.
 JSON schema:
@@ -234,7 +270,8 @@ JSON schema:
  "package":{{
   "hook":"",
   "carousel":[{{"number":1,"heading":"","body":"","visual_direction":""}}],
-  "caption":"","cta":"","explanation":"","presentation":"","claim_notes":"",
+  "caption":"","hashtags":[{"category":"niche_topic","tags":[""],"provenance":"ai_suggested"}],
+  "cta":"","explanation":"","presentation":"","claim_notes":"",
   "talking_head":{{"spoken_hook":"","script":"","beats":[""],"on_screen_text":[""],"closing":"","delivery_notes":""}}
  }}
 }}
