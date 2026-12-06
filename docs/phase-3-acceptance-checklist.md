@@ -280,3 +280,11 @@ The progress indicator is indeterminate by design. Do not display a numeric comp
 - [ ] Confirm explicit POST logout clears the authenticated session and subsequent keep-alive returns 401.
 - [ ] Confirm an expired session is not silently re-authenticated; the next protected action still requires login.
 - [ ] Confirm the session cookie is sent on the keep-alive request for the exact host/protocol used throughout the browser session.
+
+
+### Hashtag provenance validation — 6 December 2026
+- [ ] AI-suggested hashtags pass with or without research context.
+- [ ] Research-supported hashtags pass only when the generation request includes supplied research.
+- [ ] Research-supported hashtags without research context are rejected.
+- [ ] Platform-validated provenance remains rejected unless actual platform validation is implemented.
+- [ ] Focused and full test suites pass.

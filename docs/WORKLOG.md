@@ -919,3 +919,13 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Changes and tests are committed on feature/content-engine-phase-3.
 - Automated tests and browser acceptance are pending. Confirm the heartbeat request returns 200 in the browser Network panel and the session cookie is renewed; verify explicit logout and expired-session behavior still work.
 - The heartbeat keeps a visible/open Workbeam tab alive. A browser/device fully closed or suspended for longer than the 14-day cookie lifetime can still require sign-in.
+
+
+## 6 December 2026 — hashtag provenance validation fix
+
+- Fixed a prompt/validator mismatch that rejected the valid `research_supported` hashtag provenance value.
+- `_validate_package` now accepts an explicit `has_research_context` flag. `ai_suggested` remains valid in all cases; `research_supported` is allowed only when the generation request includes research context.
+- `generate_content_package` passes the request's actual research context into validation.
+- `platform_validated` remains rejected because no live platform validation is performed.
+- Added regression tests for research-supported provenance with and without research context and for AI-suggested provenance without research. Existing platform-validation rejection coverage remains in place.
+- Verification: code and tests committed on `feature/content-engine-phase-3`; run the focused ContentOutputValidationTests and full CI suite before acceptance.
