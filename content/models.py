@@ -1,6 +1,8 @@
 import logging
 from uuid import uuid4
 
+from django.utils.text import slugify
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -107,9 +109,10 @@ class ContentGenerationJob(models.Model):
 
 def carousel_asset_upload_to(instance, filename):
     """Keep generated slide assets separated by owner and draft."""
+    asset_label = slugify(filename.rsplit("/", 1)[-1].rsplit(".", 1)[0])[:50] or "asset"
     return (
         f"content/carousels/{instance.draft.owner_id}/{instance.draft_id}/"
-        f"slide-{instance.slide_number}/{uuid4().hex}.png"
+        f"slide-{instance.slide_number}/{asset_label}-{uuid4().hex}.png"
     )
 
 

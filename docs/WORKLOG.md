@@ -929,3 +929,21 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - `platform_validated` remains rejected because no live platform validation is performed.
 - Added regression tests for research-supported provenance with and without research context and for AI-suggested provenance without research. Existing platform-validation rejection coverage remains in place.
 - Verification: code and tests committed on `feature/content-engine-phase-3`; run the focused ContentOutputValidationTests and full CI suite before acceptance.
+
+
+## 6 December 2026 — Full-suite carousel visual regression fixes
+
+### User-reported local verification
+- The focused `ContentOutputValidationTests` suite passed: 11/11.
+- Django system check passed and `makemigrations --check --dry-run` reported no changes.
+- The full suite exposed 2 failures and 2 errors among 227 tests, all in carousel visual behavior.
+
+### Findings and corrections
+- Uploaded visual replacement passed an undefined `art_direction` into the composition service. The view now reuses the slide asset's saved art direction, falling back to Editorial for a first-time upload.
+- The image prompt stated the upper 65% composition rule but did not explicitly reserve the lower 35% typography zone. The prompt now states both zones directly.
+- The asset storage path discarded the requested filename, making composed-image names impossible to distinguish. Storage paths now preserve a sanitized filename label while retaining a UUID for collision resistance and owner/draft/slide isolation.
+- Added regression coverage for safe, descriptive asset filenames.
+
+### Validation status
+- Changes are committed to `feature/content-engine-phase-3`; rerun the focused visual tests and full suite locally before treating this regression set as verified.
+- No migrations are expected because these changes affect view logic, prompt text and upload-path generation only.

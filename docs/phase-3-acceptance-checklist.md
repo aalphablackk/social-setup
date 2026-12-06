@@ -288,3 +288,11 @@ The progress indicator is indeterminate by design. Do not display a numeric comp
 - [ ] Research-supported hashtags without research context are rejected.
 - [ ] Platform-validated provenance remains rejected unless actual platform validation is implemented.
 - [ ] Focused and full test suites pass.
+
+
+## Carousel visual regression follow-up — 6 December 2026
+
+- [ ] Replacement uploads compose successfully using the saved slide art direction (or Editorial for a new asset).
+- [ ] Image prompts explicitly reserve the lower 35 percent as a calm typography-safe zone.
+- [ ] Stored asset paths retain sanitized descriptive labels such as `slide-01-composed` while remaining UUID-unique and owner/draft/slide scoped.
+- [ ] Focused visual tests and the complete suite pass on the current branch head.

@@ -37,8 +37,8 @@ Supporting context: {draft.topic}. {brand_context}
 This is slide {slide_number} in a larger visual narrative. Make its visual metaphor specific
 to this message while retaining the shared campaign art direction.
 COMPOSITION: place the main subject and meaningful visual detail in the upper 65 percent.
-Keep the central text-safe zone visually calm and low-detail. Do not place faces, products,
-hands or key story details directly behind the centered headline and supporting copy.
+Reserve the lower 35 percent as a calm, low-detail text-safe zone for the centered headline
+and supporting copy. Do not place faces, products, hands or key story details in that area.
 The final composition will place all slide typography centered as a compact editorial block.
 Do not add thought bubbles, floating icons, decorative question marks or unrelated props
 unless the slide's specific message and visual direction explicitly call for them.

@@ -216,6 +216,11 @@ def content_replace_visual(request, pk, slide_number):
         return redirect("content:detail", pk=pk)
     draft = _editable_draft(draft)
     slide = draft.package.get("carousel", [])[slide_number - 1]
+    existing_art_direction = CarouselSlideAsset.objects.filter(
+        draft=draft,
+        slide_number=slide_number,
+    ).values_list("art_direction", flat=True).first()
+    art_direction = existing_art_direction or CarouselVisualJob.ArtDirection.EDITORIAL
     try:
         composed_bytes = compose_carousel_slide(
             image_bytes,

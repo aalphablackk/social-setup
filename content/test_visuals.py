@@ -114,6 +114,13 @@ class CarouselVisualPromptAndCompositionTests(TestCase):
         # Navigation belongs in the Visual Studio UI, not in the exported artwork.
         self.assertEqual(first, another_position)
 
+    def test_upload_path_preserves_a_safe_asset_label(self):
+        asset = CarouselSlideAsset(draft=self.draft, slide_number=1)
+        path = carousel_asset_upload_to(asset, "../../slide-01-composed.png")
+        self.assertIn("/slide-1/slide-01-composed-", path)
+        self.assertTrue(path.endswith(".png"))
+        self.assertNotIn("..", path)
+
     def test_prompt_reserves_clean_lower_typography_space_and_message_led_visuals(self):
         prompt = build_slide_prompt(
             draft=self.draft,
