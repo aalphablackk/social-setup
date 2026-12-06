@@ -210,3 +210,7 @@ The compatibility fix uses a dedicated `OpenChoiceField` subclass for direction,
 
 
 The carousel is progressively enhanced: all slide copy is present in the server-rendered HTML. JavaScript turns it into a one-slide navigator; without JavaScript, the slide content remains visible in sequence.
+
+
+### Live brief preview and current CI state
+The creation page includes a live summary panel that updates as the user edits topic, brand, evidence and structured preferences. The static CSS cache key is `20261206-contentstudio-cards2`. The latest UI regression assertions include the summary panel and carousel fallback. CI run #490 is queued for commit `096281df6e7420f97663dcdf645668769fe9ed0c`: https://github.com/aalphablackk/social-setup/actions/runs/47649193049. Do not mark the visual slice verified until this run passes and desktop/mobile browser checks are completed.
