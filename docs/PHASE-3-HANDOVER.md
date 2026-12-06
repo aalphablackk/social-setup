@@ -246,3 +246,14 @@ CI run #490 passed with **175 tests**, Django system check, migration consistenc
 
 ### Follow-up: editor save feedback test — 6 December 2026
 The user's first local verification after the editor-page extraction found one stale test assertion. The save form and its `Saving changes...` loading label now live on the dedicated editor route, not the content detail route. The regression test now requests `content:edit` and checks the loading label there. The detail page remains responsible for regeneration/loading feedback and carousel preview. The user's reported full-suite result before this test-only correction was 177 passed / 1 failed; re-run locally after pulling the correction.
+
+
+## 17. Caption and hashtag slice — 6 December 2026
+
+- Implemented a human-perspective caption prompt: recognizable audience tension, specific point of view, practical takeaway, complementary caption rather than slide repetition, and no invented personal experience, client outcomes or statistics.
+- Added five structured hashtag categories and strict output validation. Suggestions are labelled ai_suggested; the app does not claim platform validation or popularity.
+- Added independent hashtag regeneration with provider override resolution, display grouped by category, and editing for all categories. Manual edits are marked user_edited.
+- Stored hashtag groups inside the existing ContentDraft.package JSON; no schema migration is expected.
+- Regression tests were added for normalization, provenance, invalid tag characters, false platform-validation claims, prompt contract, editor persistence and detail UI.
+- Implementation commit range begins at 7886bdb9d668f6d01aec67a8458b1d593f25bf04 and includes follow-up UI, validation, tests and newline/provenance corrections. The current branch head must be fetched from GitHub before local pull or CI claims.
+- Verification is pending: no local Windows test output or GitHub Actions result for the latest head is recorded here. Real provider output review and browser checks remain required.
