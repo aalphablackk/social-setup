@@ -114,6 +114,7 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 slide=updated_slide,
                 slide_number=asset.slide_number,
                 slide_count=len(updated_slides),
+                art_direction=asset.art_direction,
             )
             asset.image.save(
                 f"slide-{asset.slide_number}.png",
