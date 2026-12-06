@@ -1,11 +1,12 @@
 import io
+import logging
 import zipfile
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -17,6 +18,8 @@ from ai_providers.factory import get_image_model_name, resolve_ai_provider_name
 from .models import CarouselSlideAsset, CarouselVisualJob, ContentDraft
 from .views import _create_editable_copy
 from .services.visuals import compose_carousel_slide
+
+logger = logging.getLogger(__name__)
 
 
 def _editable_draft(draft):
@@ -82,12 +85,11 @@ def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_
 
 
 def _enqueue_visual_job(job_id, enqueue):
-    import logging
-    logging.getLogger(__name__).info("Enqueueing carousel visual job %s.", job_id)
+    logger.info("Enqueueing carousel visual job %s.", job_id)
     try:
         enqueue(job_id)
     except Exception:
-        logging.getLogger(__name__).exception(
+        logger.exception(
             "Could not enqueue carousel visual job %s. Recovery will retry it.",
             job_id,
         )
@@ -232,29 +234,56 @@ def content_replace_visual(request, pk, slide_number):
     )
     old_name = asset.image.name if asset.image else ""
     old_background_name = asset.background_image.name if asset.background_image else ""
-    asset.background_image.save(
-        f"slide-{slide_number}-background.png",
-        ContentFile(image_bytes),
-        save=False,
-    )
-    asset.image.save(
-        f"slide-{slide_number}.png",
-        ContentFile(composed_bytes),
-        save=False,
-    )
-    asset.status = CarouselSlideAsset.Status.READY
-    asset.is_stale = False
-    asset.error_message = ""
-    asset.provider_name = "user_upload"
-    asset.model_name = ""
-    asset.width = 1080
-    asset.height = 1350
-    asset.job = None
-    asset.save()
-    if old_name and old_name != asset.image.name:
-        asset.image.storage.delete(old_name)
-    if old_background_name and old_background_name != asset.background_image.name:
-        asset.background_image.storage.delete(old_background_name)
+    new_name = ""
+    new_background_name = ""
+    try:
+        asset.background_image.save(
+            f"slide-{slide_number}-background.png",
+            ContentFile(image_bytes),
+            save=False,
+        )
+        new_background_name = asset.background_image.name
+        asset.image.save(
+            f"slide-{slide_number}.png",
+            ContentFile(composed_bytes),
+            save=False,
+        )
+        new_name = asset.image.name
+        asset.status = CarouselSlideAsset.Status.READY
+        asset.is_stale = False
+        asset.error_message = ""
+        asset.provider_name = "user_upload"
+        asset.model_name = ""
+        asset.width = 1080
+        asset.height = 1350
+        asset.job = None
+        asset.save()
+    except Exception:
+        for stored_name, previous_name in (
+            (new_name, old_name),
+            (new_background_name, old_background_name),
+        ):
+            if stored_name and stored_name != previous_name:
+                try:
+                    asset.image.storage.delete(stored_name)
+                except Exception:
+                    logger.exception("Could not clean up failed replacement file %s.", stored_name)
+        logger.exception(
+            "Could not save uploaded carousel replacement for draft=%s slide=%s.",
+            draft.pk,
+            slide_number,
+        )
+        messages.error(request, "The replacement image could not be saved. Your previous artwork was kept.")
+        return redirect("content:detail", pk=draft.pk)
+    for stored_name, current_name in (
+        (old_name, asset.image.name),
+        (old_background_name, asset.background_image.name),
+    ):
+        if stored_name and stored_name != current_name:
+            try:
+                asset.image.storage.delete(stored_name)
+            except Exception:
+                logger.exception("Could not remove replaced carousel file %s.", stored_name)
     messages.success(request, f"Your replacement for slide {slide_number} was saved.")
     return redirect("content:detail", pk=draft.pk)
 
