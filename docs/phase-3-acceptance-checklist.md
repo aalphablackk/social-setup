@@ -271,3 +271,12 @@ The progress indicator is indeterminate by design. Do not display a numeric comp
 - [ ] Captions complement rather than repeat carousel copy, sound natural and provide a useful perspective or takeaway.
 - [ ] Ideas, talking-head scripts, explanations and CTAs are specific to the supplied audience, objective and brief without invented evidence or personal experience.
 - [ ] Recompose existing saved backgrounds or regenerate a fresh export, then inspect all slides at full size before acceptance.
+
+
+### Idle session continuity fix — 6 December 2026
+- [ ] While signed in, leave a Workbeam tab open and idle for at least 15 minutes; confirm `GET /accounts/session/keepalive/` returns 200 every four minutes and the session cookie expiry is refreshed.
+- [ ] Switch away from the tab and return; confirm a keep-alive request is sent and authenticated navigation continues without a login redirect.
+- [ ] Confirm anonymous keep-alive returns JSON 401 without redirecting or exposing session data.
+- [ ] Confirm explicit POST logout clears the authenticated session and subsequent keep-alive returns 401.
+- [ ] Confirm an expired session is not silently re-authenticated; the next protected action still requires login.
+- [ ] Confirm the session cookie is sent on the keep-alive request for the exact host/protocol used throughout the browser session.
