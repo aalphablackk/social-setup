@@ -36,6 +36,35 @@ class AuthenticationViewTests(TestCase):
         self.assertRedirects(response, reverse("home"))
         self.assertTrue(response.wsgi_request.user.is_authenticated)
 
+    def test_authenticated_session_keepalive_returns_json_and_refreshes_cookie(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("accounts:session_keepalive"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"authenticated": True})
+        self.assertEqual(response["Cache-Control"], "no-store, private")
+        self.assertIn("sessionid", response.cookies)
+        self.assertEqual(
+            int(response.cookies["sessionid"]["max-age"]),
+            60 * 60 * 24 * 14,
+        )
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
+    def test_anonymous_session_keepalive_returns_401_without_login_redirect(self):
+        response = self.client.get(reverse("accounts:session_keepalive"))
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["authenticated"], False)
+        self.assertNotIn("Location", response)
+
+    def test_session_keepalive_rejects_non_get_requests(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("accounts:session_keepalive"))
+
+        self.assertEqual(response.status_code, 405)
+
     def test_logout_requires_post_and_ends_session(self):
         self.client.force_login(self.user)
 
