@@ -249,8 +249,7 @@ def content_visual_job_poll(request, pk):
 def content_export_visuals(request, pk):
     draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
     assets = list(
-        draft.carousel_assets.filter(status=CarouselSlideAsset.Status.READY)
-        .exclude(image="")
+        draft.carousel_assets.exclude(image="")
         .order_by("slide_number")
     )
     if not assets:
