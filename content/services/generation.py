@@ -154,7 +154,7 @@ def _validate_package(data, content_format):
     allowed_hashtag_groups = {
         "niche_topic", "audience_community", "industry", "brand", "platform_context",
     }
-    allowed_provenance = {"ai_suggested", "research_supported", "platform_validated"}
+    allowed_provenance = {"ai_suggested"}
     if not isinstance(hashtag_groups, list) or len(hashtag_groups) > 5:
         raise ContentGenerationError("Hashtag suggestions must contain at most five groups.")
     seen_groups = set()
