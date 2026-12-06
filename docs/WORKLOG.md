@@ -624,3 +624,9 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47649113273
 - This run includes the live brief panel, choice cards/chips, open-choice compatibility fix and interactive carousel preview, but predates the final no-JavaScript carousel fallback and its extra regression assertion.
 - CI run #490 is still validating that final fallback/test change: https://github.com/aalphablackk/social-setup/actions/runs/47649193049.
+
+
+### Live brief completeness
+- Extended the live brief summary to reflect objective and recognition goal as well as topic, direction, tone, platform, format, audience, brand and research evidence.
+- Added template regression assertions for the objective and recognition summary fields.
+- Commits: `4b11da5f0275044e14313cf79ebeb596fc5b6ed3`, `a9d3ab8a947acb242a487777b016bd69b8138f10`.
