@@ -482,3 +482,38 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - During review of the new prominent panel, caught that moving the provider field above the form would have left it outside the POST form. Corrected the placement so the selector is inside the generation form, immediately after the CSRF token, while remaining visually above the brief sections.
 - Added a regression assertion that the rendered provider field occurs inside the initial generation form.
 - This is a code review correction; the newest test has not yet been run locally or in CI.
+
+
+## 6 December 2026 — Brand-scoped evidence, brief options, theme contrast and approved-angle safety
+
+### User requirements
+- Research evidence must follow the selected brand. When no brand is selected, findings should remain discoverable but be grouped under their originating brand (or Independent research).
+- Brief inputs should provide useful predefined options, including tone, without removing the ability to express a custom voice.
+- The Gemini/OpenAI configuration action must remain readable in light mode.
+- Building content around another angle must never overwrite an already approved version.
+
+### Implemented on `feature/content-engine-phase-3`
+- Research findings in the Create Content form are now grouped by their Research Session brand. Independent research is explicitly grouped as **Independent research**.
+- When a brand is selected, the form's server-side research queryset is restricted to completed findings from that brand. The selector also filters its visible brand group immediately when the user changes the brand.
+- Added structured tone options (conversational, professional, authoritative, educational, thoughtful, storytelling, bold, empathetic, persuasive and witty), plus a custom-tone path.
+- Changed the hero's Gemini/OpenAI configuration link from a light-only outline style to the Workbeam theme-aware secondary outline style. The link now uses the same design tokens as other controls in both themes.
+- Selecting a different angle from an approved draft now creates a separate draft and copies its research-source links. The approved record, selected angle, package and Approved status are left untouched. Selecting an angle on an unapproved draft continues to update that draft.
+
+### Verification received before this implementation slice
+The developer's Windows checkout reported:
+- `python manage.py check`: no issues.
+- `python manage.py test content ai_providers --verbosity 2`: **48 tests passed** in 75.567 seconds.
+These results validate the previously pulled commit `c72a9ac`; they do not validate the new commits recorded below.
+
+### Regression coverage added; execution pending
+- Added tests for brand-grouped research options and selected-brand queryset scoping.
+- Added a regression test proving an approved draft remains unchanged when a different angle is rebuilt into a new draft.
+- Extended the Content Studio page test to check tone options and the theme-aware provider settings link.
+- The new tests and latest implementation have not yet been run locally or in GitHub Actions. Browser verification in light and dark themes is also pending.
+- Additional work remains to offer guided choices for more brief fields (direction/audience/recognition goal) while retaining custom input, and to review whether every other mutation route should automatically branch approved content rather than requiring the user to duplicate or move it back to drafts.
+
+### Latest implementation commits
+- `905fd4cfc8b2aee9e58394456b6441ffe9564e91` — research grouping/scoping and tone choices.
+- `1c11498073feb731d4660f6fdebe730064459d81` — preserve approved draft during angle rebuild.
+- `c85da4a78dffc554f77846682d8723826b63d9a6` — provider link contrast and client-side research group filtering.
+- `4297615cd4a436c30022f32f1727f009d02dff6d` — regression tests.
