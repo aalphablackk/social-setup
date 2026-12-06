@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from uuid import uuid4
 
 
 class ContentDraft(models.Model):
@@ -94,3 +95,119 @@ class ContentGenerationJob(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["status", "last_activity_at"], name="content_job_status_activity")]
+
+
+
+def carousel_asset_upload_to(instance, filename):
+    """Keep generated slide assets separated by owner and draft."""
+    return (
+        f"content/carousels/{instance.draft.owner_id}/{instance.draft_id}/"
+        f"slide-{instance.slide_number}/{uuid4().hex}.png"
+    )
+
+
+class CarouselVisualJob(models.Model):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        COMPLETED = "completed", "Completed"
+        PARTIAL = "partial", "Partially completed"
+        FAILED = "failed", "Failed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="carousel_visual_jobs",
+    )
+    draft = models.ForeignKey(
+        ContentDraft,
+        on_delete=models.CASCADE,
+        related_name="visual_jobs",
+    )
+    provider_name = models.CharField(max_length=20)
+    model_name = models.CharField(max_length=120)
+    slide_numbers = models.JSONField(default=list)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    task_id = models.CharField(max_length=64, blank=True)
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+    error_message = models.CharField(max_length=500, blank=True)
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "last_activity_at"], name="carousel_job_status_activity"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.draft_id and self.owner_id and self.draft.owner_id != self.owner_id:
+            raise ValidationError({"draft": "The visual job owner must own the content draft."})
+        if not isinstance(self.slide_numbers, list) or not self.slide_numbers:
+            raise ValidationError({"slide_numbers": "Select at least one carousel slide."})
+        slide_count = len(self.draft.package.get("carousel", [])) if self.draft_id else 0
+        if any(
+            not isinstance(number, int) or isinstance(number, bool) or number < 1 or number > slide_count
+            for number in self.slide_numbers
+        ):
+            raise ValidationError({"slide_numbers": "One or more selected slide numbers are invalid."})
+        if len(set(self.slide_numbers)) != len(self.slide_numbers):
+            raise ValidationError({"slide_numbers": "Slide numbers must be unique."})
+
+    def __str__(self):
+        return f"Visual job for {self.draft} ({self.status})"
+
+
+class CarouselSlideAsset(models.Model):
+    class Status(models.TextChoices):
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    draft = models.ForeignKey(
+        ContentDraft,
+        on_delete=models.CASCADE,
+        related_name="carousel_assets",
+    )
+    job = models.ForeignKey(
+        CarouselVisualJob,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assets",
+    )
+    slide_number = models.PositiveSmallIntegerField()
+    image = models.ImageField(upload_to=carousel_asset_upload_to, blank=True)
+    provider_name = models.CharField(max_length=20, blank=True)
+    model_name = models.CharField(max_length=120, blank=True)
+    prompt_version = models.CharField(max_length=32, default="carousel-visual-v1")
+    prompt_hash = models.CharField(max_length=64, blank=True)
+    width = models.PositiveIntegerField(default=1080)
+    height = models.PositiveIntegerField(default=1350)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.READY)
+    error_message = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["slide_number"]
+        constraints = [
+            models.UniqueConstraint(fields=["draft", "slide_number"], name="unique_carousel_draft_slide_asset"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.draft_id:
+            slides = self.draft.package.get("carousel", [])
+            if self.slide_number < 1 or self.slide_number > len(slides):
+                raise ValidationError({"slide_number": "The selected carousel slide does not exist."})
+
+    def delete(self, *args, **kwargs):
+        if self.image:
+            self.image.delete(save=False)
+        return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.draft} — slide {self.slide_number}"
