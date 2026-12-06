@@ -453,3 +453,26 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - This run includes the provider preference migration merge, account settings UI, initial job provider/model snapshot, Huey pass-through, saved-draft action selectors, model pinning, provider attribution and their regression tests.
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47643736570
 - The latest documentation-only acceptance update follows this validated head. Local Windows checks, actual Gemini/OpenAI API smoke tests and desktop/mobile browser acceptance remain outstanding.
+
+
+## 6 December 2026 — Provider selector visibility and handover
+
+### User feedback
+- User reported that the Gemini/OpenAI selector was difficult to find on the content-generation pages and requested that handover documentation remain intact and complete.
+
+### UI changes
+- Moved the existing initial-generation provider field out of the lower "Shape the outcome" section into a dedicated **Choose your AI provider** panel immediately below the Create Content hero.
+- The panel provides a direct link to provider preferences and shows whether an AI provider is available or administrator configuration is required.
+- Added visible "Provider" labels and increased the usable width of the provider controls beside full-package, carousel, caption, talking-head and angle-rebuild actions on the saved-draft page.
+- Extended Content Studio tests to assert the provider panel and visible action-level controls are present in rendered HTML.
+
+### Handover and documentation
+- Added `docs/PHASE-3-HANDOVER.md` as a maintained handover index and operational guide.
+- The handover links the existing repository audit, content-engine plan, acceptance checklist, generation-job documentation and chronological worklog. None of those documents were deleted or replaced.
+- Documented provider selector locations, provider configuration, secret-handling rules, local Windows commands, worker/web process guidance, browser acceptance, incomplete work and safe continuation order.
+- Existing historical worklog entries and verification evidence were preserved.
+
+### Verification boundary
+- These latest UI/test/documentation commits have been committed to `feature/content-engine-phase-3`.
+- The GitHub Actions run that passed 170 tests validated the earlier provider implementation commit, not these newest selector-visibility changes.
+- The latest UI changes still require CI, local Windows test execution and browser confirmation. No local tests or live provider API calls are claimed in this entry.
