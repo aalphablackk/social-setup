@@ -1,6 +1,7 @@
 from django.contrib.auth import login
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import RegistrationForm
 
@@ -20,10 +21,6 @@ def register(request):
         form = RegistrationForm()
 
     return render(request, "registration/register.html", {"form": form})
-
-
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
 
 
 @require_GET
