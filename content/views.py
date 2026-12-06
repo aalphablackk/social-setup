@@ -69,10 +69,23 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
             continue
         previous_slide = previous_slides[index]
         updated_slide = updated_slides[index]
-        if (
-            previous_slide.get("heading") == updated_slide.get("heading")
-            and previous_slide.get("body") == updated_slide.get("body")
-        ):
+        copy_changed = (
+            previous_slide.get("heading") != updated_slide.get("heading")
+            or previous_slide.get("body") != updated_slide.get("body")
+        )
+        direction_changed = (
+            previous_slide.get("visual_direction") != updated_slide.get("visual_direction")
+        )
+        if not copy_changed and not direction_changed:
+            continue
+        if direction_changed and not copy_changed:
+            asset.status = CarouselSlideAsset.Status.FAILED
+            asset.is_stale = True
+            asset.error_message = (
+                "The visual direction changed. Regenerate this slide to apply the new art direction."
+            )
+            asset.save(update_fields=["status", "is_stale", "error_message", "updated_at"])
+            failed += 1
             continue
         if not asset.background_image:
             asset.status = CarouselSlideAsset.Status.FAILED
@@ -104,8 +117,11 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 save=False,
             )
             asset.status = CarouselSlideAsset.Status.READY
-            asset.is_stale = False
-            asset.error_message = ""
+            asset.is_stale = direction_changed
+            asset.error_message = (
+                "Text was refreshed, but the visual direction changed. Regenerate to apply the new art direction."
+                if direction_changed else ""
+            )
             asset.width = 1080
             asset.height = 1350
             asset.save(update_fields=[
