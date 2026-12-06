@@ -90,6 +90,11 @@
             </div>
             <div class="row g-3">
                 <div class="col-md-4 wb-content-field">
+                    <label class="form-label" for="{{ form.provider.id_for_label }}">AI provider</label>
+                    {{ form.provider }}{{ form.provider.errors }}
+                    <div class="form-text">{{ form.provider.help_text }}</div>
+                </div>
+                <div class="col-md-4 wb-content-field">
                     <label class="form-label" for="{{ form.objective.id_for_label }}">What should this content achieve?</label>
                     {{ form.objective }}{{ form.objective.errors }}
                 </div>
