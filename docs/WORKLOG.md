@@ -656,3 +656,23 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Before this change, the user ran the latest pulled branch locally: 175 tests passed; Django system check passed; migration consistency check reported no changes.
 - The new generation and regression-test commits have not yet been run locally or in GitHub Actions. Treat the latest code as pending verification until the new CI run and local test output are available.
 - Browser review and real Gemini/OpenAI output-quality checks are still required; prompt assertions verify the instruction contract, not subjective content quality.
+
+## 6 December 2026 — Generated text cleanup and dedicated editor
+
+### Generated text
+- Added server-side normalization that removes separator-style double hyphens from generated text fields before they are saved. Ordinary hyphenated words are preserved.
+- Added regression coverage for hook and slide-body cleanup.
+
+### Editing experience
+- Added a dedicated authenticated editor route at `/<draft-id>/edit/` and a separate `templates/content/edit.html` page.
+- Removed the large inline editing form from the content detail page and replaced it with a clear Edit content action.
+- Kept the carousel preview and content overview on the detail page. Editing fields now live on the separate page, with a focused layout and theme-aware styling.
+- The existing save endpoint and its validation remain in place. Saving returns the user to the content detail page.
+- Added tests for editor access and the detail-page editor link / absence of inline slide fields.
+- Refreshed the stylesheet cache key.
+
+### Visual output boundary
+- The current carousel card remains a text-and-layout preview. The repository does not yet produce finished, export-ready slide artwork from this preview. Proper final graphics (brand-aware layouts, typography, image assets, spacing and export) remain a separate implementation milestone and must not be represented as already complete.
+
+### Verification
+- Regression tests were added, but this latest code has not yet been executed locally or confirmed by GitHub Actions.
