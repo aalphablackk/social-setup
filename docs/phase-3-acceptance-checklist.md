@@ -111,3 +111,14 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] Image assets persist across server restarts and are owner-scoped.
 - [ ] Preview, image replacement/removal and final export work in a real local browser workflow.
 - [ ] Production remote storage is configured and verified before deployment claims are made.
+
+
+### Brand context, brief choices and approved-content integrity
+- [ ] With no brand selected, completed research findings are grouped by their originating brand; independent findings have a distinct group.
+- [ ] Selecting a brand filters the research selector to completed findings attached to that brand only.
+- [ ] Server-side form validation rejects a finding that does not belong to the selected brand.
+- [ ] Tone offers clear presets and a validated custom-tone option.
+- [ ] Other free-text brief fields provide relevant suggestions without preventing custom input.
+- [ ] The Gemini/OpenAI provider settings action has readable contrast in both light and dark themes.
+- [ ] Rebuilding around another angle from an approved draft creates a new draft and preserves the approved record and its research provenance.
+- [ ] Editing or regenerating any approved content cannot silently mutate the approved snapshot.
