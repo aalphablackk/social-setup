@@ -225,7 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="mt-3 d-flex flex-wrap gap-3">
         {% for slide in carousel_visual_slides %}<label class="form-check"><input class="form-check-input" type="checkbox" name="slides" value="{{ slide.slide_number }}" checked><span class="form-check-label">Slide {{ slide.slide_number }}</span></label>{% endfor %}
       </div>
-      <p class="small text-secondary mt-3 mb-0">Image generation may incur provider charges. Workbeam cannot estimate the cost for your account; check the selected provider's billing before generating. Only checked slides are submitted.</p>
+      <p class="small text-secondary mt-3 mb-0">Pricing guidance uses published standard API rates where available; actual charges depend on provider usage, account terms, resolution, taxes and currency conversion. Check your provider billing before generating. Only checked slides are submitted.</p>
     </form>
 
     {% for slide in carousel_visual_slides %}
