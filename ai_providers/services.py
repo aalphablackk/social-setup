@@ -196,7 +196,10 @@ class GeminiProvider:
             "GEMINI_MODEL",
             "gemini-3.8-flash",
         )
-        fallback_model = getattr(
+        # A queued content job pins its selected model. Do not change that
+        # model underneath the job; legacy/unpinned calls may use the
+        # explicitly configured same-provider fallback.
+        fallback_model = "" if model else getattr(
             settings,
             "GEMINI_FALLBACK_MODEL",
             "",
