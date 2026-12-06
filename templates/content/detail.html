@@ -6,6 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
   <div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p>{% if draft.ai_provider %}<span class="badge text-bg-light mt-2">Last generated with {{ draft.ai_provider|title }}{% if draft.ai_model %} · {{ draft.ai_model }}{% endif %}</span>{% endif %}</div>
   <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'ai_providers:settings' %}">AI providers</a>
     {% if draft.status == 'approved' %}
       <span class="wb-status wb-status-active align-self-center">Approved</span>
       <form method="post" action="{% url 'content:status' draft.pk 'draft' %}" data-loading-text="Moving to drafts...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Move to drafts</button></form>
