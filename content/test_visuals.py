@@ -13,7 +13,7 @@ from django.utils import timezone
 from datetime import timedelta
 from PIL import Image
 
-from content.models import ContentDraft, CarouselVisualJob, CarouselSlideAsset
+from content.models import ContentDraft, CarouselVisualJob, CarouselSlideAsset, carousel_asset_upload_to
 from ai_providers.models import AIProviderSettings
 from content.services.visuals import (
     build_slide_prompt,
