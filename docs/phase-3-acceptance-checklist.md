@@ -126,7 +126,7 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 
 ### Interactive Content Studio and carousel preview
 - [ ] Direction, objective, platform, format, tone, audience and recognition-goal options render as interactive cards/chips while preserving required-field validation and accepting custom values.
-- [ ] Native select controls remain usable when JavaScript is unavailable.
+- [ ] Native select controls remain usable when JavaScript is unavailable.\n- [ ] All carousel slide content remains visible in the no-JavaScript fallback.
 - [ ] Selected choice state is visible and keyboard-operable with accessible labels and focus indicators.
 - [ ] Carousel preview displays one selected slide as a designed post card with heading, body and brand/platform context.
 - [ ] Previous/next controls, slide thumbnails, progress and slide count remain synchronized.
