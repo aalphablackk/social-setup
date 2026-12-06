@@ -187,6 +187,7 @@ class CarouselSlideAsset(models.Model):
         related_name="assets",
     )
     slide_number = models.PositiveSmallIntegerField()
+    background_image = models.ImageField(upload_to=carousel_asset_upload_to, blank=True)
     image = models.ImageField(upload_to=carousel_asset_upload_to, blank=True)
     provider_name = models.CharField(max_length=20, blank=True)
     model_name = models.CharField(max_length=120, blank=True)
@@ -218,6 +219,8 @@ class CarouselSlideAsset(models.Model):
     def delete(self, *args, **kwargs):
         if self.image:
             self.image.delete(save=False)
+        if self.background_image:
+            self.background_image.delete(save=False)
         return super().delete(*args, **kwargs)
 
     def __str__(self):
