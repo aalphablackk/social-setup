@@ -17,6 +17,7 @@ from content.services.visuals import (
     compose_carousel_slide,
 )
 from content.tasks import execute_carousel_visual_job
+from content.views import _create_editable_copy
 
 
 User = get_user_model()
@@ -249,6 +250,31 @@ class CarouselVisualTaskTests(TestCase):
     def tearDown(self):
         self.storage_override.disable()
         self.temp_media.cleanup()
+
+    def test_approved_draft_fork_copies_artwork_to_an_independent_file(self):
+        self.draft.status = ContentDraft.Status.APPROVED
+        self.draft.save(update_fields=["status"])
+        original = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            art_direction="bold",
+            status=CarouselSlideAsset.Status.READY,
+        )
+        original.image.save("slide.png", ContentFile(sample_png()), save=True)
+        original_name = original.image.name
+        copied = _create_editable_copy(self.draft)
+        copied_asset = copied.carousel_assets.get(slide_number=1)
+        self.assertNotEqual(copied_asset.image.name, original_name)
+        self.assertEqual(copied_asset.art_direction, "bold")
+        original.image.open("rb")
+        copied_asset.image.open("rb")
+        try:
+            self.assertEqual(original.image.read(), copied_asset.image.read())
+        finally:
+            original.image.close()
+            copied_asset.image.close()
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, ContentDraft.Status.APPROVED)
 
     @patch("content.tasks.generate_composed_slide")
     def test_worker_persists_independent_slide_assets_and_completes_job(self, generate):
