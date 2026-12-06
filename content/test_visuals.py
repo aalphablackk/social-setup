@@ -263,6 +263,7 @@ class CarouselVisualViewTests(TestCase):
         self.assertContains(response, "Carousel visuals")
         self.assertContains(response, "Image provider")
         self.assertContains(response, 'data-model="test-gemini-image"')
+        self.assertContains(response, "about $0.067 per 1K image")
         self.assertContains(response, "Regenerate this slide")
 
     def test_export_keeps_previous_image_when_last_regeneration_failed(self):
