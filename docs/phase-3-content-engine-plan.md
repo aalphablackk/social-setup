@@ -353,3 +353,11 @@ Do not describe provider selection or image generation as complete until the UI,
 - Provider configuration and AI actions must remain readable in light and dark themes through Workbeam design tokens rather than hard-coded light-only colors.
 - Approved content is a preserved snapshot. Building around a different angle from an approved record creates a new draft with copied research-source links; it must not overwrite the approved package or status.
 - Manual edits, section regeneration, full-package regeneration and angle rebuilding on approved records create a separate editable draft with copied research-source associations. The approved source remains immutable.
+
+
+## 17. Visual Content Studio interaction
+
+- The brief experience should use interactive choice cards/chips for common structured preferences rather than exposing every selection as a plain dropdown. Server-side Django fields remain authoritative for validation and persistence; the visual controls are progressive enhancement.
+- A generated carousel should be reviewed as a slide-by-slide workspace: a prominent slide card, previous/next navigation, selectable slide thumbnails, progress/count, and a detail panel for the selected slide's visual direction.
+- The first iteration is a deterministic text-based visual preview. It does not generate images, export final social graphics or claim platform-specific rendering fidelity.
+- Acceptance includes responsive layout, keyboard access, light/dark theme support, reduced-motion support, no-JavaScript fallback and tests for the rendered controls.
