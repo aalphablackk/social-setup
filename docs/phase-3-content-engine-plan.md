@@ -364,3 +364,10 @@ Do not describe provider selection or image generation as complete until the UI,
 
 
 - The create workspace includes a live summary of the brief that updates as the user changes topic, brand, evidence and creative preferences. Suggested choices remain open-ended: users may supply values beyond the preset list.
+
+## 18. Simple-English and hook-first content quality
+
+- All generated content should use simple, everyday English that a broad audience can understand on the first read. Prefer familiar words, short sentences and active voice. Explain necessary technical terms plainly and avoid jargon, academic/corporate language and filler.
+- In carousel and combined formats, slide 1 is the hook. Its heading must exactly match the package hook. The hook should be specific, engaging and curiosity-building without unsupported claims, exaggerated promises or empty clickbait.
+- Slide 1 body should deepen the hook; slide 2 should pay off its promise; each later slide should add a useful new step, example, proof point or action and contribute to a coherent story.
+- Validation normalizes the first slide heading to the package hook so the hook cannot remain detached from the actual carousel opening. Prompt and normalization behavior require regression tests plus review of real provider outputs.
