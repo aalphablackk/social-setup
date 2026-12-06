@@ -93,6 +93,11 @@ class ContentBriefForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        # Presets are suggestions, not a closed vocabulary. Keep accepting
+        # custom values from existing clients and direct form submissions.
+        for field_name in ("direction", "tone", "audience", "recognition_goal"):
+            self.fields[field_name].validate_choice = False
+
         available_providers = get_available_providers()
         self.fields["provider"].choices = list(available_providers.items())
         preference = get_user_provider_preference(user)
