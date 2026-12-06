@@ -125,7 +125,7 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 
 
 ### Interactive Content Studio and carousel preview
-- [ ] Direction, objective, platform, format, tone, audience and recognition-goal options render as interactive cards/chips while preserving server-side Django validation.
+- [ ] Direction, objective, platform, format, tone, audience and recognition-goal options render as interactive cards/chips while preserving required-field validation and accepting custom values.
 - [ ] Native select controls remain usable when JavaScript is unavailable.
 - [ ] Selected choice state is visible and keyboard-operable with accessible labels and focus indicators.
 - [ ] Carousel preview displays one selected slide as a designed post card with heading, body and brand/platform context.
