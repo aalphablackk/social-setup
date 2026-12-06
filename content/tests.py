@@ -463,6 +463,8 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Live creative brief")
         self.assertContains(response, 'data-brief-summary="topic"')
         self.assertContains(response, 'data-brief-summary="research"')
+        self.assertContains(response, 'data-brief-summary="objective"')
+        self.assertContains(response, 'data-brief-summary="recognition"')
         self.assertContains(response, "updateBriefPreview")
 
     def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
