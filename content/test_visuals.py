@@ -226,6 +226,27 @@ class CarouselVisualViewTests(TestCase):
         response = self.client.get(reverse("content:visual_job_poll", args=[job.pk]))
         self.assertEqual(response.status_code, 404)
 
+    def test_detail_exposes_provider_model_and_per_slide_regeneration_controls(self):
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Carousel visuals")
+        self.assertContains(response, "Image provider")
+        self.assertContains(response, 'data-model="test-gemini-image"')
+        self.assertContains(response, "Regenerate this slide")
+
+    def test_export_keeps_previous_image_when_last_regeneration_failed(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.FAILED,
+            error_message="Regeneration failed; previous artwork retained.",
+        )
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        response = self.client.get(reverse("content:export_visuals", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            self.assertEqual(archive.namelist(), ["slide-01.png"])
+
     def test_owner_can_replace_visual_with_valid_image(self):
         uploaded = SimpleUploadedFile(
             "replacement.png",
