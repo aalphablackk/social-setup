@@ -285,10 +285,14 @@ class CarouselVisualViewTests(TestCase):
             sample_png(640, 800),
             content_type="image/png",
         )
-        response = self.client.post(
-            reverse("content:replace_visual", args=[self.draft.pk, 2]),
-            {"image": uploaded},
-        )
+        with patch(
+            "content.visual_views.CarouselSlideAsset.save",
+            side_effect=RuntimeError("storage metadata write failed"),
+        ):
+            response = self.client.post(
+                reverse("content:replace_visual", args=[self.draft.pk, 2]),
+                {"image": uploaded},
+            )
         self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
         asset = CarouselSlideAsset.objects.get(draft=self.draft, slide_number=2)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
@@ -298,8 +302,7 @@ class CarouselVisualViewTests(TestCase):
         self.assertFalse(asset.is_stale)
         self.assertTrue(asset.image.name.endswith(".png"))
 
-    @patch("content.visual_views.CarouselSlideAsset.save", side_effect=RuntimeError("storage metadata write failed"))
-    def test_failed_replacement_save_preserves_previous_image_files(self, save):
+    def test_failed_replacement_save_preserves_previous_image_files(self):
         asset = CarouselSlideAsset.objects.create(
             draft=self.draft,
             slide_number=2,
