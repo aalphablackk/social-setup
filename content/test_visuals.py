@@ -1,0 +1,287 @@
+import io
+import tempfile
+import zipfile
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from PIL import Image
+
+from content.models import ContentDraft, CarouselVisualJob, CarouselSlideAsset
+from content.services.visuals import (
+    build_slide_prompt,
+    compose_carousel_slide,
+)
+from content.tasks import execute_carousel_visual_job
+
+
+User = get_user_model()
+
+
+def sample_png(width=320, height=400):
+    image = Image.new("RGB", (width, height), (80, 110, 140))
+    output = io.BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def sample_draft(owner, *, status=ContentDraft.Status.DRAFT):
+    return ContentDraft.objects.create(
+        owner=owner,
+        title="Practical AI ideas",
+        topic="Practical AI",
+        platform="linkedin",
+        status=status,
+        package={
+            "hook": "Make AI useful in your daily work",
+            "carousel": [
+                {"number": 1, "heading": "Make AI useful in your daily work", "body": "Start with one task you repeat every week.", "visual_direction": "A calm editorial desk scene."},
+                {"number": 2, "heading": "Find the repeated task", "body": "Look for work that follows the same steps each time.", "visual_direction": "A clear workflow scene."},
+                {"number": 3, "heading": "Keep a human review", "body": "Check the result before you rely on it.", "visual_direction": "A person reviewing a result."},
+            ],
+            "caption": "A practical caption.",
+        },
+    )
+
+
+class CarouselVisualPromptAndCompositionTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="visual-prompt", password="pass12345")
+        self.draft = sample_draft(self.user)
+
+    def test_prompt_uses_one_shared_art_direction_and_forbids_generated_text(self):
+        slide = self.draft.package["carousel"][0]
+        prompt = build_slide_prompt(
+            draft=self.draft,
+            slide=slide,
+            slide_number=1,
+            art_direction="editorial",
+        )
+        self.assertIn("premium editorial photography", prompt)
+        self.assertIn("same visual language", prompt)
+        self.assertIn("Do not render any words, letters, numbers", prompt)
+        self.assertIn("Make AI useful in your daily work", prompt)
+
+    def test_composition_outputs_vertical_png_with_exact_canvas_dimensions(self):
+        slide = self.draft.package["carousel"][0]
+        rendered = compose_carousel_slide(
+            sample_png(),
+            draft=self.draft,
+            slide=slide,
+            slide_number=1,
+            slide_count=3,
+        )
+        with Image.open(io.BytesIO(rendered)) as image:
+            self.assertEqual(image.format, "PNG")
+            self.assertEqual(image.size, (1080, 1350))
+
+    def test_unreadable_provider_image_is_rejected(self):
+        slide = self.draft.package["carousel"][0]
+        with self.assertRaises(ValueError):
+            compose_carousel_slide(
+                b"not an image",
+                draft=self.draft,
+                slide=slide,
+                slide_number=1,
+                slide_count=3,
+            )
+
+
+class CarouselVisualModelTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="visual-owner", password="pass12345")
+        self.other = User.objects.create_user(username="visual-other", password="pass12345")
+        self.draft = sample_draft(self.owner)
+
+    def test_visual_job_rejects_another_users_draft(self):
+        job = CarouselVisualJob(
+            owner=self.other,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-image-model",
+            slide_numbers=[1],
+        )
+        with self.assertRaises(ValidationError):
+            job.full_clean()
+
+    def test_visual_job_rejects_invalid_slide_numbers(self):
+        job = CarouselVisualJob(
+            owner=self.owner,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-image-model",
+            slide_numbers=[4],
+        )
+        with self.assertRaises(ValidationError):
+            job.full_clean()
+
+    def test_slide_asset_rejects_nonexistent_slide(self):
+        asset = CarouselSlideAsset(draft=self.draft, slide_number=4)
+        with self.assertRaises(ValidationError):
+            asset.full_clean()
+
+
+@override_settings(GEMINI_API_KEY="test-key", GEMINI_IMAGE_MODEL="test-gemini-image")
+class CarouselVisualViewTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="visual-view-owner", password="pass12345")
+        self.other = User.objects.create_user(username="visual-view-other", password="pass12345")
+        self.draft = sample_draft(self.owner)
+        self.client.login(username="visual-view-owner", password="pass12345")
+
+    @patch("content.tasks.enqueue_carousel_visual_job")
+    def test_generation_queues_only_selected_slides_with_provider_snapshot(self, enqueue):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("content:generate_visuals", args=[self.draft.pk]),
+                {
+                    "slides": ["1", "3"],
+                    "provider": "gemini",
+                    "art_direction": "bold",
+                },
+            )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        job = CarouselVisualJob.objects.get(draft=self.draft)
+        self.assertEqual(job.slide_numbers, [1, 3])
+        self.assertEqual(job.provider_name, "gemini")
+        self.assertEqual(job.model_name, "test-gemini-image")
+        self.assertEqual(job.art_direction, "bold")
+        enqueue.assert_called_once_with(job.pk)
+
+    @patch("content.tasks.enqueue_carousel_visual_job")
+    def test_approved_content_is_forked_before_visual_generation(self, enqueue):
+        self.draft.status = ContentDraft.Status.APPROVED
+        original_package = self.draft.package.copy()
+        self.draft.save(update_fields=["status"])
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("content:generate_visuals", args=[self.draft.pk]),
+                {
+                    "slides": ["1"],
+                    "provider": "gemini",
+                    "art_direction": "editorial",
+                },
+            )
+        new_draft = ContentDraft.objects.exclude(pk=self.draft.pk).get(owner=self.owner)
+        self.assertRedirects(response, reverse("content:detail", args=[new_draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, ContentDraft.Status.APPROVED)
+        self.assertEqual(self.draft.package, original_package)
+        self.assertTrue(CarouselVisualJob.objects.filter(draft=new_draft).exists())
+        enqueue.assert_called_once()
+
+    def test_other_user_cannot_poll_visual_job(self):
+        job = CarouselVisualJob.objects.create(
+            owner=self.owner,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-gemini-image",
+            slide_numbers=[1],
+        )
+        self.client.logout()
+        self.client.login(username="visual-view-other", password="pass12345")
+        response = self.client.get(reverse("content:visual_job_poll", args=[job.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_owner_can_replace_visual_with_valid_image(self):
+        uploaded = SimpleUploadedFile(
+            "replacement.png",
+            sample_png(640, 800),
+            content_type="image/png",
+        )
+        response = self.client.post(
+            reverse("content:replace_visual", args=[self.draft.pk, 2]),
+            {"image": uploaded},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        asset = CarouselSlideAsset.objects.get(draft=self.draft, slide_number=2)
+        self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
+        self.assertEqual(asset.provider_name, "user_upload")
+        self.assertEqual((asset.width, asset.height), (640, 800))
+        self.assertTrue(asset.image.name.endswith(".png"))
+
+    def test_owner_can_remove_visual(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        response = self.client.post(
+            reverse("content:remove_visual", args=[self.draft.pk, 1])
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.assertFalse(CarouselSlideAsset.objects.filter(pk=asset.pk).exists())
+
+    def test_export_contains_available_slide_pngs(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        response = self.client.get(reverse("content:export_visuals", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            self.assertEqual(archive.namelist(), ["slide-01.png"])
+
+
+class CarouselVisualTaskTests(TestCase):
+    def setUp(self):
+        self.temp_media = tempfile.TemporaryDirectory()
+        self.storage_override = override_settings(MEDIA_ROOT=self.temp_media.name)
+        self.storage_override.enable()
+        self.user = User.objects.create_user(username="visual-task", password="pass12345")
+        self.draft = sample_draft(self.user)
+        self.job = CarouselVisualJob.objects.create(
+            owner=self.user,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-image-model",
+            art_direction="editorial",
+            slide_numbers=[1, 2],
+        )
+
+    def tearDown(self):
+        self.storage_override.disable()
+        self.temp_media.cleanup()
+
+    @patch("content.tasks.generate_composed_slide")
+    def test_worker_persists_independent_slide_assets_and_completes_job(self, generate):
+        generate.return_value = (sample_png(), "a" * 64)
+        execute_carousel_visual_job.call_local(self.job.pk)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, CarouselVisualJob.Status.COMPLETED)
+        assets = list(self.draft.carousel_assets.order_by("slide_number"))
+        self.assertEqual(len(assets), 2)
+        self.assertTrue(all(asset.image and asset.status == CarouselSlideAsset.Status.READY for asset in assets))
+        self.assertTrue(all(asset.width == 1080 and asset.height == 1350 for asset in assets))
+        self.assertEqual(generate.call_count, 2)
+
+    @patch("content.tasks.generate_composed_slide")
+    def test_worker_keeps_previous_image_when_regeneration_fails(self, generate):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.image.save("existing.png", ContentFile(sample_png()), save=True)
+        previous_name = asset.image.name
+        generate.side_effect = RuntimeError("provider unavailable")
+        job = CarouselVisualJob.objects.create(
+            owner=self.user,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-image-model",
+            slide_numbers=[1],
+        )
+        execute_carousel_visual_job.call_local(job.pk)
+        asset.refresh_from_db()
+        job.refresh_from_db()
+        self.assertEqual(asset.image.name, previous_name)
+        self.assertEqual(asset.status, CarouselSlideAsset.Status.FAILED)
+        self.assertEqual(job.status, CarouselVisualJob.Status.FAILED)
