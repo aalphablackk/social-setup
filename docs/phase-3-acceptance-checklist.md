@@ -135,3 +135,7 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] Carousel and choice controls work at mobile widths and in both light and dark themes.
 - [ ] Reduced-motion preference is respected.
 - [ ] UI clearly distinguishes a deterministic text preview from generated visual assets; no image generation/export is implied by this preview.
+
+
+- [ ] The live creative brief summary updates as topic, brand, evidence, direction, tone, audience, platform and format are changed.
+- [ ] Existing custom/free-text values remain valid even when they are not one of the displayed suggested choices.
