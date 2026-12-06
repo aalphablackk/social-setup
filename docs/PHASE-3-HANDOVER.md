@@ -207,3 +207,6 @@ The choice-card UI is a progressive enhancement of the existing Django fields. T
 
 ### Open-choice implementation correction
 The compatibility fix uses a dedicated `OpenChoiceField` subclass for direction, tone, audience and recognition goal. A prior attempt to set `validate_choice=False` did not bypass ChoiceField validation in the project's Django version and CI #465 remained red. The subclass now calls the base Field required-value validation without restricting values to the suggested choices. Verify the current branch head in CI.
+
+
+The carousel is progressively enhanced: all slide copy is present in the server-rendered HTML. JavaScript turns it into a one-slide navigator; without JavaScript, the slide content remains visible in sequence.
