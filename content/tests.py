@@ -411,7 +411,10 @@ class ContentStudioExperienceTests(TestCase):
                 "explanation": "It is useful because it is specific.",
                 "presentation": "Use a simple visual.",
                 "claim_notes": "",
-                "carousel": [],
+                "carousel": [
+                    {"number": 1, "heading": "Start with the real problem", "body": "A useful opening slide.", "visual_direction": "Bold headline with generous negative space."},
+                    {"number": 2, "heading": "Show the practical shift", "body": "A clear second step.", "visual_direction": "Simple two-column comparison."},
+                ],
                 "ideas": [],
                 "talking_head": None,
             },
@@ -443,6 +446,9 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Developing your content")
         self.assertContains(response, 'name="provider"')
         self.assertContains(response, "Configure Gemini / OpenAI")
+        self.assertContains(response, 'data-choice-cards="cards"')
+        self.assertContains(response, 'data-choice-cards="chips"')
+        self.assertContains(response, "enhanceChoiceCards")
 
     def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
         response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
@@ -454,6 +460,12 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, 'aria-label="AI provider for full package"')
         self.assertContains(response, 'aria-label="AI provider for caption"')
         self.assertContains(response, 'data-loading-text="Saving changes..."')
+        self.assertContains(response, 'data-carousel-studio')
+        self.assertContains(response, 'data-carousel-next')
+        self.assertContains(response, 'data-carousel-prev')
+        self.assertContains(response, 'data-carousel-jump="1"')
+        self.assertContains(response, "Bold headline with generous negative space.")
+        self.assertContains(response, "Your carousel")
 
 
 class ContentLibraryViewTests(TestCase):
