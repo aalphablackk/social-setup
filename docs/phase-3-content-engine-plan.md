@@ -343,3 +343,13 @@ Use current provider API documentation and supported model IDs at implementation
 8. Complete local storage and production storage configuration tests, full Django suite, CI, and desktop/mobile browser acceptance.
 
 Do not describe provider selection or image generation as complete until the UI, actual provider calls, persisted attribution and real browser workflow are verified.
+
+
+## 16. Brand-aware research selection, guided brief inputs and approval snapshots
+
+- Research evidence shown in the content brief must be relevant to the selected brand. With no brand selected, completed findings are organized by the brand attached to their Research Session; independent findings are grouped separately.
+- The server-side ResearchFinding queryset must enforce the same selected-brand constraint as the UI. Client-side filtering is a usability enhancement, never an authorization or integrity boundary.
+- The content brief should use structured options for common preferences (including tone), while retaining custom values for distinctive audiences, voices and positioning.
+- Provider configuration and AI actions must remain readable in light and dark themes through Workbeam design tokens rather than hard-coded light-only colors.
+- Approved content is a preserved snapshot. Building around a different angle from an approved record creates a new draft with copied research-source links; it must not overwrite the approved package or status.
+- The same immutability principle should be applied consistently to future editing and regeneration operations on approved records.
