@@ -81,3 +81,11 @@ The worker must run continuously for jobs to complete. A job that remains queued
 - Initial text generation then displays the persisted job status page with live polling.
 - Carousel visual jobs display an inline spinner, indeterminate progress bar and status label while queued/running; the draft page polls the job endpoint and refreshes on a terminal state.
 - Progress remains indeterminate because the current worker does not report percentage-level provider progress. Never fabricate a numeric percentage.
+
+
+## Dedicated Carousel Visual Studio
+- Open the artwork workspace from a draft using the Visual Studio link.
+- Navigate slides individually, inspect the generated image alongside the exact slide copy, and regenerate a selected slide.
+- Use the per-slide download action for a single composed PNG, or the ZIP export for the full carousel.
+- In local development, Django serves `MEDIA_URL` when `DEBUG=True`; production must use the configured durable media backend.
+- The session inactivity window defaults to 14 days and slides forward on each request. Explicit logout and expired sessions continue to require authentication.
