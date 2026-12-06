@@ -54,10 +54,18 @@ class ContentGenerationJobViewTests(TestCase):
             "brand": "",
             "research_finding": "",
         }
+        existing_job_ids = set(
+            ContentGenerationJob.objects.filter(owner=self.owner).values_list("pk", flat=True)
+        )
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(reverse("content:create"), data)
         self.assertEqual(response.status_code, 302)
-        job = ContentGenerationJob.objects.get(owner=self.owner)
+
+        created_jobs = ContentGenerationJob.objects.filter(owner=self.owner).exclude(
+            pk__in=existing_job_ids
+        )
+        self.assertEqual(created_jobs.count(), 1, "The request must create exactly one new job.")
+        job = created_jobs.get()
         self.assertEqual(job.status, ContentGenerationJob.Status.QUEUED)
         self.assertEqual(job.payload["brief"]["topic"], data["topic"])
         enqueue.assert_called_once_with(job.pk)
