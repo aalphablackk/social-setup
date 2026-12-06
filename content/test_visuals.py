@@ -298,6 +298,34 @@ class CarouselVisualViewTests(TestCase):
         self.assertFalse(asset.is_stale)
         self.assertTrue(asset.image.name.endswith(".png"))
 
+    @patch("content.visual_views.CarouselSlideAsset.save", side_effect=RuntimeError("storage metadata write failed"))
+    def test_failed_replacement_save_preserves_previous_image_files(self, save):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=2,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        asset.background_image.save("background.png", ContentFile(sample_png()), save=False)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        old_image = asset.image.name
+        old_background = asset.background_image.name
+        storage = asset.image.storage
+        uploaded = SimpleUploadedFile(
+            "new.png",
+            sample_png(640, 800),
+            content_type="image/png",
+        )
+        response = self.client.post(
+            reverse("content:replace_visual", args=[self.draft.pk, 2]),
+            {"image": uploaded},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.assertTrue(storage.exists(old_image))
+        self.assertTrue(storage.exists(old_background))
+        asset.refresh_from_db()
+        self.assertEqual(asset.image.name, old_image)
+        self.assertEqual(asset.background_image.name, old_background)
+
     def test_owner_can_remove_visual(self):
         asset = CarouselSlideAsset.objects.create(
             draft=self.draft,
