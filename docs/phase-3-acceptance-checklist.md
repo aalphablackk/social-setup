@@ -212,3 +212,14 @@ Final documentation-head CI run #759 passed 215 tests in 36.181 seconds, Django 
 - [ ] Review the real provider failure message and worker log for configuration/model/API errors without exposing API keys.
 
 A passing mocked test suite is not evidence of live provider availability, a running Huey consumer or successful browser session continuity. Keep these runtime items unchecked until they are observed.
+
+
+### Loading and generation feedback — 6 December 2026
+- [ ] Submitting Create Content immediately shows a blocking Workbeam loading overlay and a disabled submit button with spinner/working label.
+- [ ] The content-generation status page visibly shows queued/running activity and updates from the owner-protected poll endpoint.
+- [ ] Submitting Generate Visuals immediately shows the loading overlay and button state.
+- [ ] Queued/running visual jobs show an inline spinner, indeterminate progress bar and live status label on the draft page.
+- [ ] Completed visual jobs refresh to show persisted assets; partial/failed jobs show their error state without implying success.
+- [ ] Verify updated app.js is loaded in the browser (new cache-busting version) on desktop and mobile, in light and dark themes.
+
+The progress indicator is indeterminate by design. Do not display a numeric completion percentage unless the worker starts reporting real progress.
