@@ -385,3 +385,36 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - Preserve provider/model metadata per job and usage record. Keep API credentials server-side.
 - The earlier capability on/off switches are not part of this user requirement and must not be implemented as a substitute.
 - This is a documentation clarification only. No application code or tests changed in this correction.
+
+
+## 6 December 2026 — Gemini/OpenAI provider-selection foundation
+
+**Branch:** `feature/content-engine-phase-3`  
+**PR:** #4 (open, draft, unmerged)
+
+### Baseline verification
+- Checked PR #4 and confirmed it remains open, draft, unmerged and mergeable.
+- GitHub Actions run #273 completed successfully for baseline commit `6461188d62568374fa129b9871b76c81a685014f`.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47639807294
+
+### Implemented on the feature branch
+- Added `AIProviderPreference`, a per-user preference model with a Gemini/OpenAI default and validated operation-specific overrides.
+- Added migration `ai_providers.0002_ai_provider_preference`.
+- Added server-side provider resolution precedence: explicit operation request, saved operation override, user's default, then site default when no user context is supplied.
+- Kept the existing site-level `AIProviderSettings` as the administrator-controlled allowlist. A user cannot resolve a provider disabled by the administrator.
+- Registered per-user preferences in Django admin.
+- Added tests for default inheritance, user default selection, operation override precedence, explicit request precedence, disabled-provider rejection, invalid override validation and factory resolution.
+- Corrected the Phase 3 plan and acceptance checklist: "AI switch" means Gemini/OpenAI provider selection, not AI enable/disable controls.
+
+### Scope and verification boundary
+- This is the provider-preference and resolver foundation only. The account settings page, create-form selector, per-action selectors, job/draft model attribution and provider/model pass-through are not yet wired.
+- Text provider methods and image-generation interfaces have not yet been changed. Image generation remains unimplemented.
+- The new migration and tests have not yet run locally or in CI. Run the full migration consistency check and test suite against the new branch head before treating this implementation slice as verified.
+- Do not merge PR #4. Continue in this feature branch.
+
+### Next implementation steps
+1. Add the authenticated account AI settings page for default provider and operation overrides.
+2. Add the selected provider to the initial content-generation form and persist it in the queued job.
+3. Pass the exact provider/model through the Huey worker and record it on the completed draft and usage event.
+4. Add a provider selector beside each saved-draft AI regeneration action and pass the choice through the relevant service call.
+5. Extend tests to cover request tampering, disabled providers, job persistence and historical provider attribution.
