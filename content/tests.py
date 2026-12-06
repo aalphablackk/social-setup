@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from brands.models import Brand
 from research.models import ResearchFinding, ResearchSession
+from .forms import ContentBriefForm
 from .models import ContentDraft
 from .services.generation import (
     ContentGenerationError,
@@ -95,6 +96,57 @@ class ContentContextAuthorizationTests(TestCase):
         )
         with self.assertRaises(ContentGenerationError):
             _build_context(user=self.owner, brand=None, finding=finding)
+
+
+
+
+class ContentBriefFormResearchScopeTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="research-form-user", password="pass12345")
+        self.brand_one = Brand.objects.create(
+            name="Brand One", brand_type="business", created_by=self.user
+        )
+        self.brand_two = Brand.objects.create(
+            name="Brand Two", brand_type="creator", created_by=self.user
+        )
+        self.session_one = ResearchSession.objects.create(
+            brand=self.brand_one, title="Brand One research", research_brief="Brief",
+            created_by=self.user, status=ResearchSession.Status.COMPLETED,
+        )
+        self.session_two = ResearchSession.objects.create(
+            brand=self.brand_two, title="Brand Two research", research_brief="Brief",
+            created_by=self.user, status=ResearchSession.Status.COMPLETED,
+        )
+        self.independent_session = ResearchSession.objects.create(
+            title="Independent research", research_brief="Brief",
+            created_by=self.user, status=ResearchSession.Status.COMPLETED,
+        )
+        self.finding_one = ResearchFinding.objects.create(
+            session=self.session_one, finding_type=ResearchFinding.FindingType.TOPIC,
+            topic="Brand One insight", finding="Evidence one",
+        )
+        self.finding_two = ResearchFinding.objects.create(
+            session=self.session_two, finding_type=ResearchFinding.FindingType.TOPIC,
+            topic="Brand Two insight", finding="Evidence two",
+        )
+        self.independent_finding = ResearchFinding.objects.create(
+            session=self.independent_session, finding_type=ResearchFinding.FindingType.TOPIC,
+            topic="Independent insight", finding="Evidence independent",
+        )
+
+    def test_unfiltered_research_options_are_grouped_by_brand(self):
+        form = ContentBriefForm(user=self.user)
+        groups = [label for label, options in form.fields["research_finding"].choices if isinstance(options, (list, tuple))]
+        self.assertIn("Brand One", groups)
+        self.assertIn("Brand Two", groups)
+        self.assertIn("Independent research", groups)
+
+    def test_selected_brand_limits_research_queryset_to_that_brand(self):
+        form = ContentBriefForm(data={"brand": str(self.brand_one.pk)}, user=self.user)
+        self.assertEqual(
+            list(form.fields["research_finding"].queryset),
+            [self.finding_one],
+        )
 
 
 class ContentOutputValidationTests(TestCase):
@@ -221,6 +273,35 @@ class AngleSelectionViewTests(TestCase):
             selected_angle=self.ideas[0], package={"ideas": self.ideas},
         )
 
+
+    @patch("content.views.generate_content_package")
+    def test_selecting_another_angle_from_approved_content_creates_a_new_draft(self, generate):
+        self.draft.status = ContentDraft.Status.APPROVED
+        self.draft.package = {"ideas": self.ideas, "hook": "Approved hook", "caption": "Approved caption"}
+        self.draft.save()
+        generate.return_value = {
+            "ideas": self.ideas,
+            "package": {
+                "hook": "New draft hook", "carousel": [], "caption": "New draft caption",
+                "cta": "Comment", "explanation": "Reason", "presentation": "Present clearly",
+                "talking_head": None, "claim_notes": "",
+            },
+        }
+        self.client.login(username="creator", password="pass12345")
+        response = self.client.post(
+            reverse("content:select_angle", args=[self.draft.pk]),
+            {"angle_index": "1"},
+        )
+        new_draft = ContentDraft.objects.exclude(pk=self.draft.pk).get(owner=self.user)
+        self.assertRedirects(response, reverse("content:detail", args=[new_draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, ContentDraft.Status.APPROVED)
+        self.assertEqual(self.draft.selected_angle["title"], "Angle one")
+        self.assertEqual(self.draft.package["hook"], "Approved hook")
+        self.assertEqual(new_draft.status, ContentDraft.Status.DRAFT)
+        self.assertEqual(new_draft.selected_angle["title"], "Angle two")
+        self.assertEqual(new_draft.package["hook"], "New draft hook")
+
     @patch("content.views.generate_content_package")
     def test_selecting_an_angle_rebuilds_the_package_around_it(self, generate):
         generate.return_value = {
@@ -320,6 +401,9 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Shape the outcome")
         self.assertContains(response, "Choose your AI provider")
         self.assertContains(response, "Generate with")
+        self.assertContains(response, "Conversational and natural")
+        self.assertContains(response, "Describe your tone")
+        self.assertContains(response, "btn-outline-secondary mt-3")
         self.assertContains(response, 'name="provider"')
         rendered = response.content.decode()
         self.assertLess(
