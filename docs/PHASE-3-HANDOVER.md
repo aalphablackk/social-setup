@@ -189,3 +189,13 @@ The shared approved-content fork helper creates the editable draft and copies al
 - Developer local verification before these changes: `manage.py check` clean and 48 tests passed on the previous head. The new tests have not yet been run in the developer checkout.
 - GitHub Actions run #436 is in progress: https://github.com/aalphablackk/social-setup/actions/runs/47647678028. Do not treat the latest changes as CI-verified until it completes successfully.
 - Manual browser checks still required: light/dark theme contrast, brand switching and research group filtering, custom brief values, and verifying approved content remains unchanged after branching.
+
+
+## 14. Interactive Content Studio update — 6 December 2026
+
+- Create Content now progressively enhances structured preferences into interactive cards/chips: direction, objective, platform, format, tone, audience and recognition goal. Django fields remain the source of truth; native selects remain available if JavaScript does not load.
+- Saved carousel content is shown in a slide-by-slide preview workspace with previous/next navigation, a progress indicator, clickable slide thumbnails and a selected-slide visual-direction panel.
+- The current carousel card is a designed text preview using Workbeam theme tokens. It is not a generated image, a final exported graphic or a claim of exact social-platform rendering.
+- Updated stylesheet cache key to `20261206-contentstudio-cards1`.
+- Regression tests were extended for choice enhancement hooks and a two-slide preview fixture. Run them on the latest pulled head before acceptance.
+- Manual checks: desktop and mobile, light and dark themes, keyboard navigation, single/multiple slides, long copy and reduced-motion preference.
