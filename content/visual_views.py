@@ -14,7 +14,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_POST
 from PIL import Image
 
-from ai_providers.factory import get_image_model_name, resolve_ai_provider_name
+from ai_providers.factory import get_available_providers, get_image_model_name, resolve_ai_provider_name
 from .models import CarouselSlideAsset, CarouselVisualJob, ContentDraft
 from .views import _create_editable_copy
 from .services.visuals import compose_carousel_slide
@@ -295,7 +295,7 @@ def content_visual_studio(request, pk):
     draft = get_object_or_404(ContentDraft.objects.prefetch_related("carousel_assets", "visual_jobs"), pk=pk, owner=request.user)
     asset_map = {asset.slide_number: asset for asset in draft.carousel_assets.all()}
     slides = [{**slide, "slide_number": number, "asset": asset_map.get(number)} for number, slide in enumerate(draft.package.get("carousel", []), start=1)]
-    return render(request, "content/visual_studio.html", {"draft": draft, "slides": slides, "visual_jobs": draft.visual_jobs.all()[:5], "art_direction_choices": CarouselVisualJob.ArtDirection.choices})
+    return render(request, "content/visual_studio.html", {"draft": draft, "slides": slides, "visual_jobs": draft.visual_jobs.all()[:5], "art_direction_choices": CarouselVisualJob.ArtDirection.choices, "provider_choices": list(get_available_providers().items()), "has_visual_assets": draft.carousel_assets.filter(is_stale=False).exclude(image="").exists()})
 
 
 @login_required
