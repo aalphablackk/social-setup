@@ -226,7 +226,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <article class="border rounded p-3 mb-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <h3 class="h6 mb-0">Slide {{ slide.slide_number }} · {{ slide.heading }}</h3>
-        {% if slide.asset %}<span class="badge {% if slide.asset.status == 'ready' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ slide.asset.get_status_display }}</span>{% endif %}
+        {% if slide.asset %}<span class="badge {% if slide.asset.is_stale %}text-bg-warning{% elif slide.asset.status == 'ready' %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if slide.asset.is_stale %}Stale artwork{% else %}{{ slide.asset.get_status_display }}{% endif %}</span>{% endif %}
       </div>
       {% if slide.asset and slide.asset.image %}
         <img src="{{ slide.asset.image.url }}" class="img-fluid rounded mb-3" alt="Artwork for slide {{ slide.slide_number }}" loading="lazy" style="max-height:520px;object-fit:contain;background:var(--bs-tertiary-bg)">
