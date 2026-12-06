@@ -151,3 +151,13 @@ A queued request can remain queued if the worker is not running. The status page
 - Record exact commit, changed files, migrations, commands, output and CI run links.
 - Clearly separate implemented, tested, browser-verified and deferred features.
 - Never claim local tests or real-provider calls passed unless the evidence is available.
+
+
+## 11. Latest provider-selector visibility update
+
+- Latest branch head at handover update: `9d7850f909c6bd27da8d86c312b06070506b9971`.
+- Provider panel is placed inside the Create Content POST form, directly after its CSRF token, so the chosen provider is submitted with the brief.
+- The panel is visually before the brief sections; saved-draft provider controls have visible labels.
+- A regression test checks that the rendered provider input is inside the initial generation form.
+- GitHub Actions run #397 is queued for this latest head: https://github.com/aalphablackk/social-setup/actions/runs/47644840095
+- Do not claim this newest UI/test change passed until that run completes and local tests/browser checks are performed.
