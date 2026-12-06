@@ -13,8 +13,38 @@ from .services.generation import ContentGenerationError, generate_content_packag
 
 @login_required
 def content_home(request):
-    drafts = ContentDraft.objects.filter(owner=request.user).select_related("brand")
-    return render(request, "content/home.html", {"drafts": drafts})
+    owned_drafts = ContentDraft.objects.filter(owner=request.user)
+    status = request.GET.get("status", "all").strip().lower()
+    allowed_statuses = {
+        "draft": ContentDraft.Status.DRAFT,
+        "approved": ContentDraft.Status.APPROVED,
+        "archived": ContentDraft.Status.ARCHIVED,
+    }
+    if status not in {"all", *allowed_statuses}:
+        status = "all"
+
+    drafts = owned_drafts.select_related("brand")
+    if status in allowed_statuses:
+        drafts = drafts.filter(status=allowed_statuses[status])
+
+    search_query = request.GET.get("q", "").strip()[:100]
+    if search_query:
+        from django.db.models import Q
+        drafts = drafts.filter(Q(title__icontains=search_query) | Q(topic__icontains=search_query))
+
+    status_counts = {
+        "all": owned_drafts.count(),
+        "draft": owned_drafts.filter(status=ContentDraft.Status.DRAFT).count(),
+        "approved": owned_drafts.filter(status=ContentDraft.Status.APPROVED).count(),
+        "archived": owned_drafts.filter(status=ContentDraft.Status.ARCHIVED).count(),
+    }
+    return render(request, "content/home.html", {
+        "drafts": drafts,
+        "active_status": status,
+        "status_counts": status_counts,
+        "search_query": search_query,
+        "result_count": drafts.count(),
+    })
 
 
 @login_required
