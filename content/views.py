@@ -375,13 +375,40 @@ def content_select_angle(request, pk):
     except (ContentGenerationError, ValueError) as exc:
         messages.error(request, str(exc))
         return redirect("content:detail", pk=pk)
-    draft.selected_angle = selected
-    draft.title = selected["title"]
-    draft.package = {**generated["package"], "ideas": ideas}
-    draft.ai_provider = selected_provider
-    draft.ai_model = selected_model
-    draft.save(update_fields=[
-        "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
-    ])
-    messages.success(request, "Content has been rebuilt around your selected angle.")
-    return redirect("content:detail", pk=pk)
+    target_draft = draft
+    if draft.status == ContentDraft.Status.APPROVED:
+        # Approved content is an immutable snapshot. Explore another angle in
+        # a fresh draft so the approved version and its research links survive.
+        target_draft = ContentDraft.objects.create(
+            owner=draft.owner,
+            brand=draft.brand,
+            title=selected["title"],
+            topic=draft.topic,
+            brief=draft.brief,
+            objective=draft.objective,
+            platform=draft.platform,
+            content_format=draft.content_format,
+            tone=draft.tone,
+            audience=draft.audience,
+            recognition_goal=draft.recognition_goal,
+            selected_angle=selected,
+            package={**generated["package"], "ideas": ideas},
+            ai_provider=selected_provider,
+            ai_model=selected_model,
+        )
+        for source in draft.research_sources.all():
+            ContentDraftResearchSource.objects.create(draft=target_draft, finding=source.finding)
+    else:
+        target_draft.selected_angle = selected
+        target_draft.title = selected["title"]
+        target_draft.package = {**generated["package"], "ideas": ideas}
+        target_draft.ai_provider = selected_provider
+        target_draft.ai_model = selected_model
+        target_draft.save(update_fields=[
+            "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
+        ])
+    if target_draft.pk != draft.pk:
+        messages.success(request, "A new draft was created. Your approved content remains unchanged.")
+    else:
+        messages.success(request, "Content has been rebuilt around your selected angle.")
+    return redirect("content:detail", pk=target_draft.pk)
