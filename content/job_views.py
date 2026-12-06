@@ -52,7 +52,7 @@ def content_create(request):
                 transaction.on_commit(lambda job_id=job.pk: _enqueue(job_id))
             messages.info(request, "Your request is queued. You can leave this page and return to it later.")
             return redirect("content:generation_status", pk=job.pk)
-    return render(request, "content/create.html", {"form": form})
+    return render(request, "content/create.html", {\n        "form": form,\n        "has_available_providers": bool(form.fields["provider"].choices),\n    })
 
 
 def _enqueue(job_id):
