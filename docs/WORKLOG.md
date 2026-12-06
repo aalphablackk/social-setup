@@ -877,3 +877,24 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 ### Verification boundary
 - Code and tests committed on feature/content-engine-phase-3.
 - CI and local test execution for this latest head are pending; browser review of the refreshed seven-slide export is still required before acceptance.
+
+
+## 6 December 2026 — centered carousel typography and content quality refinement
+
+### User feedback and inspected export
+- Reviewed the user's latest seven-slide ZIP export. The generated backgrounds were usable, but the text treatment was left-weighted and the story/copy needed to feel more audience-specific, coherent and useful.
+
+### Changes
+- Centered the complete heading/body text block horizontally on each 1080 × 1350 export, including centered line alignment and centered accent rule.
+- Shifted the text-safe image-generation guidance toward a calm central zone so centered type can remain legible without obscuring faces, products or key story details.
+- Updated the contrast gradient to support the centered text composition.
+- Bumped the visual prompt version to carousel-visual-v3 so newly generated assets are distinguishable from the earlier composition prompt.
+- Strengthened shared content-generation instructions across ideas, carousel, captions, explanations, CTAs and talking-head scripts: start from the audience's actual situation, communicate one clear point, use natural plain language, offer a useful next step, remove filler/repetition, and keep each slide's visual direction precisely aligned with its message.
+- Added explicit carousel story-arc guidance and concise heading/body recommendations. Added safeguards against unsupported claims, fabricated personal experiences and forced slang.
+- Added a regression test that checks the rendered typography's horizontal center and updated prompt assertions.
+
+### Verification boundary
+- Code and regression tests are committed on feature/content-engine-phase-3.
+- Run the content visual tests and full Django suite locally/CI before acceptance.
+- Inspect a fresh seven-slide export after recomposition; existing downloaded ZIP files are snapshots and do not change retroactively.
+- Review real provider-generated copy across multiple topics and audiences. Prompt improvements guide the provider but do not guarantee every generated response is high quality; human review and iteration remain necessary.
