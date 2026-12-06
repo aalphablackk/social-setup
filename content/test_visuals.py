@@ -534,3 +534,35 @@ class CarouselVisualTaskTests(TestCase):
         self.assertEqual(asset.image.name, previous_name)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.FAILED)
         self.assertEqual(job.status, CarouselVisualJob.Status.FAILED)
+
+
+class CarouselVisualStudioTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="visual-studio-owner", password="pass12345")
+        self.other = User.objects.create_user(username="visual-studio-other", password="pass12345")
+        self.draft = sample_draft(self.owner)
+        self.client.login(username="visual-studio-owner", password="pass12345")
+
+    def test_visual_studio_renders_text_and_slide_navigation(self):
+        response = self.client.get(reverse("content:visual_studio", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Carousel Visual Studio")
+        self.assertContains(response, "Make AI useful in your daily work")
+        self.assertContains(response, "data-visual-next")
+
+    def test_owner_can_download_composed_slide_image(self):
+        asset = CarouselSlideAsset.objects.create(draft=self.draft, slide_number=1)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        response = self.client.get(reverse("content:download_visual", args=[self.draft.pk, 1]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertIn("attachment;", response["Content-Disposition"])
+        self.assertGreater(len(response.content), 100)
+
+    def test_other_user_cannot_view_visual_studio_or_download_image(self):
+        asset = CarouselSlideAsset.objects.create(draft=self.draft, slide_number=1)
+        asset.image.save("slide.png", ContentFile(sample_png()), save=True)
+        self.client.logout()
+        self.client.login(username="visual-studio-other", password="pass12345")
+        self.assertEqual(self.client.get(reverse("content:visual_studio", args=[self.draft.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("content:download_visual", args=[self.draft.pk, 1])).status_code, 404)
