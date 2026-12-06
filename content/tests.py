@@ -204,6 +204,16 @@ class ContentOutputValidationTests(TestCase):
         self.assertEqual(clean["package"]["carousel"][0]["heading"], clean["package"]["hook"])
         self.assertEqual(clean["package"]["carousel"][1]["heading"], "Problem")
 
+    def test_double_hyphen_separators_are_removed_from_generated_text(self):
+        payload = self.valid_payload()
+        payload["package"]["hook"] = "Stop wasting time -- start with one clear step"
+        payload["package"]["carousel"][0]["body"] = "First point -- second point"
+        clean = _validate_package(payload, "both")
+        self.assertNotIn("--", clean["package"]["hook"])
+        self.assertNotIn("--", clean["package"]["carousel"][0]["body"])
+        self.assertEqual(clean["package"]["hook"], "Stop wasting time. start with one clear step")
+        self.assertEqual(clean["package"]["carousel"][0]["heading"], clean["package"]["hook"])
+
     @patch("content.services.generation.get_ai_provider")
     def test_generation_uses_requested_provider_and_pinned_model(self, get_provider):
         provider = Mock()
