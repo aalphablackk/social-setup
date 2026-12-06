@@ -137,5 +137,5 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - [ ] UI clearly distinguishes a deterministic text preview from generated visual assets; no image generation/export is implied by this preview.
 
 
-- [ ] The live creative brief summary updates as topic, brand, evidence, direction, tone, audience, platform and format are changed.
+- [ ] The live creative brief summary updates as topic, brand, evidence, direction, objective, tone, audience, recognition goal, platform and format are changed.
 - [ ] Existing custom/free-text values remain valid even when they are not one of the displayed suggested choices.
