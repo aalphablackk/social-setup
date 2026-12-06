@@ -197,6 +197,7 @@ class CarouselSlideAsset(models.Model):
     width = models.PositiveIntegerField(default=1080)
     height = models.PositiveIntegerField(default=1350)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.READY)
+    is_stale = models.BooleanField(default=False)
     error_message = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
