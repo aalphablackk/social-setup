@@ -590,3 +590,11 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Added a regression test for custom values on all four fields.
 - Fix commit: `0e27684172b62cedd21cabc02fd9663f073752ac`; regression test commit: `272df643392f131ebb530f03f7191ca016e6596d`.
 - Latest CI run #465 is testing commit `272df643392f131ebb530f03f7191ca016e6596d`: https://github.com/aalphablackk/social-setup/actions/runs/47648881094. It was still in progress at the time of this documentation update.
+
+
+### Follow-up — implement custom values with a real open ChoiceField
+- The first compatibility attempt set a `validate_choice` attribute on Django ChoiceFields, but the project's Django version does not use that attribute to bypass the invalid-choice check. CI #465 exposed that the values were still rejected.
+- Replaced the four guided preference fields with a small `OpenChoiceField` subclass. It retains required-field validation while allowing user-defined values outside the suggested options.
+- This preserves existing submissions such as `Education`, `Practical`, `Small business owners` and `Useful AI educator`, while keeping the same visual preset cards/chips.
+- Added `OpenChoiceField` implementation commit: `c79f777b0ab83cd27bc57a2ed2ef06e2feb32ac9`.
+- Latest branch head must be rechecked for a new CI run; previous run #465 failed before this corrected implementation.
