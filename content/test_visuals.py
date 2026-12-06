@@ -14,6 +14,7 @@ from datetime import timedelta
 from PIL import Image
 
 from content.models import ContentDraft, CarouselVisualJob, CarouselSlideAsset
+from ai_providers.models import AIProviderSettings
 from content.services.visuals import (
     build_slide_prompt,
     compose_carousel_slide,
@@ -267,6 +268,14 @@ class CarouselVisualViewTests(TestCase):
         self.assertContains(response, "Regenerate this slide")
 
     def test_openai_direct_image_api_rates_are_shown_when_provider_is_available(self):
+        AIProviderSettings.objects.update_or_create(
+            pk=1,
+            defaults={
+                "gemini_enabled": True,
+                "openai_enabled": True,
+                "default_provider": AIProviderSettings.Provider.GEMINI,
+            },
+        )
         with override_settings(
             OPENAI_API_KEY="openai-test-key",
             OPENAI_IMAGE_MODEL="gpt-image-2.6-flare",
