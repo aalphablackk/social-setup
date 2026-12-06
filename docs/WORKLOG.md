@@ -302,3 +302,28 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - The test now snapshots the owner's existing job IDs before the POST, filters for jobs created by that request, asserts exactly one new job exists, and validates that job's queued status, payload, enqueue call and redirect.
 - Commit: `8b57dfaeb22241f78204a78e23706d5c546cce34` on `feature/content-engine-phase-3`.
 - Local test execution and full-suite verification are pending; the change must not be marked verified until run locally and CI passes.
+
+
+## 6 December 2026 — Approved content library and Content Studio UX
+
+**Branch:** `feature/content-engine-phase-3`
+
+### User acceptance feedback
+- User confirmed the job-test correction locally: `content.test_jobs` passed 4/4 and the full Django suite passed 150/150.
+- User requested that approved content be discoverable as a separate list, and asked for continued Phase 3 and interface improvements.
+
+### Implemented
+- Expanded the owner-scoped Content Studio library with All, Drafts, Approved and Archived filters.
+- Added per-status counts, title/topic search, result counts and status-aware empty states.
+- Added dedicated visual treatment for the library panel and responsive filter controls using existing Workbeam design tokens, including dark-mode-compatible variables.
+- Added regression tests for approved-only listing, status separation, owner isolation, search and invalid-filter fallback.
+
+### Security and behavior
+- All list queries begin from the authenticated user's own drafts; status filters and search are applied after owner scoping.
+- Approved means the existing explicit `ContentDraft.Status.APPROVED` state; this does not imply scheduled or published to a social platform.
+- Existing approval action remains the way to move an item into the Approved list.
+
+### Validation
+- The previous user-reported 150/150 suite pass was before this library implementation.
+- The new library tests, complete suite, template rendering, migration check and CI have not yet been run against the new commits. Do not mark this follow-up verified until those checks pass.
+- Browser acceptance remains necessary for desktop/mobile layout and the approve-to-library workflow.
