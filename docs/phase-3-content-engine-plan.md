@@ -276,3 +276,73 @@ A successful test is not merely valid JSON or a 200 response. Outputs must be ma
 A user can start with a manual idea, ask Workbeam for ideas, or select an owned research opportunity; choose a brand/independent context, audience, platform and objective; discover distinctive angles aligned to what they want to be known for; generate a useful carousel and complementary caption, plus an optional matching talking-head script and presentation guidance; understand the reasoning and evidence; edit, regenerate, approve, save, duplicate and reopen content; and do so without accessing another user's data.
 
 Provider usage is recorded, malformed outputs and provider errors are handled, all required automated tests pass, manual quality scenarios are reviewed, and the repository documentation contains exact validation evidence.
+
+
+## 15. Owner-approved Content Studio expansion — AI controls, human voice and carousel visuals
+
+This addendum extends Phase 3; it does not replace the existing content workflow.
+
+### 15.1 Capability-level AI controls
+
+Every user-facing capability that can invoke an AI model must expose a clear, local AI on/off control. Controls are enabled by default for a new creation brief, but the user can disable individual capabilities. A disabled capability must not make a provider request, enqueue an AI task, or silently fall back to AI.
+
+Initial capability keys:
+- `ideas`: discover and compare content ideas/angles.
+- `carousel_copy`: write or regenerate carousel slide copy.
+- `caption`: draft or rewrite the caption.
+- `hashtags`: suggest relevant hashtags.
+- `talking_head`: draft or rewrite the face-to-camera script.
+- `visuals`: generate or regenerate slide artwork.
+- `assist_edit`: optional AI rewrite/improve actions in manual editing surfaces.
+
+Controls are independent. A capability being off must not disable manual editing or other enabled capabilities. For example, a user can write a caption manually while asking AI to create carousel copy and visuals. Existing content remains editable when every AI capability is off.
+
+The server is authoritative: validate and persist the selected capability flags in the generation job payload/draft metadata, and enforce them in services. Hiding a button or disabling a client control is not sufficient. A no-AI path must accept user-supplied/manual content and must never invoke the provider factory.
+
+### 15.2 Human-angle caption and hashtag contract
+
+Caption generation should sound like a thoughtful person speaking to a real audience, not a generic marketing template. Prompt inputs should include:
+- a concrete audience tension, everyday situation or recognizable friction;
+- a clear point of view and why the author cares;
+- a specific example or practical implication when supplied by the user or supported by evidence;
+- natural rhythm, varied sentence length and plain language;
+- a useful takeaway and a proportionate CTA;
+- no invented first-person experience, personal anecdotes, client outcomes or statistics.
+
+The caption must complement the carousel rather than repeat slide copy. Users can edit it manually and can regenerate it independently when its AI switch is enabled.
+
+Hashtags are structured data, grouped by niche/topic, audience/community, industry, brand and platform/context. Every suggestion records its provenance. Use explicit provenance values such as `ai_suggested`, `research_supported` and `platform_validated`. Existing ResearchFinding context can support topical relevance, but it is not evidence of hashtag volume, reach or popularity. Do not display popularity scores or claim a hashtag is trending unless a real platform/analytics source is integrated and the metric, source and observation date are retained.
+
+### 15.3 Carousel visual engine
+
+Carousel artwork is a separate asynchronous capability, not a side effect of text generation. The visual job should:
+1. use the approved slide message and visual direction;
+2. apply one shared art-direction profile across the carousel (palette, visual style, lighting, composition, aspect ratio and brand identity where available);
+3. generate one visual asset per selected slide;
+4. persist job state and per-slide asset metadata;
+5. support retry and individual-slide regeneration without changing slide copy or unrelated assets;
+6. display previews and allow the user to replace or remove an image;
+7. export the completed slides as image files and a downloadable bundle when export is implemented.
+
+Do not ask an image model to typeset exact slide copy. Render heading/body text deterministically as a separate compositing step (HTML/CSS renderer or Pillow) so spelling, line breaks, brand fonts and contrast remain reliable. The generated visual should be the background/illustration/photo layer, not the authoritative text layer.
+
+Use the existing Huey queue for visual generation. Keep image provider configuration separate from text generation while reusing the existing configured provider selection where supported. Store image bytes through a verified storage backend. Current settings use local `MEDIA_ROOT`; Cloudinary configuration and storage are commented out, so production-ready remote persistence must be explicitly configured and tested rather than assumed. Record provider/model, prompt version, output dimensions, asset status and safe error state. Do not store base64 image payloads in JSON fields.
+
+### 15.4 Provider and cost safeguards
+
+Image generation is a separately billable provider operation. Require an explicit user action to generate visuals, show the number of slides and expected generation scope before enqueueing, prevent accidental duplicate submissions, and record usage/cost metadata when reliable pricing data is available. Do not invent a cost estimate. Permit text-only carousel creation without generating any images.
+
+Use current provider API documentation and supported model IDs at implementation time. The existing text provider classes are not image-generation implementations and must not be treated as such.
+
+### 15.5 Implementation order and acceptance
+
+1. Extend the content data contract and job payload with validated capability flags and per-slide visual status/asset references.
+2. Add service-level AI gating and deterministic manual paths.
+3. Improve caption prompt/validation and add structured hashtag suggestions with honest provenance.
+4. Add the visual provider abstraction, asset persistence, queued jobs, retry/error handling and per-slide regeneration.
+5. Add capability switches to creation, saved-draft editing and regeneration controls.
+6. Add visual previews, per-slide controls and deterministic text overlay/export.
+7. Add regression tests for disabled-AI provider non-invocation, manual-only creation, ownership, provider failures, duplicate jobs, asset persistence, partial regeneration and no data loss.
+8. Complete local storage and production storage configuration tests, full Django suite, CI, and desktop/mobile browser acceptance.
+
+Do not describe image generation as implemented until an image is actually generated through the configured provider, persisted, previewed and exported successfully in a real local workflow.
