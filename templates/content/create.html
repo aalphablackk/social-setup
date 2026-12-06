@@ -56,6 +56,37 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function updateBriefPreview() {
+        const read = function (fieldId, customId, fallback) {
+            const field = document.getElementById(fieldId);
+            if (!field) return fallback;
+            if (field.value === "custom" && customId) {
+                const custom = document.getElementById(customId);
+                return custom && custom.value.trim() ? custom.value.trim() : "Custom " + fallback.toLowerCase();
+            }
+            if (!field.value) return fallback;
+            return field.selectedOptions && field.selectedOptions.length
+                ? field.selectedOptions[0].textContent.trim()
+                : field.value;
+        };
+        const topic = document.getElementById("id_topic");
+        const values = {
+            topic: topic && topic.value.trim() ? topic.value.trim() : "Your topic will appear here",
+            direction: read("id_direction", "id_direction_custom", "Let Workbeam explore"),
+            tone: read("id_tone", "id_tone_custom", "Let Workbeam choose"),
+            platform: read("id_platform", null, "Choose a platform"),
+            format: read("id_content_format", null, "Choose a format"),
+            audience: read("id_audience", "id_audience_custom", "Let Workbeam infer"),
+            brand: read("id_brand", null, "Independent content"),
+            research: read("id_research_finding", null, "No research attached")
+        };
+        Object.keys(values).forEach(function (key) {
+            document.querySelectorAll('[data-brief-summary="' + key + '"]').forEach(function (node) {
+                node.textContent = values[key];
+            });
+        });
+    }
+
     function filterResearchByBrand() {
         if (!brandSelect || !researchSelect) return;
         const selectedBrand = brandSelect.value
@@ -92,6 +123,11 @@ document.addEventListener("DOMContentLoaded", function () {
     enhanceChoiceCards();
     filterResearchByBrand();
     toggleCustomTone();
+    updateBriefPreview();
+    document.querySelectorAll("#id_topic, #id_direction_custom, #id_tone_custom, #id_audience_custom, #id_brand, #id_research_finding, #id_direction, #id_tone, #id_platform, #id_content_format, #id_audience").forEach(function (field) {
+        field.addEventListener("input", updateBriefPreview);
+        field.addEventListener("change", updateBriefPreview);
+    });
 });
 </script>
 {% endblock %}
@@ -258,6 +294,25 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section class="wb-brief-live-preview mb-4" aria-labelledby="brief-preview-title" aria-live="polite">
+            <div class="wb-brief-live-preview-heading">
+                <span class="wb-brief-preview-mark"><i class="bi bi-magic"></i></span>
+                <div>
+                    <div class="wb-content-eyebrow">Live creative brief</div>
+                    <h2 class="h5 mb-0" id="brief-preview-title" data-brief-summary="topic">Your topic will appear here</h2>
+                </div>
+            </div>
+            <div class="wb-brief-preview-grid">
+                <div><span>Direction</span><strong data-brief-summary="direction">Let Workbeam explore</strong></div>
+                <div><span>Tone</span><strong data-brief-summary="tone">Let Workbeam choose</strong></div>
+                <div><span>Platform</span><strong data-brief-summary="platform">Choose a platform</strong></div>
+                <div><span>Format</span><strong data-brief-summary="format">Choose a format</strong></div>
+                <div><span>Audience</span><strong data-brief-summary="audience">Let Workbeam infer</strong></div>
+                <div><span>Brand</span><strong data-brief-summary="brand">Independent content</strong></div>
+            </div>
+            <div class="wb-brief-preview-context"><span>Evidence</span><strong data-brief-summary="research">No research attached</strong></div>
         </section>
 
         <div class="wb-content-submitbar">
