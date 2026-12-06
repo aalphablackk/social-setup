@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from ai_providers.factory import get_ai_image_provider
 
 
-PROMPT_VERSION = "carousel-visual-v2"
+PROMPT_VERSION = "carousel-visual-v3"
 CANVAS_SIZE = (1080, 1350)
 ART_DIRECTIONS = {
     "editorial": "premium editorial photography, natural cinematic light, refined composition",
@@ -37,8 +37,9 @@ Supporting context: {draft.topic}. {brand_context}
 This is slide {slide_number} in a larger visual narrative. Make its visual metaphor specific
 to this message while retaining the shared campaign art direction.
 COMPOSITION: place the main subject and meaningful visual detail in the upper 65 percent.
-Keep the lower 35 percent visually quiet, uncluttered and naturally darker/low-detail so
-crisp editorial typography can be placed there without covering faces, products or key action.
+Keep the central text-safe zone visually calm and low-detail. Do not place faces, products,
+hands or key story details directly behind the centered headline and supporting copy.
+The final composition will place all slide typography centered as a compact editorial block.
 Do not add thought bubbles, floating icons, decorative question marks or unrelated props
 unless the slide's specific message and visual direction explicitly call for them.
 ARTWORK ONLY: do not render words, letters, numbers, captions, typography, logos, badges,
@@ -81,10 +82,11 @@ def _bottom_gradient(size):
     width, height = size
     gradient = Image.new("RGBA", size, (0, 0, 0, 0))
     pixels = gradient.load()
-    start_y = 650
-    for y in range(start_y, height):
-        progress = (y - start_y) / max(1, height - start_y)
-        alpha = int(224 * (progress ** 1.35))
+    start_y = 360
+    end_y = 1250
+    for y in range(start_y, end_y):
+        progress = (y - start_y) / max(1, end_y - start_y)
+        alpha = int(172 * (progress ** 1.15))
         for x in range(width):
             pixels[x, y] = (14, 18, 24, alpha)
     return gradient
@@ -136,16 +138,26 @@ def compose_carousel_slide(
         raise ValueError("Slide text is too long to fit the export layout. Shorten the slide copy and try again.")
 
     heading_font, body_font, heading_lines, body_lines, heading_gap, body_gap = layout
-    total_height = len(heading_lines) * heading_gap + 24 + len(body_lines) * body_gap
-    y = max(760, 1290 - total_height)
-    # Small campaign accent, not a badge or slide counter.
-    draw.rounded_rectangle((88, y - 28, 150, y - 21), radius=3, fill=(232, 190, 125, 255))
+    total_height = len(heading_lines) * heading_gap + 28 + len(body_lines) * body_gap
+    # Center the complete text group in the canvas. Keep a generous safe margin so
+    # the composition feels intentional on social feeds and crops.
+    y = max(430, min(790, (CANVAS_SIZE[1] - total_height) // 2))
+    accent_width = 58
+    center_x = CANVAS_SIZE[0] // 2
+    draw.rounded_rectangle(
+        (center_x - accent_width // 2, y - 30, center_x + accent_width // 2, y - 23),
+        radius=3, fill=(232, 190, 125, 255),
+    )
     for line in heading_lines:
-        draw.text((88, y), line, font=heading_font, fill=(255, 252, 246, 255), stroke_width=0)
+        line_width = draw.textbbox((0, 0), line, font=heading_font)[2]
+        draw.text(((CANVAS_SIZE[0] - line_width) // 2, y), line,
+                  font=heading_font, fill=(255, 252, 246, 255), stroke_width=0)
         y += heading_gap
-    y += 24
+    y += 28
     for line in body_lines:
-        draw.text((90, y), line, font=body_font, fill=(239, 238, 232, 255))
+        line_width = draw.textbbox((0, 0), line, font=body_font)[2]
+        draw.text(((CANVAS_SIZE[0] - line_width) // 2, y), line,
+                  font=body_font, fill=(239, 238, 232, 255))
         y += body_gap
 
     output = io.BytesIO()
