@@ -327,3 +327,5 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 - The previous user-reported 150/150 suite pass was before this library implementation.
 - The new library tests, complete suite, template rendering, migration check and CI have not yet been run against the new commits. Do not mark this follow-up verified until those checks pass.
 - Browser acceptance remains necessary for desktop/mobile layout and the approve-to-library workflow.
+
+- Follow-up UX: approved cards now use a clear review action; the detail page shows the approved state and allows the owner to move content back to Drafts. Added regression coverage for this status transition and its detail-page affordance.
