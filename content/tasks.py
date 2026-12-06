@@ -218,6 +218,7 @@ def execute_carousel_visual_job(job_id):
             asset.job = job
             asset.provider_name = provider_name
             asset.model_name = model_name
+            asset.art_direction = art_direction
             asset.prompt_version = "carousel-visual-v1"
             asset.prompt_hash = prompt_hash
             asset.width = 1080
@@ -241,10 +242,11 @@ def execute_carousel_visual_job(job_id):
             asset.job = job
             asset.provider_name = provider_name
             asset.model_name = model_name
+            asset.art_direction = art_direction
             asset.status = CarouselSlideAsset.Status.FAILED
             asset.error_message = "This slide could not be generated. You can retry it."
             asset.save(update_fields=[
-                "job", "provider_name", "model_name", "status",
+                "job", "provider_name", "model_name", "art_direction", "status",
                 "error_message", "updated_at",
             ])
             transient_failure = transient_failure or _retryable(exc)
