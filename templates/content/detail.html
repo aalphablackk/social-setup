@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <h2 class="h5 mb-1" id="carousel-visuals-title">Carousel visuals</h2>
         <p class="small text-secondary mb-0">Generate separate artwork for selected slides. Workbeam adds your exact slide text afterwards, so it stays sharp and editable.</p>
       </div>
-      {% if draft.carousel_assets.all %}
+      {% if has_visual_assets %}
       <a class="btn btn-outline-secondary btn-sm" href="{% url 'content:export_visuals' draft.pk %}">Export slide images (.zip)</a>
       {% endif %}
     </div>
@@ -232,7 +232,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <input type="hidden" name="art_direction" value="editorial">
           <button class="btn btn-sm btn-outline-primary" type="submit">Regenerate this slide</button>
         </form>
-        <form method="post" action="{% url 'content:remove_visual' draft.pk slide.slide_number %}" data-loading-text="Removing image...">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove image</button></form>
+        {% if slide.asset and slide.asset.image %}<form method="post" action="{% url 'content:remove_visual' draft.pk slide.slide_number %}" data-loading-text="Removing image...">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove image</button></form>{% endif %}
         <form method="post" action="{% url 'content:replace_visual' draft.pk slide.slide_number %}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
           <input class="form-control form-control-sm" type="file" name="image" accept="image/png,image/jpeg,image/webp" required style="max-width:250px">
           <button class="btn btn-sm btn-outline-secondary" type="submit">Upload replacement</button>
