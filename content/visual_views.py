@@ -290,6 +290,37 @@ def content_replace_visual(request, pk, slide_number):
 
 @login_required
 @require_GET
+def content_visual_studio(request, pk):
+    """Dedicated, owner-scoped carousel artwork workspace."""
+    draft = get_object_or_404(ContentDraft.objects.prefetch_related("carousel_assets", "visual_jobs"), pk=pk, owner=request.user)
+    asset_map = {asset.slide_number: asset for asset in draft.carousel_assets.all()}
+    slides = [{**slide, "slide_number": number, "asset": asset_map.get(number)} for number, slide in enumerate(draft.package.get("carousel", []), start=1)]
+    return render(request, "content/visual_studio.html", {"draft": draft, "slides": slides, "visual_jobs": draft.visual_jobs.all()[:5], "art_direction_choices": CarouselVisualJob.ArtDirection.choices})
+
+
+@login_required
+@require_GET
+def content_download_visual(request, pk, slide_number):
+    """Download one final, composed carousel slide."""
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    asset = get_object_or_404(CarouselSlideAsset, draft=draft, slide_number=slide_number, is_stale=False)
+    if not asset.image:
+        raise Http404("No downloadable artwork exists for this slide.")
+    asset.image.open("rb")
+    try:
+        payload = asset.image.read()
+        extension = asset.image.name.rsplit(".", 1)[-1].lower()
+        content_type = "image/jpeg" if extension in {"jpg", "jpeg"} else "image/png"
+        response = HttpResponse(payload, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="{slugify(draft.title) or "carousel"}-slide-{slide_number:02d}.{extension}"'
+        response["Content-Length"] = len(payload)
+        return response
+    finally:
+        asset.image.close()
+
+
+@login_required
+@require_GET
 def content_visual_job_poll(request, pk):
     job = get_object_or_404(CarouselVisualJob, pk=pk, owner=request.user)
     response = JsonResponse({
