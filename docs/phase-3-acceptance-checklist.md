@@ -159,3 +159,17 @@ Implementation is present on feature/content-engine-phase-3:
 - Dedicated hashtag regeneration uses the hashtags provider override.
 
 Verification is pending. Run the focused Content tests and complete suite on the current head, then review real provider outputs. Keep the relevant acceptance items unchecked until automated verification and sample review are complete.
+
+
+## Carousel visual implementation update — 6 December 2026
+
+The visual-generation workflow is now implemented on feature/content-engine-phase-3:
+- Separate Gemini and OpenAI image adapters, provider/model snapshots and per-operation provider selection.
+- Huey-backed per-slide jobs, retry/recovery, independent source artwork and final composed PNGs.
+- Deterministic 1080 × 1350 text composition. Manual text edits refresh the overlay from saved source artwork without another image-generation charge.
+- Per-slide regeneration, upload replacement, removal, preview and ZIP export.
+- Stale artwork is visibly marked and excluded from export after AI carousel/angle rebuilds or a visual-direction change.
+- Approved-content forks and duplicates receive independent copies of their stored assets; cascading deletion cleans up media.
+- Optional Cloudinary storage is configured through environment credentials. Vercel image operations are blocked until persistent storage is available.
+
+Automated verification is still pending for the newest commits. Run the complete CI suite and local Windows tests, then perform real provider and browser acceptance. Public/provider account pricing is not guessed; the interface directs users to check their provider billing.
