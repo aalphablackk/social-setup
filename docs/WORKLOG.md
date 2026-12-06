@@ -527,3 +527,9 @@ These results validate the previously pulled commit `c72a9ac`; they do not valid
 - Corrected custom-field cleaning to read the submitted custom value after form binding, since Django cleans each field in declaration order and the companion custom field appears later.
 - New implementation commits: `c1ca264d273720341822078d18384685b755ad4a`, `b5b5865d2c5e7f6d8e4247be6ef5dd6ed1f7faa2`, `c1486889e86720d04977fdfdbc7e02f22f80d55d`, `4a5d5267d629d9c34ae13d1b9f8e6e13cb8e2d81`, `39c02fce3cb6c826d58ace5d08debc175f4ba15a`.
 - Latest tests have not yet been run locally or in CI. No migration was added; all changes use existing models and JSON fields.
+
+
+### Approved-copy transaction hardening
+- Wrapped creation of the editable draft and copied research-source associations in a database transaction so a partial fork cannot be left behind if a provenance link fails.
+- Commit: `8581bb376f30be35e63fe1e4d78232b2693b04ba`.
+- This is included in the latest branch head; rerun the full suite locally and confirm the final CI run before acceptance.
