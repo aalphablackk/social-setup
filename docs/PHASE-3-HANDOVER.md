@@ -221,3 +221,6 @@ GitHub Actions run #481 passed: full Django suite **175 tests passed**, system c
 
 
 The live brief summary now includes the selected objective and recognition goal in addition to topic, direction, tone, platform, format, audience, brand and research evidence.
+
+
+CI run #490 passed with **175 tests**, Django system check, migration consistency and PostgreSQL queue smoke checks. This run covers the carousel no-JavaScript fallback. The latest live-summary expansion (objective and recognition goal) is being checked separately in run #504: https://github.com/aalphablackk/social-setup/actions/runs/47649347353.
