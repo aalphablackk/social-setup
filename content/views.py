@@ -97,6 +97,8 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
             asset.save(update_fields=["status", "is_stale", "error_message", "updated_at"])
             failed += 1
             continue
+        old_image_name = asset.image.name if asset.image else ""
+        new_image_name = ""
         try:
             asset.background_image.open("rb")
             try:
@@ -110,12 +112,12 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 slide_number=asset.slide_number,
                 slide_count=len(updated_slides),
             )
-            old_image_name = asset.image.name if asset.image else ""
             asset.image.save(
                 f"slide-{asset.slide_number}.png",
                 ContentFile(rendered),
                 save=False,
             )
+            new_image_name = asset.image.name
             asset.status = CarouselSlideAsset.Status.READY
             asset.is_stale = direction_changed
             asset.error_message = (
@@ -131,6 +133,8 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 asset.image.storage.delete(old_image_name)
             refreshed += 1
         except Exception:
+            if new_image_name and new_image_name != old_image_name:
+                asset.image.storage.delete(new_image_name)
             asset.status = CarouselSlideAsset.Status.FAILED
             asset.is_stale = True
             asset.error_message = (
