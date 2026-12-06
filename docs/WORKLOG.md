@@ -759,3 +759,11 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - CI run #739 passed Django system checks, migration consistency/application and PostgreSQL queue smoke checks; the full suite ran 213 tests with one failing assertion.
 - The sole failure expected the shorter label "$0.50 per 1M input tokens", while the UI accurately displays "$0.50 per 1M text/image input tokens". Corrected the test expectation to match the displayed pricing note; no application code change was needed.
 - Follow-up CI run #740 is required for the corrected head.
+
+
+## 6 December 2026 — Phase 3 visual pipeline verification passed
+
+- GitHub Actions run #747 passed on the current implementation snapshot: 215 Django tests in 44.596 seconds, Django system check, migration consistency, migration application and PostgreSQL least-privilege queue smoke checks.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47665730582
+- This run includes the corrected replacement-save tests, provider/model/cost UI assertions, Gemini and OpenAI pricing cases, visual worker/recovery, source-artwork recomposition, stale-artwork behavior, file cleanup and approved-draft asset-copy coverage.
+- Real provider API calls were intentionally not made in CI; these require the user's own configured keys and incur charges. Browser/mobile acceptance and production worker/Cloudinary verification remain external acceptance tasks.
