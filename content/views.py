@@ -308,8 +308,9 @@ def content_detail(request, pk):
             )
         elif provider_key == "openai" and image_model == "gpt-image-2.6-flare":
             cost_note = (
-                "Token billed: $4 per 1M image-input tokens, $15 per 1M image-output tokens "
-                "and $2.50 per 1M text-input tokens. Exact per-image cost depends on usage and resolution."
+                "Direct Images API Standard rates: $8 per 1M image-input tokens, $30 per 1M image-output tokens "
+                "and $5 per 1M text-input tokens. This text-only request mainly incurs text input and image output; "
+                "exact per-image cost depends on usage and resolution."
             )
         else:
             cost_note = "No reliable estimate is configured for this model. Check your provider billing."
