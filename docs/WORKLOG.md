@@ -973,3 +973,32 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 5. Review fresh generated outputs against the documented content-quality scenarios and fix any concrete quality defects.
 
 No new application-code behavior or migration is introduced by this documentation update.
+
+
+## 6 December 2026 — human-angle editorial quality and prompt efficiency research
+
+### Research-informed direction
+- Stronger content should start from a recognizable audience moment, identify a specific tension or unmet need, take a defensible point of view and deliver a concrete payoff.
+- Human-sounding copy must not fabricate lived experience, vulnerability, testimonials, customer outcomes or evidence. When a personal example is needed, Workbeam should invite the user to supply one or leave an explicit placeholder.
+- Hooks should create curiosity that the body actually resolves. Avoid stock hooks, fake urgency, exaggerated stakes and empty engagement bait.
+- Preserve a human review boundary for credibility, brand alignment and final endorsement. AI can accelerate ideation and refinement; it cannot validate an unsupplied personal story or factual claim.
+
+### Research basis
+- Kirk & Givi, *The AI-authorship effect* (Journal of Business Research, January 2025): experiments report that perceived AI authorship can reduce positive word-of-mouth and loyalty for emotional marketing messages, with effects differing for factual/editorial assistance. DOI: https://doi.org/10.1016/j.jbusres.2024.114984.
+- *Harnessing generative AI for evidence-informed content creation* (Marketing Intelligence & Planning, 2025/2026 publication): describes a hybrid workflow in which AI supports synthesis, ideation and refinement while human oversight remains important for credibility, strategic and brand alignment. DOI: https://doi.org/10.1108/MIP-03-2025-0271.
+- OpenAI Prompt Caching documentation: stable shared prompt prefixes can reduce repeated input processing and eligible cached input charges; savings depend on supported model, prefix stability, traffic and actual cache-hit telemetry. https://developers.openai.com/api/docs/guides/prompt-caching.
+
+### Implemented in this slice
+- Consolidated repeated prompt instructions and removed a duplicated simple-English rule to reduce prompt bloat without removing the existing audience, safety, hook or carousel requirements.
+- Added a human-angle editorial framework: recognizable moments, a specific point of view, useful payoff, respectful audience treatment, truthful first-person boundaries, curiosity with payoff and a silent editorial self-review.
+- Added prompt regression assertions for the new requirements.
+
+### Cost-control findings / next work
+- Text provider usage already records input/output/cached token counts when the provider supplies them; cost estimates are intentionally omitted when model pricing is not configured reliably.
+- Image generation is a separate provider call per selected slide. The deterministic text overlay/recomposition path does not need another image-provider call and should remain the default after text edits.
+- Next audit: measure end-to-end tokens/cost by operation, add user-visible generation scope/usage history, protect against duplicate visual submissions, and add configurable usage budgets/limits only after defining fair per-user quotas and billing semantics. Do not add an arbitrary hard cap or silently switch providers/models.
+- Prompt caching must be verified from provider usage metadata; do not assume cache savings or alter the Gemini path based on OpenAI-specific caching guidance.
+
+### Verification boundary
+- Prompt and test changes are committed on the Phase 3 feature branch.
+- Local focused/full tests and real-provider output evaluation must be run after pulling this commit. No live API call or measured cost saving is claimed by this documentation entry.

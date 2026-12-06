@@ -380,3 +380,27 @@ The Content Engine includes a separate image-generation workflow using Gemini an
 Media uses local filesystem storage in development. Cloudinary is enabled only when all required credentials are configured. Vercel image operations are blocked without durable storage. Provider-specific billing is not estimated without account-specific pricing information.
 
 Acceptance still requires the newest CI run, local Windows tests, real Gemini/OpenAI image smoke tests, browser walkthroughs, and production Huey/Cloudinary verification.
+
+
+## 19. Human-angle quality and AI-efficiency upgrade
+
+### Editorial quality contract
+- Start from a recognizable audience moment, not a broad topic or a forced emotional phrase.
+- Identify a specific friction, decision, misconception, ambition, trade-off or unanswered question and build a defensible point of view around it.
+- Pay off curiosity with useful explanation, a practical next step or a memorable insight.
+- Use concrete details only when they come from the user's brief, Brand Brain or traceable research.
+- Never fabricate first-person experience, customer stories, testimonials, quotes, outcomes, statistics or vulnerability. Invite the user to supply a real story or show a clearly marked placeholder when that would materially improve the content.
+- Keep emotional language proportionate and respectful. Relatability should come from recognition and usefulness, not stereotypes, shame or manufactured drama.
+- Read hooks and scripts aloud mentally: natural rhythm, varied sentence length, plain language, no stock AI transitions, fake urgency or empty engagement bait.
+- Perform a silent editorial pass for audience recognition, angle specificity, progression, payoff, factual honesty and spoken naturalness. Do not expose an invented quality score.
+
+### AI usage principles
+- Keep text generation and image generation separate. Text-only creation must remain useful without generating images.
+- Image generation requires an explicit user action and a clear slide count/provider/model scope. Editing slide text should recompose from the saved background locally and must not call the image provider.
+- Avoid automatic regeneration, duplicate submissions and regeneration of unaffected slides. Preserve per-slide retry and stale-asset rules.
+- Record actual provider usage wherever metadata exists. Calculate cost only when model-specific rates and usage fields are reliable; show “not available” rather than guessing.
+- Keep reusable prompt instructions stable and measure cached-token telemetry where the provider supports it. Do not assume caching savings or transfer one provider's caching feature to another provider.
+- Add quotas only with explicit, documented policy (period, included usage, enforcement, reset, admin override and user messaging). Never silently change provider/model or truncate user output to conceal cost.
+
+### Evaluation
+Evaluate real outputs across technical education, small-business marketing, product education, personal/project lessons and evidence-backed topical explainers. Score audience recognition, specificity, originality, clarity, emotional honesty, usefulness, narrative progression, voice naturalness and factual integrity. Compare multiple briefs and providers; do not infer quality from valid JSON or one attractive sample.

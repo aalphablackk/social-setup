@@ -249,6 +249,10 @@ class ContentOutputValidationTests(TestCase):
         prompt = provider.generate_text.call_args.args[0]
         self.assertIn("simple, everyday English", prompt)
         self.assertIn("CAPTION HUMAN-PERSPECTIVE RULE", prompt)
+        self.assertIn("HUMAN-ANGLE EDITORIAL FRAMEWORK", prompt)
+        self.assertIn("RELATABILITY WITHOUT FABRICATION", prompt)
+        self.assertIn("EDITORIAL SELF-REVIEW", prompt)
+        self.assertIn("could be mistaken for a real personal experience", prompt)
         self.assertIn("Never invent first-person experience", prompt)
         self.assertIn("HASHTAG RULE", prompt)
         self.assertIn('"platform_validated": no live platform hashtag validation is available', prompt)
