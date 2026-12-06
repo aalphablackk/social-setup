@@ -237,7 +237,7 @@ def content_detail(request, pk):
         "carousel_visual_slides": carousel_visual_slides,
         "visual_jobs": draft.visual_jobs.all()[:5],
         "art_direction_choices": CarouselVisualJob.ArtDirection.choices,
-        "has_visual_assets": draft.carousel_assets.filter(status=CarouselSlideAsset.Status.READY).exclude(image="").exists(),
+        "has_visual_assets": draft.carousel_assets.exclude(image="").exists(),
         "provider_preference": preference,
     })
 
