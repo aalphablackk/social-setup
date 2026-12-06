@@ -1,6 +1,5 @@
 import hashlib
 import io
-import textwrap
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
@@ -94,7 +93,7 @@ def compose_carousel_slide(background_bytes, *, draft, slide, slide_number, slid
     overlay = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     draw.rounded_rectangle(
-        (64, 545, 1016, 1255),
+        (64, 430, 1016, 1300),
         radius=34,
         fill=(9, 16, 29, 218),
         outline=(255, 255, 255, 48),
@@ -105,13 +104,10 @@ def compose_carousel_slide(background_bytes, *, draft, slide, slide_number, slid
 
     brand_label = draft.brand.name if draft.brand else "WORKBEAM"
     eyebrow_font = _font(24, bold=True)
-    heading_font = _font(68, bold=True)
-    body_font = _font(36)
     footer_font = _font(22)
-
-    draw.text((104, 600), brand_label[:42].upper(), font=eyebrow_font, fill=(224, 231, 240, 255))
+    draw.text((104, 485), brand_label[:42].upper(), font=eyebrow_font, fill=(224, 231, 240, 255))
     draw.text(
-        (104, 650),
+        (104, 535),
         f"SLIDE {slide_number:02d} / {slide_count:02d}",
         font=footer_font,
         fill=(181, 194, 211, 255),
@@ -119,23 +115,48 @@ def compose_carousel_slide(background_bytes, *, draft, slide, slide_number, slid
 
     heading = str(slide.get("heading", "")).strip()
     body = str(slide.get("body", "")).strip()
-    heading_lines = _wrap_by_width(draw, heading, heading_font, 820)
-    body_lines = _wrap_by_width(draw, body, body_font, 820)
-    heading_lines = heading_lines[:4]
-    body_lines = body_lines[:8]
+    available_height = 620
+    layout = None
+    for heading_size in range(68, 35, -4):
+        heading_font = _font(heading_size, bold=True)
+        heading_lines = _wrap_by_width(draw, heading, heading_font, 820)
+        for body_size in range(36, 19, -2):
+            body_font = _font(body_size)
+            body_lines = _wrap_by_width(draw, body, body_font, 820)
+            heading_line_height = heading_size + 12
+            body_line_height = body_size + 12
+            total_height = (
+                len(heading_lines) * heading_line_height
+                + 28
+                + len(body_lines) * body_line_height
+            )
+            if total_height <= available_height:
+                layout = (
+                    heading_font, body_font, heading_lines, body_lines,
+                    heading_line_height, body_line_height,
+                )
+                break
+        if layout:
+            break
+    if not layout:
+        raise ValueError("Slide text is too long to fit the export layout. Shorten the slide copy and try again.")
 
-    y = 730
+    (
+        heading_font, body_font, heading_lines, body_lines,
+        heading_line_height, body_line_height,
+    ) = layout
+    y = 625
     for line in heading_lines:
         draw.text((104, y), line, font=heading_font, fill=(255, 255, 255, 255))
-        y += 82
+        y += heading_line_height
 
-    y += 22
+    y += 28
     for line in body_lines:
         draw.text((104, y), line, font=body_font, fill=(232, 237, 244, 255))
-        y += 49
+        y += body_line_height
 
     footer = draft.platform.replace("_", " ").upper()
-    draw.text((104, 1190), footer, font=footer_font, fill=(181, 194, 211, 255))
+    draw.text((104, 1260), footer, font=footer_font, fill=(181, 194, 211, 255))
     output = io.BytesIO()
     image.convert("RGB").save(output, format="PNG", optimize=True)
     return output.getvalue()
