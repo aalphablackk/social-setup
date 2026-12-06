@@ -423,7 +423,7 @@ Inspect the latest branch head and Actions run. Fix any failures, update the pha
 ## 6 December 2026 — Provider selection wired through text generation
 
 ### Implemented
-- Added an authenticated AI Provider Settings page at `/settings/ai/settings/` for the user's Gemini/OpenAI default and operation-specific overrides.
+- Added an authenticated AI Provider Settings page at `/settings/ai/` for the user's Gemini/OpenAI default and operation-specific overrides.
 - The settings page only offers providers enabled by the administrator and configured with a server-side API key. API keys are never requested in the UI.
 - Linked AI Provider Settings from the Content Studio library and content creation page.
 - Added a provider selector to the initial content brief. The chosen provider and configured text model are snapshotted on `ContentGenerationJob` before enqueueing.
