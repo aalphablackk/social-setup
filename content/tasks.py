@@ -61,7 +61,15 @@ def execute_content_generation(job_id):
             raise ContentGenerationError("The selected research finding is no longer available. Please create a new request.")
 
         brief = payload["brief"]
-        result = generate_content_package(user=job.owner, brief=brief, brand=brand, finding=finding)
+        result = generate_content_package(
+            user=job.owner,
+            brief=brief,
+            brand=brand,
+            finding=finding,
+            provider_name=job.provider_name or None,
+            model_name=job.model_name or None,
+            operation="content_package",
+        )
         selected = result["ideas"][0]
         with transaction.atomic():
             draft = ContentDraft(
@@ -71,6 +79,8 @@ def execute_content_generation(job_id):
                 audience=brief.get("audience") or (brand.target_audience if brand else ""),
                 recognition_goal=brief.get("recognition_goal", ""), selected_angle=selected,
                 package={**result["package"], "ideas": result["ideas"]},
+                ai_provider=job.provider_name,
+                ai_model=job.model_name,
             )
             draft.full_clean()
             draft.save()
