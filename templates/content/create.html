@@ -134,7 +134,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_providers:settings' %}">Provider preferences</a>
             </div>
             <div class="row g-3 align-items-end">
-                <div class="col-lg-6 wb-content-field" data-choice-cards="cards" data-choice-label="Content direction">
+                <div class="col-lg-6 wb-content-field">
                     <label class="form-label fw-semibold" for="{{ form.provider.id_for_label }}">Generate with</label>
                     {{ form.provider }}
                     {{ form.provider.errors }}
@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     {{ form.topic }}{{ form.topic.errors }}
                     <div class="form-text">Example: Why small businesses struggle to adopt useful AI tools.</div>
                 </div>
-                <div class="col-lg-6 wb-content-field">
+                <div class="col-lg-6 wb-content-field" data-choice-cards="cards" data-choice-label="Content direction">
                     <label class="form-label" for="{{ form.direction.id_for_label }}">A direction you have in mind</label>
                     {{ form.direction }}{{ form.direction.errors }}
                     <div class="form-text">Choose a content direction or provide your own.</div>
@@ -180,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         {{ form.direction_custom }}{{ form.direction_custom.errors }}
                     </div>
                 </div>
-                <div class="col-12 wb-content-field" data-choice-cards="chips" data-choice-label="Recognition goal">
+                <div class="col-12 wb-content-field">
                     <label class="form-label" for="{{ form.brief.id_for_label }}">Additional context <span class="fw-normal wb-content-muted">(optional)</span></label>
                     {{ form.brief }}{{ form.brief.errors }}
                     <div class="form-text">Share an experience, argument, challenge or point you want the content to communicate.</div>
@@ -223,11 +223,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     <label class="form-label" for="{{ form.objective.id_for_label }}">What should this content achieve?</label>
                     {{ form.objective }}{{ form.objective.errors }}
                 </div>
-                <div class="col-md-4 wb-content-field">
+                <div class="col-md-4 wb-content-field" data-choice-cards="chips" data-choice-label="Publishing platform">
                     <label class="form-label" for="{{ form.platform.id_for_label }}">Where will you share it?</label>
                     {{ form.platform }}{{ form.platform.errors }}
                 </div>
-                <div class="col-md-4 wb-content-field" data-choice-cards="chips" data-choice-label="Publishing platform">
+                <div class="col-md-4 wb-content-field" data-choice-cards="chips" data-choice-label="Content format">
                     <label class="form-label" for="{{ form.content_format.id_for_label }}">Content format</label>
                     {{ form.content_format }}{{ form.content_format.errors }}
                 </div>
@@ -240,7 +240,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         {{ form.tone_custom }}{{ form.tone_custom.errors }}
                     </div>
                 </div>
-                <div class="col-md-6 wb-content-field">
+                <div class="col-md-6 wb-content-field" data-choice-cards="chips" data-choice-label="Audience">
                     <label class="form-label" for="{{ form.audience.id_for_label }}">Who are you speaking to?</label>
                     {{ form.audience }}{{ form.audience.errors }}
                     <div class="mt-2" id="custom-audience-wrap" hidden>
@@ -248,7 +248,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         {{ form.audience_custom }}{{ form.audience_custom.errors }}
                     </div>
                 </div>
-                <div class="col-12 wb-content-field">
+                <div class="col-12 wb-content-field" data-choice-cards="chips" data-choice-label="Recognition goal">
                     <label class="form-label" for="{{ form.recognition_goal.id_for_label }}">What do you want to become known for?</label>
                     {{ form.recognition_goal }}{{ form.recognition_goal.errors }}
                     <div class="form-text">This helps Workbeam move beyond generic content and build a consistent point of view.</div>
