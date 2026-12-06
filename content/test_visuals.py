@@ -175,6 +175,44 @@ class CarouselVisualViewTests(TestCase):
         self.assertTrue(CarouselVisualJob.objects.filter(draft=new_draft).exists())
         enqueue.assert_called_once()
 
+    def test_duplicate_visual_generation_is_blocked_while_job_is_active(self):
+        CarouselVisualJob.objects.create(
+            owner=self.owner,
+            draft=self.draft,
+            provider_name="gemini",
+            model_name="test-gemini-image",
+            slide_numbers=[1],
+        )
+        response = self.client.post(
+            reverse("content:generate_visuals", args=[self.draft.pk]),
+            {"slides": ["2"], "provider": "gemini", "art_direction": "editorial"},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(CarouselVisualJob.objects.filter(draft=self.draft).count(), 1)
+
+    @override_settings(VERCEL_DEPLOYMENT=True, CLOUDINARY_MEDIA_STORAGE_ENABLED=False)
+    def test_production_visual_generation_requires_durable_media_storage(self):
+        response = self.client.post(
+            reverse("content:generate_visuals", args=[self.draft.pk]),
+            {"slides": ["1"], "provider": "gemini", "art_direction": "editorial"},
+        )
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.assertFalse(CarouselVisualJob.objects.filter(draft=self.draft).exists())
+
+    def test_other_user_cannot_remove_another_users_slide_asset(self):
+        asset = CarouselSlideAsset.objects.create(
+            draft=self.draft,
+            slide_number=1,
+            status=CarouselSlideAsset.Status.READY,
+        )
+        self.client.logout()
+        self.client.login(username="visual-view-other", password="pass12345")
+        response = self.client.post(
+            reverse("content:remove_visual", args=[self.draft.pk, 1])
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(CarouselSlideAsset.objects.filter(pk=asset.pk).exists())
+
     def test_other_user_cannot_poll_visual_job(self):
         job = CarouselVisualJob.objects.create(
             owner=self.owner,
