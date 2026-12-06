@@ -66,11 +66,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     document.querySelectorAll("[data-slide-provider]").forEach(function (select) {
         const form = select.closest("form");
+        const modelTarget = form ? form.querySelector("[data-slide-model]") : null;
         const costTarget = form ? form.querySelector("[data-slide-cost]") : null;
         select.addEventListener("change", function () {
-            updateVisualProviderDetails(select, null, costTarget);
+            updateVisualProviderDetails(select, modelTarget, costTarget);
         });
-        updateVisualProviderDetails(select, null, costTarget);
+        updateVisualProviderDetails(select, modelTarget, costTarget);
     });
 
     document.querySelectorAll("[data-visual-job]").forEach(function (job) {
@@ -253,7 +254,7 @@ document.addEventListener("DOMContentLoaded", function () {
       {% endif %}
       <div class="d-flex flex-wrap gap-2">
         <form method="post" action="{% url 'content:regenerate_visual' draft.pk slide.slide_number %}" class="d-flex flex-wrap align-items-end gap-2" data-loading-text="Queueing slide regeneration...">{% csrf_token %}
-          <div><label class="form-label small mb-1" for="slide-provider-{{ slide.slide_number }}">Image provider</label><select id="slide-provider-{{ slide.slide_number }}" class="form-select form-select-sm" name="provider" data-slide-provider>{% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}</select><div class="small text-secondary mt-1" data-slide-cost>{{ effective_image_cost_note }}</div></div>
+          <div><label class="form-label small mb-1" for="slide-provider-{{ slide.slide_number }}">Image provider</label><select id="slide-provider-{{ slide.slide_number }}" class="form-select form-select-sm" name="provider" data-slide-provider>{% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}</select><div class="small text-secondary mt-1">Model: <span data-slide-model>{{ effective_image_model|default:"Provider default" }}</span></div><div class="small text-secondary mt-1" data-slide-cost>{{ effective_image_cost_note }}</div></div>
           <input type="hidden" name="art_direction" value="{{ slide.asset.art_direction|default:'editorial' }}">
           <button class="btn btn-sm btn-outline-primary" type="submit">Regenerate this slide</button>
         </form>
