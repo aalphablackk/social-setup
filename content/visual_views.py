@@ -24,7 +24,34 @@ def _editable_draft(draft):
     return draft
 
 
+def _validate_visual_request(*, request, draft, provider_name, art_direction):
+    if settings.VERCEL_DEPLOYMENT and not settings.CLOUDINARY_MEDIA_STORAGE_ENABLED:
+        raise ValueError(
+            "Carousel image storage is not configured for this deployment. Add Cloudinary media credentials before generating visuals."
+        )
+    resolve_ai_provider_name(
+        user=request.user,
+        operation="carousel_visuals",
+        provider_name=provider_name or None,
+    )
+    allowed_directions = {value for value, _label in CarouselVisualJob.ArtDirection.choices}
+    if art_direction not in allowed_directions:
+        raise ValueError("Choose a supported visual style.")
+    active = CarouselVisualJob.objects.filter(
+        draft=draft,
+        status__in=[CarouselVisualJob.Status.QUEUED, CarouselVisualJob.Status.RUNNING],
+    ).exists()
+    if active:
+        raise ValueError("A visual-generation job is already running for this draft.")
+
+
 def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_direction=None):
+    _validate_visual_request(
+        request=request,
+        draft=draft,
+        provider_name=provider_name,
+        art_direction=art_direction,
+    )
     if settings.VERCEL_DEPLOYMENT and not settings.CLOUDINARY_MEDIA_STORAGE_ENABLED:
         raise ValueError(
             "Carousel image storage is not configured for this deployment. Add Cloudinary media credentials before generating visuals."
@@ -35,15 +62,6 @@ def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_
         provider_name=provider_name or None,
     )
     model_name = get_image_model_name(selected_provider)
-    allowed_directions = {value for value, _label in CarouselVisualJob.ArtDirection.choices}
-    if art_direction not in allowed_directions:
-        raise ValueError("Choose a supported visual style.")
-    active = CarouselVisualJob.objects.filter(
-        draft=draft,
-        status__in=[CarouselVisualJob.Status.QUEUED, CarouselVisualJob.Status.RUNNING],
-    ).exists()
-    if active:
-        raise ValueError("A visual-generation job is already running for this draft.")
     job = CarouselVisualJob(
         owner=request.user,
         draft=draft,
@@ -88,13 +106,21 @@ def content_generate_visuals(request, pk):
             raise ValueError("Select at least one slide to generate.")
         if any(number < 1 or number > len(slides) for number in slide_numbers):
             raise ValueError("One or more selected slides are invalid.")
+        selected_provider = request.POST.get("provider", "").strip()
+        art_direction = request.POST.get("art_direction", "editorial")
+        _validate_visual_request(
+            request=request,
+            draft=draft,
+            provider_name=selected_provider,
+            art_direction=art_direction,
+        )
         draft = _editable_draft(draft)
         job = _queue_visual_job(
             request=request,
             draft=draft,
             slide_numbers=slide_numbers,
-            provider_name=request.POST.get("provider", "").strip(),
-            art_direction=request.POST.get("art_direction", "editorial"),
+            provider_name=selected_provider,
+            art_direction=art_direction,
         )
     except (ValueError, TypeError, ValidationError) as exc:
         messages.error(request, str(exc))
@@ -114,13 +140,21 @@ def content_regenerate_visual(request, pk, slide_number):
     if slide_number < 1 or slide_number > len(slides):
         raise Http404
     try:
+        selected_provider = request.POST.get("provider", "").strip()
+        art_direction = request.POST.get("art_direction", "editorial")
+        _validate_visual_request(
+            request=request,
+            draft=draft,
+            provider_name=selected_provider,
+            art_direction=art_direction,
+        )
         draft = _editable_draft(draft)
         _queue_visual_job(
             request=request,
             draft=draft,
             slide_numbers=[slide_number],
-            provider_name=request.POST.get("provider", "").strip(),
-            art_direction=request.POST.get("art_direction", "editorial"),
+            provider_name=selected_provider,
+            art_direction=art_direction,
         )
     except (ValueError, ValidationError) as exc:
         messages.error(request, str(exc))
