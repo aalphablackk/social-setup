@@ -345,6 +345,31 @@ class ContentFieldEditingTests(TestCase):
             },
         )
 
+    def test_editing_approved_content_creates_a_new_draft_snapshot(self):
+        original_package = dict(self.draft.package)
+        self.draft.status = ContentDraft.Status.APPROVED
+        self.draft.save(update_fields=["status"])
+        self.client.login(username="editor", password="pass12345")
+        response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
+            "title": "Edited working copy", "hook": "New hook", "caption": "New caption",
+            "cta": "New CTA", "explanation": "New explanation",
+            "presentation": "New presentation", "claim_notes": "Checked",
+            "slide_heading_0": "New heading", "slide_body_0": "New body",
+            "slide_visual_0": "New visual", "script_spoken_hook": "New spoken hook",
+            "script_body": "New script", "script_closing": "New closing",
+            "script_delivery_notes": "New notes",
+            "script_beats": "Explain the point",
+            "script_on_screen_text": "One clear headline",
+        })
+        new_draft = ContentDraft.objects.exclude(pk=self.draft.pk).get(owner=self.user)
+        self.assertRedirects(response, reverse("content:detail", args=[new_draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, ContentDraft.Status.APPROVED)
+        self.assertEqual(self.draft.package, original_package)
+        self.assertEqual(new_draft.status, ContentDraft.Status.DRAFT)
+        self.assertEqual(new_draft.title, "Edited working copy")
+        self.assertEqual(new_draft.package["caption"], "New caption")
+
     def test_owner_can_edit_assets_without_json_manipulation(self):
         self.client.login(username="editor", password="pass12345")
         response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
@@ -402,6 +427,9 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Choose your AI provider")
         self.assertContains(response, "Generate with")
         self.assertContains(response, "Conversational and natural")
+        self.assertContains(response, "Current industry or news")
+        self.assertContains(response, "Small business owners")
+        self.assertContains(response, "A distinctive creative perspective")
         self.assertContains(response, "Describe your tone")
         self.assertContains(response, "btn-outline-secondary mt-3")
         self.assertContains(response, 'name="provider"')
