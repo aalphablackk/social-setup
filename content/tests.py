@@ -47,6 +47,18 @@ class ContentOwnershipTests(TestCase):
         self.client.login(username="owner", password="pass12345")
         self.assertEqual(self.client.get(reverse("content:detail", args=[self.draft.pk])).status_code, 200)
 
+    def test_owner_can_open_dedicated_editor_page(self):
+        self.client.login(username="owner", password="pass12345")
+        response = self.client.get(reverse("content:edit", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Edit your content")
+
+    def test_detail_page_links_to_dedicated_editor(self):
+        self.client.login(username="owner", password="pass12345")
+        response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertContains(response, reverse("content:edit", args=[self.draft.pk]))
+        self.assertNotContains(response, 'name="slide_body_0"')
+
     def test_brand_must_belong_to_owner(self):
         brand = Brand.objects.create(
             name="Other brand", brand_type="personal", created_by=self.other
