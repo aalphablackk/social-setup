@@ -260,3 +260,14 @@ The progress indicator is indeterminate by design. Do not display a numeric comp
 ### Verification boundary
 - Code and tests committed on feature/content-engine-phase-3.
 - CI and local test execution for this latest head are pending; browser review of the refreshed seven-slide export is still required before acceptance.
+
+
+### Centered typography and content quality — 6 December 2026
+- [ ] New carousel exports center the complete headline/body group horizontally, with each line centered and balanced safe margins.
+- [ ] Typography remains legible against varied backgrounds and does not cover faces, products or key visual details.
+- [ ] Headlines are concise, specific and understandable out of context; supporting copy explains rather than repeats.
+- [ ] Slide 1 opens with a relatable tension or useful promise; slide 2 develops it; middle slides add distinct value; final slide gives a memorable takeaway and natural CTA.
+- [ ] Every visual direction describes an image that directly communicates that slide's heading/body, while retaining consistent campaign art direction.
+- [ ] Captions complement rather than repeat carousel copy, sound natural and provide a useful perspective or takeaway.
+- [ ] Ideas, talking-head scripts, explanations and CTAs are specific to the supplied audience, objective and brief without invented evidence or personal experience.
+- [ ] Recompose existing saved backgrounds or regenerate a fresh export, then inspect all slides at full size before acceptance.
