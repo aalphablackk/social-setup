@@ -52,20 +52,31 @@ def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_
         provider_name=provider_name or None,
     )
     model_name = get_image_model_name(selected_provider)
-    job = CarouselVisualJob(
-        owner=request.user,
-        draft=draft,
-        provider_name=selected_provider,
-        model_name=model_name,
-        art_direction=art_direction,
-        slide_numbers=slide_numbers,
-        last_activity_at=timezone.now(),
-    )
-    job.full_clean()
-    job.save()
-    from .tasks import enqueue_carousel_visual_job
     from django.db import transaction
-    transaction.on_commit(lambda: _enqueue_visual_job(job.pk, enqueue_carousel_visual_job))
+    from .tasks import enqueue_carousel_visual_job
+
+    with transaction.atomic():
+        locked_draft = ContentDraft.objects.select_for_update().get(pk=draft.pk)
+        active = CarouselVisualJob.objects.filter(
+            draft=locked_draft,
+            status__in=[CarouselVisualJob.Status.QUEUED, CarouselVisualJob.Status.RUNNING],
+        ).exists()
+        if active:
+            raise ValueError("A visual-generation job is already running for this draft.")
+        job = CarouselVisualJob(
+            owner=request.user,
+            draft=locked_draft,
+            provider_name=selected_provider,
+            model_name=model_name,
+            art_direction=art_direction,
+            slide_numbers=slide_numbers,
+            last_activity_at=timezone.now(),
+        )
+        job.full_clean()
+        job.save()
+        transaction.on_commit(
+            lambda: _enqueue_visual_job(job.pk, enqueue_carousel_visual_job)
+        )
     return job
 
 
