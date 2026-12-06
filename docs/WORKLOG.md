@@ -517,3 +517,13 @@ These results validate the previously pulled commit `c72a9ac`; they do not valid
 - `1c11498073feb731d4660f6fdebe730064459d81` — preserve approved draft during angle rebuild.
 - `c85da4a78dffc554f77846682d8723826b63d9a6` — provider link contrast and client-side research group filtering.
 - `4297615cd4a436c30022f32f1727f009d02dff6d` — regression tests.
+
+
+### Approved-content immutability expanded to all edit paths
+- Added a shared editable-copy helper that copies the content fields and research provenance into a fresh Draft while leaving the approved source unchanged.
+- Applied the fork behavior to angle rebuilds, manual content edits and section/full-package regeneration. This avoids a misleading Approved status remaining attached to changed content.
+- Added a regression test proving edits to an approved record create a separate draft and preserve the original package and status.
+- Added guided brief choices for content direction, audience and recognition goal, each with a custom-value path; tone also retains its custom-value path.
+- Corrected custom-field cleaning to read the submitted custom value after form binding, since Django cleans each field in declaration order and the companion custom field appears later.
+- New implementation commits: `c1ca264d273720341822078d18384685b755ad4a`, `b5b5865d2c5e7f6d8e4247be6ef5dd6ed1f7faa2`, `c1486889e86720d04977fdfdbc7e02f22f80d55d`, `4a5d5267d629d9c34ae13d1b9f8e6e13cb8e2d81`, `39c02fce3cb6c826d58ace5d08debc175f4ba15a`.
+- Latest tests have not yet been run locally or in CI. No migration was added; all changes use existing models and JSON fields.
