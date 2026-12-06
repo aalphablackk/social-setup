@@ -44,6 +44,7 @@ class Migration(migrations.Migration):
                 ("image", models.ImageField(blank=True, upload_to=content.models.carousel_asset_upload_to)),
                 ("provider_name", models.CharField(blank=True, max_length=20)),
                 ("model_name", models.CharField(blank=True, max_length=120)),
+                ("art_direction", models.CharField(choices=[("editorial", "Editorial photography"), ("minimal", "Minimal and clean"), ("bold", "Bold graphic illustration"), ("warm", "Warm lifestyle photography"), ("abstract", "Abstract 3D forms")], default="editorial", max_length=30)),
                 ("prompt_version", models.CharField(default="carousel-visual-v1", max_length=32)),
                 ("prompt_hash", models.CharField(blank=True, max_length=64)),
                 ("width", models.PositiveIntegerField(default=1080)),
