@@ -175,6 +175,12 @@ def content_detail(request, pk):
 
 
 @login_required
+def content_edit(request, pk):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    return render(request, "content/edit.html", {"draft": draft})
+
+
+@login_required
 @require_POST
 def content_update(request, pk):
     draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
