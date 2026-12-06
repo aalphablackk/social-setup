@@ -70,6 +70,24 @@ class CarouselVisualPromptAndCompositionTests(TestCase):
         self.assertIn("Do not render any words, letters, numbers", prompt)
         self.assertIn("Make AI useful in your daily work", prompt)
 
+    def test_composition_centers_heading_and_body_as_one_text_block(self):
+        slide = self.draft.package["carousel"][0]
+        rendered = compose_carousel_slide(
+            sample_png(), draft=self.draft, slide=slide,
+            slide_number=1, slide_count=3, art_direction="editorial",
+        )
+        with Image.open(io.BytesIO(rendered)).convert("RGB") as image:
+            pixels = image.load()
+            xs = []
+            for y in range(430, 1200):
+                for x in range(1080):
+                    red, green, blue = pixels[x, y]
+                    if red > 225 and green > 220 and blue > 210:
+                        xs.append(x)
+            self.assertTrue(xs, "Expected visible centered slide typography.")
+            center = (min(xs) + max(xs)) / 2
+            self.assertAlmostEqual(center, 540, delta=70)
+
     def test_composition_outputs_vertical_png_with_exact_canvas_dimensions(self):
         slide = self.draft.package["carousel"][0]
         rendered = compose_carousel_slide(
