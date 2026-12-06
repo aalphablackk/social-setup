@@ -460,6 +460,10 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, 'data-choice-cards="cards"')
         self.assertContains(response, 'data-choice-cards="chips"')
         self.assertContains(response, "enhanceChoiceCards")
+        self.assertContains(response, "Live creative brief")
+        self.assertContains(response, 'data-brief-summary="topic"')
+        self.assertContains(response, 'data-brief-summary="research"')
+        self.assertContains(response, "updateBriefPreview")
 
     def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
         response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
