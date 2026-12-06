@@ -296,8 +296,8 @@ class ContentLibraryViewTests(TestCase):
             status=ContentDraft.Status.APPROVED,
         )
         self.archived = ContentDraft.objects.create(
-            owner=self.owner, title="Archived: Old campaign", topic="Campaign"
-            , status=ContentDraft.Status.ARCHIVED,
+            owner=self.owner, title="Archived: Old campaign", topic="Campaign",
+            status=ContentDraft.Status.ARCHIVED,
         )
         ContentDraft.objects.create(
             owner=self.other, title="Private approved content", topic="Private",
