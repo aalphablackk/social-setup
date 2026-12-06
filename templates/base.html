@@ -34,7 +34,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body data-session-keepalive-url="{% url 'accounts:session_keepalive' %}">
 
     {% include "components/navbar.html" %}
 
