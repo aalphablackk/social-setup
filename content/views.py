@@ -74,8 +74,16 @@ def content_create(request):
                 "direction": data["direction"].strip(),
             }
             try:
+                selected_provider = data["provider"]
+                selected_model = get_provider_model_name(selected_provider)
                 result = generate_content_package(
-                    user=request.user, brief=brief, brand=brand, finding=finding
+                    user=request.user,
+                    brief=brief,
+                    brand=brand,
+                    finding=finding,
+                    provider_name=selected_provider,
+                    model_name=selected_model,
+                    operation="content_package",
                 )
             except ContentGenerationError as exc:
                 form.add_error(None, str(exc))
@@ -96,6 +104,8 @@ def content_create(request):
                         recognition_goal=data["recognition_goal"],
                         selected_angle=selected,
                         package={**result["package"], "ideas": result["ideas"]},
+                        ai_provider=selected_provider,
+                        ai_model=selected_model,
                     )
                     draft.full_clean()
                     draft.save()
@@ -242,6 +252,8 @@ def content_duplicate(request, pk):
         recognition_goal=original.recognition_goal,
         selected_angle=original.selected_angle,
         package=original.package,
+        ai_provider=original.ai_provider,
+        ai_model=original.ai_model,
     )
     for source in original.research_sources.all():
         ContentDraftResearchSource.objects.create(draft=duplicate, finding=source.finding)
