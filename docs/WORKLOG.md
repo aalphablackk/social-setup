@@ -683,3 +683,29 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Updated the regression test to request the dedicated editor route and assert that the save form exposes `data-loading-text="Saving changes..."` there, while the detail-page checks continue to cover regeneration feedback and carousel preview.
 - User-reported verification before this test correction: `python manage.py check` passed; the content app suite had 37/38 passing and the full suite had 177/178 passing. The sole failure was this assertion mismatch, not an application exception.
 - Re-run the content tests and full suite after pulling this correction. Do not treat the previous 177/178 result as a pass.
+
+
+## 6 December 2026 — Human-perspective captions and structured hashtags
+
+### Implemented
+- Strengthened the shared content-package prompt so captions start from a recognizable audience situation or tension, add a clear point of view and useful takeaway, and complement rather than repeat carousel copy.
+- Explicitly prohibited invented first-person experience, personal anecdotes, client outcomes, statistics and unsupported claims.
+- Added structured hashtag groups for niche/topic, audience/community, industry, brand and platform/context.
+- Added server-side validation for group categories, duplicate categories, tag count, tag length and safe hashtag characters.
+- Generated hashtag suggestions are labelled ai_suggested. The validator rejects platform_validated, because no live platform validation integration exists and the app must not imply popularity or trending evidence.
+- Added a dedicated hashtag regeneration action with its own provider preference (hashtags) and visible provider selector.
+- Added hashtag display and editor controls for all five groups. Manually edited suggestions are labelled user_edited.
+- No database migration is required; hashtag groups are stored in the existing JSON content package.
+
+### Regression coverage added
+- Structured hashtag normalization and provenance.
+- Rejection of unsupported platform-validation claims and invalid hashtag characters.
+- Caption/hashtag prompt requirements.
+- Hashtag editing and manual-edit provenance.
+- Detail-page hashtag display and provider-specific regeneration control.
+
+### Verification boundary
+- Implementation and regression tests are committed on feature/content-engine-phase-3.
+- This work has not yet been run in the developer's local Windows checkout or confirmed by a GitHub Actions run at the new branch head.
+- Real Gemini/OpenAI sample review is still required to assess caption quality and hashtag relevance beyond prompt and schema tests.
+- No claim is made that hashtags have measured popularity, reach or trending status.
