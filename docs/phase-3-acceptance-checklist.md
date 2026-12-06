@@ -68,3 +68,35 @@ For each scenario, inspect specificity, audience relevance, distinctiveness, acc
 - Generation is synchronous in this delivery; asynchronous jobs, cancellation and retry UX are not included yet.
 - The editor uses field-level controls for the title, hook, carousel slide copy and visual direction, caption, CTA, talking-head script, speaking beats, on-screen text cues, explanation, presentation and evidence notes. The local browser walkthrough must verify these controls on desktop and mobile.
 - No auto-publishing, scheduling, social-account integrations, analytics, project ingestion or rendered video/voice is part of Phase 3.
+
+
+## Expanded acceptance — AI switches, caption quality, hashtags and carousel images
+
+### Capability switches and no-AI behavior
+- [ ] Each AI-assisted capability has its own visible, accessible on/off control: ideas, carousel copy, caption, hashtags, talking-head script, visuals and AI editing assistance where offered.
+- [ ] New briefs default to AI enabled, but users can disable capabilities independently.
+- [ ] Disabling one capability does not disable unrelated capabilities.
+- [ ] Server-side tests prove a disabled capability never calls the AI provider or queues an AI task.
+- [ ] Manual-only content can be created, saved, edited and reopened without provider credentials.
+- [ ] AI actions are explicit; saving a manual edit never triggers hidden generation.
+
+### Caption and hashtag quality
+- [ ] Captions use a concrete human perspective, recognizable audience tension and a useful takeaway.
+- [ ] Captions complement rather than repeat carousel slide copy.
+- [ ] Prompts do not invent personal anecdotes, first-person experience, client results, statistics or unsupported claims.
+- [ ] Hashtags are grouped by niche/topic, audience/community, industry, brand and platform/context.
+- [ ] Each hashtag group carries provenance; AI suggestions are not labelled platform-researched.
+- [ ] No hashtag volume, reach, popularity or trending claim appears without a dated platform/analytics source.
+
+### Carousel visual workflow
+- [ ] Text-only carousel creation remains available without image-generation calls.
+- [ ] User explicitly starts image generation and sees the selected slide count/scope.
+- [ ] Each slide receives an independently stored image asset and generation status.
+- [ ] Visual style remains coherent across slides using shared art direction.
+- [ ] Exact slide text is rendered separately from the generated visual and remains editable.
+- [ ] A user can regenerate one slide visual without changing slide copy or other slide assets.
+- [ ] Failed image generation is recoverable and does not discard text content or successful images.
+- [ ] Image assets persist across server restarts and are owner-scoped.
+- [ ] Preview, image replacement/removal and final export work in a real local browser workflow.
+- [ ] Production remote storage is configured and verified before deployment claims are made.
+
