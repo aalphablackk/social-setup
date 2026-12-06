@@ -88,9 +88,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!response.ok) return;
                 const data = await response.json();
                 const status = job.querySelector("[data-visual-job-status]");
+                const label = job.querySelector("[data-visual-job-label]");
+                const spinner = job.querySelector("[data-visual-job-spinner]");
+                const progress = job.querySelector("[data-visual-job-progress]");
                 if (status) status.textContent = data.message || data.status;
+                if (label) label.textContent = (data.status || "queued").replaceAll("_", " ");
+                job.dataset.state = data.status || "queued";
+                if (data.status === "running" && status && !data.message) {
+                    status.textContent = "Generating slide artwork and composing your exact text…";
+                }
                 if (data.terminal) {
                     stopped = true;
+                    if (spinner) spinner.classList.add("d-none");
+                    if (progress) {
+                        progress.classList.remove("progress-bar-animated", "progress-bar-striped");
+                        progress.classList.add(data.status === "completed" ? "bg-success" : "bg-warning");
+                        progress.style.width = "100%";
+                    }
                     window.location.reload();
                 }
             } catch (error) {
@@ -268,8 +282,19 @@ document.addEventListener("DOMContentLoaded", function () {
     {% endfor %}
     {% for job in visual_jobs %}
       {% if job.status == 'queued' or job.status == 'running' %}
-      <div class="alert alert-info mb-2" data-visual-job data-status-url="{% url 'content:visual_job_poll' job.pk %}">
-        <strong>Visual generation:</strong> <span data-visual-job-status>{{ job.get_status_display }}</span>
+      <div class="alert alert-info mb-3" data-visual-job data-status-url="{% url 'content:visual_job_poll' job.pk %}" role="status" aria-live="polite">
+        <div class="d-flex align-items-center gap-3">
+          <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true" data-visual-job-spinner></span>
+          <div class="flex-grow-1 min-w-0">
+            <strong class="d-block mb-1">Workbeam is creating your carousel visuals</strong>
+            <span class="small" data-visual-job-status>{{ job.get_status_display }} — preparing your selected slides</span>
+          </div>
+          <span class="badge text-bg-primary" data-visual-job-label>{{ job.get_status_display }}</span>
+        </div>
+        <div class="progress mt-3" style="height:6px" aria-label="Visual generation in progress">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" data-visual-job-progress style="width:100%"></div>
+        </div>
+        <p class="small mb-0 mt-2">This runs in the background. You can continue reviewing this page; it will refresh when the worker finishes.</p>
       </div>
       {% elif job.status == 'partial' or job.status == 'failed' %}
       <div class="alert alert-warning mb-2"><strong>Visual generation:</strong> {{ job.get_status_display }}. {{ job.error_message }}</div>
