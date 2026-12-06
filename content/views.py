@@ -1,4 +1,5 @@
 from copy import deepcopy
+import re
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -155,7 +156,7 @@ def content_detail(request, pk):
     )
     preference = get_user_provider_preference(request.user)
     provider_choices = list(get_available_providers().items())
-    operations = ("content_package", "carousel", "caption", "talking_head")
+    operations = ("content_package", "carousel", "caption", "hashtags", "talking_head")
     effective_providers = {}
     for operation in operations:
         try:
@@ -213,6 +214,38 @@ def content_update(request, pk):
         slide["body"] = body
         slide["visual_direction"] = visual
     package["carousel"] = slides
+
+    hashtag_categories = (
+        "niche_topic", "audience_community", "industry", "brand", "platform_context",
+    )
+    existing_groups = {
+        group.get("category"): group
+        for group in package.get("hashtags", [])
+        if isinstance(group, dict)
+    }
+    cleaned_groups = []
+    for category in hashtag_categories:
+        post_key = f"hashtags_{category}"
+        if post_key not in request.POST:
+            if category in existing_groups:
+                cleaned_groups.append(existing_groups[category])
+            continue
+        raw_tags = request.POST.get(post_key, "")
+        tags = [tag.strip().lstrip("#") for tag in raw_tags.replace(",", "\\n").splitlines() if tag.strip()]
+        if len(tags) > 8 or any(
+            len(tag) > 60 or not re.fullmatch(r"[A-Za-z0-9_]{2,60}", tag)
+            for tag in tags
+        ):
+            messages.error(request, f"Check the {category.replace('_', ' ')} hashtag list.")
+            return redirect("content:detail", pk=pk)
+        if tags:
+            previous = existing_groups.get(category, {})
+            cleaned_groups.append({
+                "category": category,
+                "tags": [f"#{tag}" for tag in tags],
+                "provenance": previous.get("provenance", "user_edited"),
+            })
+    package["hashtags"] = cleaned_groups
 
     script = package.get("talking_head")
     if isinstance(script, dict):
@@ -318,7 +351,7 @@ def content_regenerate(request, pk, section):
         pk=pk,
         owner=request.user,
     )
-    allowed = {"all", "carousel", "caption", "talking_head", "hook", "cta", "explanation", "presentation"}
+    allowed = {"all", "carousel", "caption", "hashtags", "talking_head", "hook", "cta", "explanation", "presentation"}
     if section not in allowed:
         messages.error(request, "That content section cannot be regenerated.")
         return redirect("content:detail", pk=pk)
@@ -335,6 +368,7 @@ def content_regenerate(request, pk, section):
         "carousel": "carousel",
         "caption": "caption",
         "talking_head": "talking_head",
+        "hashtags": "hashtags",
     }.get(section, "content_package")
     requested_provider = request.POST.get("provider", "").strip() or None
     try:
