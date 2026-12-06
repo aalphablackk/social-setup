@@ -41,6 +41,7 @@ class Migration(migrations.Migration):
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("slide_number", models.PositiveSmallIntegerField()),
+                ("background_image", models.ImageField(blank=True, upload_to=content.models.carousel_asset_upload_to)),
                 ("image", models.ImageField(blank=True, upload_to=content.models.carousel_asset_upload_to)),
                 ("provider_name", models.CharField(blank=True, max_length=20)),
                 ("model_name", models.CharField(blank=True, max_length=120)),
