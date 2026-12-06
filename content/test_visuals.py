@@ -271,7 +271,7 @@ class CarouselVisualViewTests(TestCase):
         with override_settings(GEMINI_IMAGE_MODEL="gemini-3.1-flash-image"):
             response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
         self.assertContains(response, "about $0.067 per 1K image")
-        self.assertContains(response, "$0.50 per 1M input tokens")
+        self.assertContains(response, "$0.50 per 1M text/image input tokens")
 
     def test_openai_direct_image_api_rates_are_shown_when_provider_is_available(self):
         AIProviderSettings.objects.update_or_create(
