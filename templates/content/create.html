@@ -74,9 +74,11 @@ document.addEventListener("DOMContentLoaded", function () {
             topic: topic && topic.value.trim() ? topic.value.trim() : "Your topic will appear here",
             direction: read("id_direction", "id_direction_custom", "Let Workbeam explore"),
             tone: read("id_tone", "id_tone_custom", "Let Workbeam choose"),
+            objective: read("id_objective", null, "Choose an objective"),
             platform: read("id_platform", null, "Choose a platform"),
             format: read("id_content_format", null, "Choose a format"),
             audience: read("id_audience", "id_audience_custom", "Let Workbeam infer"),
+            recognition: read("id_recognition_goal", "id_recognition_goal_custom", "No specific recognition goal"),
             brand: read("id_brand", null, "Independent content"),
             research: read("id_research_finding", null, "No research attached")
         };
@@ -124,7 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
     filterResearchByBrand();
     toggleCustomTone();
     updateBriefPreview();
-    document.querySelectorAll("#id_topic, #id_direction_custom, #id_tone_custom, #id_audience_custom, #id_brand, #id_research_finding, #id_direction, #id_tone, #id_platform, #id_content_format, #id_audience").forEach(function (field) {
+    document.querySelectorAll("#id_topic, #id_direction_custom, #id_tone_custom, #id_audience_custom, #id_brand, #id_research_finding, #id_direction, #id_tone, #id_objective, #id_platform, #id_content_format, #id_audience, #id_recognition_goal, #id_recognition_goal_custom").forEach(function (field) {
         field.addEventListener("input", updateBriefPreview);
         field.addEventListener("change", updateBriefPreview);
     });
@@ -306,10 +308,12 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
             <div class="wb-brief-preview-grid">
                 <div><span>Direction</span><strong data-brief-summary="direction">Let Workbeam explore</strong></div>
+                <div><span>Objective</span><strong data-brief-summary="objective">Choose an objective</strong></div>
                 <div><span>Tone</span><strong data-brief-summary="tone">Let Workbeam choose</strong></div>
                 <div><span>Platform</span><strong data-brief-summary="platform">Choose a platform</strong></div>
                 <div><span>Format</span><strong data-brief-summary="format">Choose a format</strong></div>
                 <div><span>Audience</span><strong data-brief-summary="audience">Let Workbeam infer</strong></div>
+                <div><span>Recognition</span><strong data-brief-summary="recognition">No specific recognition goal</strong></div>
                 <div><span>Brand</span><strong data-brief-summary="brand">Independent content</strong></div>
             </div>
             <div class="wb-brief-preview-context"><span>Evidence</span><strong data-brief-summary="research">No research attached</strong></div>
