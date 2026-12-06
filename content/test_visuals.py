@@ -261,7 +261,8 @@ class CarouselVisualViewTests(TestCase):
         asset = CarouselSlideAsset.objects.get(draft=self.draft, slide_number=2)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.READY)
         self.assertEqual(asset.provider_name, "user_upload")
-        self.assertEqual((asset.width, asset.height), (640, 800))
+        self.assertEqual((asset.width, asset.height), (1080, 1350))
+        self.assertTrue(asset.background_image)
         self.assertTrue(asset.image.name.endswith(".png"))
 
     def test_owner_can_remove_visual(self):
