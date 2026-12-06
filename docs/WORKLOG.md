@@ -826,3 +826,28 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Changes are committed on feature/content-engine-phase-3.
 - GitHub Actions must validate the updated head. Browser acceptance is still required to confirm the overlay is visible on form submission and that queued/running/completed/failed visual states are represented correctly.
 - Progress animation is intentionally indeterminate; no fake percentage is shown because the worker does not expose provider-level progress.
+
+
+## 6 December 2026 — Dedicated Carousel Visual Studio, image delivery and session continuity
+
+### User-reported issues
+- Generated carousel artwork showed a broken image placeholder despite the asset being marked Ready.
+- The user could not conveniently open/view and download individual slide artwork.
+- Artwork management was embedded in the long content-detail page rather than a dedicated workspace.
+- The carousel visuals should use the same slide-by-slide navigation pattern as the text carousel.
+- The user reported being signed out after a short idle period.
+
+### Changes on feature/content-engine-phase-3
+- Added an owner-scoped dedicated Carousel Visual Studio page at `/content/<draft-id>/visuals/`.
+- Added slide-by-slide navigation, preview, original text/visual-direction panel, status labels, regeneration controls and live job polling.
+- Added protected individual slide downloads; retained ZIP export for all generated slide images.
+- Linked the existing content-detail artwork section to the dedicated Visual Studio and added per-slide download links.
+- Added Django development media URL serving when `DEBUG=True`. This addresses local `/media/` requests that otherwise return 404 and display broken image icons. Production continues to use configured durable media storage.
+- Extended the session inactivity window to 14 days, refreshes the session expiry on each request, and does not expire the session merely because the browser is closed. Users are still signed out after the configured inactivity window or explicit logout.
+- Added regression tests for Visual Studio rendering/navigation, individual image download and cross-user access denial.
+
+### Verification boundary
+- Code and tests are committed to the existing feature branch.
+- CI and local test execution are pending for this head.
+- Browser verification is still required for actual media URL delivery, full-size preview, individual/ZIP downloads, slide navigation, worker updates and idle-session behavior.
+- No provider generation result is claimed by this UI change.
