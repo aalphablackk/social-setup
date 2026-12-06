@@ -161,3 +161,13 @@ A queued request can remain queued if the worker is not running. The status page
 - A regression test checks that the rendered provider input is inside the initial generation form.
 - GitHub Actions run #397 is queued for this latest head: https://github.com/aalphablackk/social-setup/actions/runs/47644840095
 - Do not claim this newest UI/test change passed until that run completes and local tests/browser checks are performed.
+
+
+## 12. Latest brand-context and approval-safety update
+
+- Research choices on Create Content are grouped by source brand (and Independent research). Selecting a brand filters the available findings; the server-side queryset is also scoped to that brand.
+- Tone now has common presets and a custom-tone option.
+- The Gemini/OpenAI configuration link now uses a theme-aware secondary outline style instead of a light-only outline style.
+- Choosing a new angle from approved content creates a new draft and copies research-source associations, leaving the approved source unchanged.
+- Regression tests have been added, but must be run locally and in CI before this slice is considered verified.
+- Manual browser acceptance is still required in light and dark modes, including switching brands and confirming the research selector options update.
