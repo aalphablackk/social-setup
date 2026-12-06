@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -112,7 +113,7 @@ class AIProviderPreference(models.Model):
         CONTENT_PACKAGE = "content_package", "Full content package"
 
     user = models.OneToOneField(
-        "auth.User",
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="ai_provider_preference",
     )
