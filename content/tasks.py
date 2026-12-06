@@ -224,6 +224,7 @@ def execute_carousel_visual_job(job_id):
             asset.width = 1080
             asset.height = 1350
             asset.status = CarouselSlideAsset.Status.READY
+            asset.is_stale = False
             asset.error_message = ""
             asset.background_image.save(
                 f"slide-{slide_number}-background.png",
@@ -254,7 +255,7 @@ def execute_carousel_visual_job(job_id):
             asset.error_message = "This slide could not be generated. You can retry it."
             asset.save(update_fields=[
                 "job", "provider_name", "model_name", "art_direction", "status",
-                "error_message", "updated_at",
+                "is_stale", "error_message", "updated_at",
             ])
             transient_failure = transient_failure or _retryable(exc)
 
@@ -269,6 +270,7 @@ def execute_carousel_visual_job(job_id):
     ready_count = CarouselSlideAsset.objects.filter(
         job=job,
         status=CarouselSlideAsset.Status.READY,
+        is_stale=False,
         image__gt="",
     ).count()
     failed_count = CarouselSlideAsset.objects.filter(
@@ -318,6 +320,7 @@ def recover_stale_carousel_visual_jobs():
             if job.attempt_count >= MAX_ATTEMPTS:
                 ready_count = job.assets.filter(
                     status=CarouselSlideAsset.Status.READY,
+                    is_stale=False,
                     image__gt="",
                 ).count()
                 job.status = (
