@@ -136,7 +136,7 @@ class AIProviderSettingsViewTests(TestCase):
     def test_settings_page_explains_when_no_provider_is_configured(self):
         from django.urls import reverse
 
-        with patch("ai_providers.factory.get_available_providers", return_value={}):
+        with patch("ai_providers.forms.get_available_providers", return_value={}):
             self.client.login(username="provider-settings-user", password="test-password")
             response = self.client.get(reverse("ai_providers:settings"))
         self.assertEqual(response.status_code, 200)
