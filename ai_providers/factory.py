@@ -44,6 +44,22 @@ def get_available_providers():
     }
 
 
+
+def get_provider_model_name(provider_name):
+    """Return the configured text model ID to snapshot on a generation job."""
+    if provider_name not in PROVIDERS:
+        raise ValueError("Unsupported AI provider.")
+    defaults = {
+        "gemini": "gemini-3.8-flash",
+        "openai": "gpt-5.6",
+    }
+    return getattr(
+        settings,
+        f"{provider_name.upper()}_MODEL",
+        defaults[provider_name],
+    )
+
+
 def get_user_provider_preference(user):
     """Return the user's preference, inheriting the current site default once."""
     if not user or not getattr(user, "is_authenticated", False):
