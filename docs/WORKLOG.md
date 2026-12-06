@@ -752,3 +752,10 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Corrected the mock scope and split pricing coverage into supported default-model estimates versus custom-model no-estimate behavior. Added explicit OpenAI standard Images API rate coverage.
 - Corrected OpenAI direct Images API Standard rates shown by the UI to $8 per 1M image-input tokens, $30 per 1M image-output tokens and $5 per 1M text-input tokens. These differ from Batch rates and must not be confused with the direct Images API used by this app.
 - New CI run #739 was queued against the corrected branch head. Do not mark the newest head verified until it completes.
+
+
+## 6 December 2026 — Gemini pricing assertion correction
+
+- CI run #739 passed Django system checks, migration consistency/application and PostgreSQL queue smoke checks; the full suite ran 213 tests with one failing assertion.
+- The sole failure expected the shorter label "$0.50 per 1M input tokens", while the UI accurately displays "$0.50 per 1M text/image input tokens". Corrected the test expectation to match the displayed pricing note; no application code change was needed.
+- Follow-up CI run #740 is required for the corrected head.
