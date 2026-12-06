@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from . import job_views
+from . import visual_views
 
 app_name = "content"
 
@@ -10,6 +11,12 @@ urlpatterns = [
     path("create/", job_views.content_create, name="create"),
     path("jobs/<int:pk>/", job_views.content_generation_status, name="generation_status"),
     path("jobs/<int:pk>/status/", job_views.content_generation_poll, name="generation_poll"),
+    path("<int:pk>/visuals/generate/", visual_views.content_generate_visuals, name="generate_visuals"),
+    path("<int:pk>/visuals/<int:slide_number>/regenerate/", visual_views.content_regenerate_visual, name="regenerate_visual"),
+    path("<int:pk>/visuals/<int:slide_number>/remove/", visual_views.content_remove_visual, name="remove_visual"),
+    path("<int:pk>/visuals/<int:slide_number>/replace/", visual_views.content_replace_visual, name="replace_visual"),
+    path("<int:pk>/visuals/export/", visual_views.content_export_visuals, name="export_visuals"),
+    path("visual-jobs/<int:pk>/status/", visual_views.content_visual_job_poll, name="visual_job_poll"),
     path("<int:pk>/", views.content_detail, name="detail"),
     path("<int:pk>/edit/", views.content_edit, name="edit"),
     path("<int:pk>/save/", views.content_update, name="update"),
