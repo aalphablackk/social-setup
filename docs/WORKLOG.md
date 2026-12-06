@@ -614,3 +614,13 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Current code commits: `83e547da0d2e75ad795ed6e0cbf670854ca8911e`, `0cf0ec3aa0a76f1de3e087a019ff0ced1b47cbe5`, `95bf8285a975b8d9b21b00e44432a0320e69912a`, `5049b75bfa059261cec5dffb44a62babc31634e3`, `b1ba156e643a15f1346e0a3020f2e7587e49c521`, `c79f777b0ab83cd27bc57a2ed2ef06e2feb32ac9`.
 - CI run #490 is queued for the later carousel fallback/test commit `096281df6e7420f97663dcdf645668769fe9ed0c`: https://github.com/aalphablackk/social-setup/actions/runs/47649193049.
 - Local Django tests and real-browser visual checks remain pending.
+
+
+### CI verification — interactive brief and carousel implementation
+- GitHub Actions run #481 passed on commit `c79f777b0ab83cd27bc57a2ed2ef06e2feb32ac9`.
+- Complete Django test suite: **175 tests passed** in 25.607 seconds.
+- Django system check and migration consistency check passed.
+- PostgreSQL queue smoke job passed.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47649113273
+- This run includes the live brief panel, choice cards/chips, open-choice compatibility fix and interactive carousel preview, but predates the final no-JavaScript carousel fallback and its extra regression assertion.
+- CI run #490 is still validating that final fallback/test change: https://github.com/aalphablackk/social-setup/actions/runs/47649193049.
