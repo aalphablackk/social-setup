@@ -3,6 +3,7 @@ import re
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -19,6 +20,37 @@ from ai_providers.factory import (
 from .forms import ContentBriefForm
 from .models import ContentDraft, ContentDraftResearchSource, CarouselVisualJob, CarouselSlideAsset
 from .services.generation import ContentGenerationError, generate_content_package
+
+
+def _copy_carousel_assets(source, target):
+    """Copy stored artwork to independent owner/draft-scoped files."""
+    for asset in source.carousel_assets.all():
+        copied = CarouselSlideAsset(
+            draft=target,
+            slide_number=asset.slide_number,
+            provider_name=asset.provider_name,
+            model_name=asset.model_name,
+            art_direction=asset.art_direction,
+            prompt_version=asset.prompt_version,
+            prompt_hash=asset.prompt_hash,
+            width=asset.width,
+            height=asset.height,
+            status=asset.status,
+            error_message=asset.error_message,
+        )
+        if asset.image:
+            asset.image.open("rb")
+            try:
+                image_bytes = asset.image.read()
+            finally:
+                asset.image.close()
+            copied.image.save(
+                f"slide-{asset.slide_number}.png",
+                ContentFile(image_bytes),
+                save=False,
+            )
+        copied.full_clean()
+        copied.save()
 
 
 def _create_editable_copy(draft):
@@ -43,6 +75,7 @@ def _create_editable_copy(draft):
         )
         for source in draft.research_sources.all():
             ContentDraftResearchSource.objects.create(draft=copied, finding=source.finding)
+        _copy_carousel_assets(draft, copied)
     return copied
 
 @login_required
@@ -348,25 +381,27 @@ def content_status(request, pk, status):
 @require_POST
 def content_duplicate(request, pk):
     original = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
-    duplicate = ContentDraft.objects.create(
-        owner=request.user,
-        brand=original.brand,
-        title=f"{original.title} (copy)"[:200],
-        topic=original.topic,
-        brief=original.brief,
-        objective=original.objective,
-        platform=original.platform,
-        content_format=original.content_format,
-        tone=original.tone,
-        audience=original.audience,
-        recognition_goal=original.recognition_goal,
-        selected_angle=original.selected_angle,
-        package=original.package,
-        ai_provider=original.ai_provider,
-        ai_model=original.ai_model,
-    )
-    for source in original.research_sources.all():
-        ContentDraftResearchSource.objects.create(draft=duplicate, finding=source.finding)
+    with transaction.atomic():
+        duplicate = ContentDraft.objects.create(
+            owner=request.user,
+            brand=original.brand,
+            title=f"{original.title} (copy)"[:200],
+            topic=original.topic,
+            brief=original.brief,
+            objective=original.objective,
+            platform=original.platform,
+            content_format=original.content_format,
+            tone=original.tone,
+            audience=original.audience,
+            recognition_goal=original.recognition_goal,
+            selected_angle=original.selected_angle,
+            package=original.package,
+            ai_provider=original.ai_provider,
+            ai_model=original.ai_model,
+        )
+        for source in original.research_sources.all():
+            ContentDraftResearchSource.objects.create(draft=duplicate, finding=source.finding)
+        _copy_carousel_assets(original, duplicate)
     messages.success(request, "Draft duplicated.")
     return redirect("content:detail", pk=duplicate.pk)
 
