@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from brands.models import Brand
@@ -158,6 +158,7 @@ class CurrentNewsEvidenceGuardTests(TestCase):
             _ensure_news_evidence({"topic": "AI news", "direction": ""}, None)
 
 
+@override_settings(GEMINI_API_KEY="test-key", GEMINI_MODEL="test-gemini-model")
 class AngleSelectionViewTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="creator", password="pass12345")
@@ -198,6 +199,8 @@ class AngleSelectionViewTests(TestCase):
         self.assertEqual(self.draft.selected_angle["title"], "Angle two")
         self.assertEqual(self.draft.title, "Angle two")
         self.assertEqual(self.draft.package["hook"], "New hook")
+        self.assertEqual(self.draft.ai_provider, "gemini")
+        self.assertEqual(self.draft.ai_model, "test-gemini-model")
 
 
 class ContentFieldEditingTests(TestCase):
