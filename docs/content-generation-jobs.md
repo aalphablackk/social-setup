@@ -72,3 +72,12 @@ The local queue is the SQLite file under logs/research-queue.db. Production uses
 ## Operational diagnosis
 
 The worker must run continuously for jobs to complete. A job that remains queued indicates that the consumer has not claimed it; a job that reaches running and then failed points to provider/configuration or generation logic instead. The status indicator reports real queue/job state, not a fabricated percentage or provider-level progress. Generation is not cancellable in this iteration.
+
+
+## Visible loading feedback
+
+- Long-running form actions opt into the shared loading overlay with `data-loading-overlay="true"`; the submit button is disabled and displays a spinner plus its configured loading label.
+- The shared `static/js/app.js` handler runs in capture phase so the overlay is painted before form navigation begins. When changing this script, update the cache-busting version in `templates/base.html`.
+- Initial text generation then displays the persisted job status page with live polling.
+- Carousel visual jobs display an inline spinner, indeterminate progress bar and status label while queued/running; the draft page polls the job endpoint and refreshes on a terminal state.
+- Progress remains indeterminate because the current worker does not report percentage-level provider progress. Never fabricate a numeric percentage.
