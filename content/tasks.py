@@ -221,7 +221,7 @@ def execute_carousel_visual_job(job_id):
             asset.provider_name = provider_name
             asset.model_name = model_name
             asset.art_direction = art_direction
-            asset.prompt_version = "carousel-visual-v1"
+            asset.prompt_version = "carousel-visual-v2"
             asset.prompt_hash = prompt_hash
             asset.width = 1080
             asset.height = 1350
