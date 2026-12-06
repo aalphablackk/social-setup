@@ -37,6 +37,7 @@ def _copy_carousel_assets(source, target):
             width=asset.width,
             height=asset.height,
             status=asset.status,
+            is_stale=asset.is_stale,
             error_message=asset.error_message,
         )
         for field_name in ("background_image", "image"):
@@ -75,11 +76,12 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
             continue
         if not asset.background_image:
             asset.status = CarouselSlideAsset.Status.FAILED
+            asset.is_stale = True
             asset.error_message = (
                 "Slide text changed, but no source artwork is available to refresh the image. "
                 "Regenerate or upload a replacement visual."
             )
-            asset.save(update_fields=["status", "error_message", "updated_at"])
+            asset.save(update_fields=["status", "is_stale", "error_message", "updated_at"])
             failed += 1
             continue
         try:
@@ -102,17 +104,19 @@ def _recompose_changed_slide_assets(draft, previous_package, updated_package):
                 save=False,
             )
             asset.status = CarouselSlideAsset.Status.READY
+            asset.is_stale = False
             asset.error_message = ""
             asset.width = 1080
             asset.height = 1350
             asset.save(update_fields=[
-                "image", "status", "error_message", "width", "height", "updated_at",
+                "image", "status", "is_stale", "error_message", "width", "height", "updated_at",
             ])
             if old_image_name and old_image_name != asset.image.name:
                 asset.image.storage.delete(old_image_name)
             refreshed += 1
         except Exception:
             asset.status = CarouselSlideAsset.Status.FAILED
+            asset.is_stale = True
             asset.error_message = (
                 "Slide text changed, but the image could not be refreshed. "
                 "Regenerate or upload a replacement visual."
@@ -578,6 +582,12 @@ def content_regenerate(request, pk, section):
     draft.save(update_fields=[
         "package", "selected_angle", "title", "ai_provider", "ai_model", "updated_at"
     ])
+    if section in ("all", "carousel"):
+        draft.carousel_assets.update(
+            status=CarouselSlideAsset.Status.FAILED,
+            is_stale=True,
+            error_message="Carousel copy changed. Regenerate the slide visuals before exporting.",
+        )
     messages.success(
         request,
         f"{section.replace('_', ' ').title()} regenerated in a new draft. The approved version is unchanged."
@@ -635,6 +645,11 @@ def content_select_angle(request, pk):
     target_draft.save(update_fields=[
         "selected_angle", "title", "package", "ai_provider", "ai_model", "updated_at"
     ])
+    target_draft.carousel_assets.update(
+        status=CarouselSlideAsset.Status.FAILED,
+        is_stale=True,
+        error_message="The content angle changed. Regenerate the slide visuals before exporting.",
+    )
     if target_draft.pk != draft.pk:
         messages.success(request, "A new draft was created. Your approved content remains unchanged.")
     else:
