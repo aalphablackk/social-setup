@@ -297,3 +297,6 @@ The current branch has a successful CI run (#747: 215 tests, Django checks, migr
 8. Complete the browser acceptance checklist: light/dark mode, desktop/mobile, loading and job status, text re-composition after edits, stale-image invalidation after AI carousel rebuild, per-slide regeneration, replacement, removal, and ZIP export.
 
 Do not paste API secrets into chat or commit them. Real provider tests and production Huey/Cloudinary checks remain pending until the user's environment is configured.
+
+
+Final current-head CI: run #754 passed 215 tests, Django checks, migration consistency/application and PostgreSQL queue smoke checks on commit 9d6ff1f0a5a3814e7fc4adb0011f71d25854ce1a. Real provider calls, local Windows checks, browser acceptance and production worker/storage verification remain pending.
