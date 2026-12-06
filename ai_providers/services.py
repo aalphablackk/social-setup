@@ -189,8 +189,9 @@ class GeminiProvider:
         *,
         task_type="general",
         research_run=None,
+        model=None,
     ):
-        primary_model = getattr(
+        primary_model = model or getattr(
             settings,
             "GEMINI_MODEL",
             "gemini-3.8-flash",
@@ -237,8 +238,9 @@ class OpenAIProvider:
         *,
         task_type="general",
         research_run=None,
+        model=None,
     ):
-        model = getattr(settings, "OPENAI_MODEL", "gpt-5.6")
+        model = model or getattr(settings, "OPENAI_MODEL", "gpt-5.6")
         response = self.client.responses.create(
             model=model,
             input=prompt,
