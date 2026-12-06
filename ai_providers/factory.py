@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from ai_providers.models import AIProviderPreference, AIProviderSettings
 from ai_providers.services import GeminiProvider, OpenAIProvider
 
@@ -31,6 +33,17 @@ def get_enabled_providers():
     return enabled
 
 
+
+def get_available_providers():
+    """Return providers enabled by an administrator and configured with credentials."""
+    enabled = get_enabled_providers()
+    return {
+        key: label
+        for key, label in enabled.items()
+        if getattr(settings, f"{key.upper()}_API_KEY", "")
+    }
+
+
 def get_user_provider_preference(user):
     """Return the user's preference, inheriting the current site default once."""
     if not user or not getattr(user, "is_authenticated", False):
@@ -54,10 +67,10 @@ def resolve_ai_provider_name(*, user=None, operation=None, provider_name=None):
     else:
         selected = get_provider_settings().default_provider
 
-    enabled = get_enabled_providers()
-    if selected not in enabled:
+    available = get_available_providers()
+    if selected not in available:
         raise ValueError(
-            "The selected AI provider is disabled by the administrator or unavailable."
+            "The selected AI provider is disabled or missing its server-side API key."
         )
     if selected not in PROVIDERS:
         raise ValueError("Unsupported AI provider.")
