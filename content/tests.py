@@ -248,6 +248,10 @@ class ContentOutputValidationTests(TestCase):
         provider.generate_text.assert_called_once()
         prompt = provider.generate_text.call_args.args[0]
         self.assertIn("simple, everyday English", prompt)
+        self.assertIn("CAPTION HUMAN-PERSPECTIVE RULE", prompt)
+        self.assertIn("Never invent first-person experience", prompt)
+        self.assertIn("HASHTAG RULE", prompt)
+        self.assertIn('"platform_validated": no live platform hashtag validation is available', prompt)
         self.assertIn("slide 1 MUST be the hook slide", prompt)
         self.assertIn("exact same text as package.hook", prompt)
         self.assertIn("Do not begin with a greeting, definition, background, agenda or generic introduction", prompt)
@@ -259,6 +263,50 @@ class ContentOutputValidationTests(TestCase):
             provider.generate_text.call_args.kwargs["task_type"],
             "caption",
         )
+
+    def test_structured_hashtag_groups_are_normalized_and_labeled_as_suggestions(self):
+        payload = self.valid_payload()
+        payload["package"]["hashtags"] = [
+            {
+                "category": "niche_topic",
+                "tags": ["#ArtificialIntelligence", "small_business"],
+                "provenance": "ai_suggested",
+            },
+            {
+                "category": "audience_community",
+                "tags": ["#Founders"],
+                "provenance": "ai_suggested",
+            },
+        ]
+        clean = _validate_package(payload, "both")
+        self.assertEqual(
+            clean["package"]["hashtags"][0]["tags"],
+            ["#ArtificialIntelligence", "#small_business"],
+        )
+        self.assertEqual(
+            clean["package"]["hashtags"][0]["provenance"],
+            "ai_suggested",
+        )
+
+    def test_hashtag_output_cannot_claim_platform_validation(self):
+        payload = self.valid_payload()
+        payload["package"]["hashtags"] = [{
+            "category": "niche_topic",
+            "tags": ["#AI"],
+            "provenance": "platform_validated",
+        }]
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
+
+    def test_invalid_hashtag_characters_are_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["hashtags"] = [{
+            "category": "niche_topic",
+            "tags": ["#AI!"],
+            "provenance": "ai_suggested",
+        }]
+        with self.assertRaises(ContentGenerationError):
+            _validate_package(payload, "both")
 
     def test_missing_carousel_is_rejected(self):
         payload = self.valid_payload()
@@ -411,6 +459,34 @@ class ContentFieldEditingTests(TestCase):
         self.assertEqual(new_draft.title, "Edited working copy")
         self.assertEqual(new_draft.package["caption"], "New caption")
 
+    def test_owner_can_edit_structured_hashtag_groups(self):
+        self.draft.package["hashtags"] = [{
+            "category": "niche_topic",
+            "tags": ["#OldTag"],
+            "provenance": "ai_suggested",
+        }]
+        self.draft.save(update_fields=["package"])
+        self.client.login(username="editor", password="pass12345")
+        response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
+            "title": "Updated title", "hook": "New hook", "caption": "New caption",
+            "cta": "New CTA", "explanation": "New explanation",
+            "presentation": "New presentation", "claim_notes": "Checked",
+            "hashtags_niche_topic": "#NewTag, #SecondTag",
+            "slide_heading_0": "New heading", "slide_body_0": "New body",
+            "slide_visual_0": "New visual", "script_spoken_hook": "New spoken hook",
+            "script_body": "New script", "script_closing": "New closing",
+            "script_delivery_notes": "New notes",
+            "script_beats": "Explain the point",
+            "script_on_screen_text": "One clear headline",
+        })
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.draft.refresh_from_db()
+        self.assertEqual(
+            self.draft.package["hashtags"][0]["tags"],
+            ["#NewTag", "#SecondTag"],
+        )
+        self.assertEqual(self.draft.package["hashtags"][0]["provenance"], "ai_suggested")
+
     def test_owner_can_edit_assets_without_json_manipulation(self):
         self.client.login(username="editor", password="pass12345")
         response = self.client.post(reverse("content:update", args=[self.draft.pk]), {
@@ -516,6 +592,9 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Show the practical shift")
         self.assertContains(response, "Simple two-column comparison.")
         self.assertContains(response, "Your carousel")
+        self.assertContains(response, "Hashtag suggestions")
+        self.assertContains(response, "Regenerate hashtags")
+        self.assertContains(response, 'aria-label="AI provider for hashtags"')
 
 
 class ContentLibraryViewTests(TestCase):
