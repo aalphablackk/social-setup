@@ -485,7 +485,7 @@ class ContentFieldEditingTests(TestCase):
             self.draft.package["hashtags"][0]["tags"],
             ["#NewTag", "#SecondTag"],
         )
-        self.assertEqual(self.draft.package["hashtags"][0]["provenance"], "ai_suggested")
+        self.assertEqual(self.draft.package["hashtags"][0]["provenance"], "user_edited")
 
     def test_owner_can_edit_assets_without_json_manipulation(self):
         self.client.login(username="editor", password="pass12345")
@@ -527,6 +527,11 @@ class ContentStudioExperienceTests(TestCase):
                 "explanation": "It is useful because it is specific.",
                 "presentation": "Use a simple visual.",
                 "claim_notes": "",
+                "hashtags": [{
+                    "category": "niche_topic",
+                    "tags": ["#ContentStrategy", "#CreatorEducation"],
+                    "provenance": "ai_suggested",
+                }],
                 "carousel": [
                     {"number": 1, "heading": "Start with the real problem", "body": "A useful opening slide.", "visual_direction": "Bold headline with generous negative space."},
                     {"number": 2, "heading": "Show the practical shift", "body": "A clear second step.", "visual_direction": "Simple two-column comparison."},
