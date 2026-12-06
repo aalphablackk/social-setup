@@ -273,3 +273,8 @@ Verification: CI run #605 passed 196 tests on an earlier implementation snapshot
 Run #696 passed 212 tests plus Django system checks, migration consistency/application and PostgreSQL queue smoke tests on commit 03507b6a5ae2b9e243306d0d412fbdb6fdd9d4ec. Pricing-display and related UI/test refinements were added afterwards; rerun CI against the current branch head before marking Phase 3 accepted.
 
 Image pricing guidance is based on published Standard API rates checked 6 December 2026: Gemini 3.1 Flash Image about $0.067 per 1K image plus $0.50 per 1M input tokens; OpenAI gpt-image-2.6-flare $8 per 1M image input, $30 per 1M image output and $5 per 1M text input. The OpenAI UI shows token rates rather than a guessed per-image total. See https://ai.google.dev/gemini-api/docs/pricing and https://platform.openai.com/pricing/.
+
+
+## Latest CI correction — 6 December 2026
+
+Run #723 failed 2 test assertions and 1 test error across 213 tests. The issues were test harness placement and a pricing expectation mismatch for a deliberately custom model ID; the application correctly avoided presenting a default-model price for that custom model. The replacement failure mock is now scoped to the failure test, and pricing tests distinguish Gemini's published default model, OpenAI direct Images API standard token rates, and custom models without a reliable estimate. Run #739 is queued for the corrected head.
