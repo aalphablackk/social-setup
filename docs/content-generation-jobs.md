@@ -26,3 +26,49 @@ The local queue is the SQLite file under `logs/research-queue.db`. Production us
 ## Operational notes
 
 The worker must run continuously for jobs to complete. If it is stopped, jobs remain persisted and the recovery task can re-enqueue stale jobs after its recovery threshold. Generation is not cancellable in this iteration. The status indicator reports real queue/job state, not a fabricated percentage or provider-level progress.
+
+## Local worker
+
+The worker is required for both initial text generation and carousel visual generation. Starting only Django's web server does not execute queued jobs.
+
+From the Django project root, with the same virtual environment and environment variables used by the web server, run these in two separate terminals:
+
+**Terminal 1 — web server**
+
+```cmd
+python manage.py runserver
+```
+
+**Terminal 2 — shared Workbeam worker**
+
+```cmd
+python manage.py run_research_worker
+```
+
+The worker command creates a Huey consumer from the shared research.queue.huey instance. The Content app imports content.tasks during app startup, so this same consumer processes research, content and visual jobs. The lower-level equivalent is:
+
+```cmd
+python -m huey.bin.huey_consumer research.queue.huey
+```
+
+For a single-terminal local workflow, the repository also provides:
+
+```cmd
+python manage.py run_local
+```
+
+That command starts the worker and web server as child processes and stops both when Ctrl+C is pressed. Run it from the directory containing the repository's manage.py.
+
+The local queue is the SQLite file under logs/research-queue.db. Production uses the existing PostgreSQL-backed queue configured for Research. Deploy a long-running worker process alongside the web application; a serverless web request alone does not execute queued work.
+
+## Authentication continuity
+
+- Content creation, draft detail/editor actions, visual generation, visual replacement/removal/export and both job-status endpoints require an authenticated Django session.
+- The authenticated session is carried by ordinary same-origin form submissions and by status polling (credentials: same-origin).
+- Authentication does not bypass owner checks: a signed-in user can only access their own drafts and jobs.
+- Do not remove login_required or owner-scoped querysets to work around a login redirect. If an already signed-in user is redirected to login, inspect the actual request's host, session-cookie presence and cookie security settings; never share session-cookie values or CSRF secrets in logs.
+- In local HTTP development, SESSION_COOKIE_SECURE must remain false (the default when DEBUG=True); a secure-only session cookie is not sent over plain HTTP.
+
+## Operational diagnosis
+
+The worker must run continuously for jobs to complete. A job that remains queued indicates that the consumer has not claimed it; a job that reaches running and then failed points to provider/configuration or generation logic instead. The status indicator reports real queue/job state, not a fabricated percentage or provider-level progress. Generation is not cancellable in this iteration.
