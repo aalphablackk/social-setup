@@ -95,3 +95,68 @@ class AIUsageRecord(models.Model):
 
     def __str__(self):
         return f"{self.provider} / {self.model_name} / {self.task_type}"
+
+
+
+class AIProviderPreference(models.Model):
+    """Per-user provider defaults and optional operation-specific overrides."""
+
+    class Operation(models.TextChoices):
+        IDEAS = "ideas", "Idea discovery"
+        CAROUSEL = "carousel", "Carousel copy"
+        CAPTION = "caption", "Caption"
+        HASHTAGS = "hashtags", "Hashtag suggestions"
+        TALKING_HEAD = "talking_head", "Talking-head script"
+        AI_EDITING = "ai_editing", "AI-assisted editing"
+        CAROUSEL_VISUALS = "carousel_visuals", "Carousel visuals"
+        CONTENT_PACKAGE = "content_package", "Full content package"
+
+    user = models.OneToOneField(
+        "auth.User",
+        on_delete=models.CASCADE,
+        related_name="ai_provider_preference",
+    )
+    default_provider = models.CharField(
+        max_length=20,
+        choices=AIProviderSettings.Provider.choices,
+        default=AIProviderSettings.Provider.GEMINI,
+    )
+    operation_overrides = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Optional provider overrides keyed by AI operation.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "AI provider preference"
+        verbose_name_plural = "AI provider preferences"
+
+    def clean(self):
+        super().clean()
+        allowed_operations = {value for value, _label in self.Operation.choices}
+        allowed_providers = {value for value, _label in AIProviderSettings.Provider.choices}
+        if not isinstance(self.operation_overrides, dict):
+            raise ValidationError({"operation_overrides": "Provider overrides must be an object."})
+        invalid_operations = set(self.operation_overrides) - allowed_operations
+        if invalid_operations:
+            raise ValidationError({
+                "operation_overrides": "One or more operation names are not supported."
+            })
+        invalid_providers = set(self.operation_overrides.values()) - allowed_providers
+        if invalid_providers:
+            raise ValidationError({
+                "operation_overrides": "Choose Gemini or OpenAI for every override."
+            })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def provider_for(self, operation=None):
+        if operation:
+            return self.operation_overrides.get(operation, self.default_provider)
+        return self.default_provider
+
+    def __str__(self):
+        return f"{self.user} — {self.default_provider}"
