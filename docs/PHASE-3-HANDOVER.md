@@ -234,3 +234,11 @@ CI run #490 passed with **175 tests**, Django system check, migration consistenc
 - The prompt explicitly avoids fake claims, exaggerated promises and empty clickbait.
 - Regression tests cover hook normalization and prompt instructions. The new changes still require CI and local test execution; the previously reported 175-test local pass predates this update.
 - Real Gemini/OpenAI sample review is required to judge output quality beyond prompt-contract tests.
+
+## 16. Dedicated editor and generated-text cleanup — 6 December 2026
+
+- Generated text normalization removes separator-style double hyphens before saving while preserving ordinary hyphenated words.
+- Content detail now focuses on the generated package, carousel preview and actions. The large inline edit form has been moved to a dedicated `/<draft-id>/edit/` page.
+- The editor is authenticated and owner-scoped; it uses the existing POST save endpoint and validation.
+- The current carousel stage is still a text/layout preview, not the final export-ready image artwork. A designed slide renderer/export workflow remains outstanding.
+- New tests cover double-hyphen cleanup, editor access, and the reduced detail page. Run the full test suite and manually review the editor on desktop/mobile and in both themes after pulling.
