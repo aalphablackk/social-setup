@@ -17,7 +17,7 @@
             <div id="job-spinner" class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading</span></div>
             <div>
                 <h2 class="h5 mb-1" id="job-heading">Preparing your request</h2>
-                <p class="wb-content-muted mb-0" id="job-message">Checking the generation queue…</p>
+                <p class="wb-content-muted mb-0" id="job-message">Checking the generation queue…</p><p class="small text-secondary mb-0 mt-1">Provider: {{ job.provider_name|title }}{% if job.model_name %} · Model: {{ job.model_name }}{% endif %}</p>
             </div>
         </div>
         <div class="progress mb-3" style="height: 6px;"><div class="progress-bar progress-bar-striped progress-bar-animated" id="job-progress" style="width: 100%"></div></div>
