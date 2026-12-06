@@ -320,12 +320,16 @@ class ContentStudioExperienceTests(TestCase):
         self.assertContains(response, "Shape the outcome")
         self.assertContains(response, 'data-loading-overlay="true"')
         self.assertContains(response, "Developing your content")
+        self.assertContains(response, 'name="provider"')
+        self.assertContains(response, "Configure Gemini / OpenAI")
 
     def test_draft_detail_exposes_loading_feedback_for_regeneration_and_saving(self):
         response = self.client.get(reverse("content:detail", args=[self.draft.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'data-loading-overlay="true"')
         self.assertContains(response, "Regenerating your package")
+        self.assertContains(response, 'name="provider"')
+        self.assertContains(response, "AI providers")
         self.assertContains(response, 'data-loading-text="Saving changes..."')
 
 
