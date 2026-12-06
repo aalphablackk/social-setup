@@ -84,7 +84,7 @@
                             <p class="small wb-content-muted mb-4">{{ draft.topic|truncatechars:130 }}</p>
                             <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
                                 <small class="wb-content-muted">{{ draft.updated_at|date:"M j, Y" }}</small>
-                                <a href="{% url 'content:detail' draft.pk %}" class="btn btn-sm btn-outline-primary">Continue editing <i class="bi bi-arrow-right ms-1"></i></a>
+                                <a href="{% url 'content:detail' draft.pk %}" class="btn btn-sm btn-outline-primary">{% if draft.status == 'approved' %}View approved content{% elif draft.status == 'archived' %}Review content{% else %}Continue editing{% endif %} <i class="bi bi-arrow-right ms-1"></i></a>
                             </div>
                         </div>
                     </article>
