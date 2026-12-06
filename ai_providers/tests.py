@@ -105,6 +105,24 @@ class GeminiProviderTests(TestCase):
 
     @override_settings(GEMINI_FALLBACK_MODEL="fallback-test-model")
     @patch("ai_providers.services.genai.Client")
+    def test_pinned_model_does_not_silently_switch_models(self, client_class):
+        client = client_class.return_value
+        client.models.generate_content.side_effect = errors.ServerError(
+            503,
+            {"error": {"message": "Unavailable"}},
+        )
+
+        with self.assertRaises(errors.ServerError):
+            GeminiProvider().generate_text("Test prompt", model="pinned-model")
+
+        client.models.generate_content.assert_called_once()
+        self.assertEqual(
+            client.models.generate_content.call_args.kwargs["model"],
+            "pinned-model",
+        )
+
+    @override_settings(GEMINI_FALLBACK_MODEL="fallback-test-model")
+    @patch("ai_providers.services.genai.Client")
     def test_configured_fallback_is_attempted_once(self, client_class):
         client = client_class.return_value
         client.models.generate_content.side_effect = [
