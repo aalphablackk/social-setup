@@ -1,12 +1,14 @@
+import logging
+from uuid import uuid4
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
-
-logger = logging.getLogger(__name__)
 from django.db import models
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
-from uuid import uuid4
-import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 class ContentDraft(models.Model):
