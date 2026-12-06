@@ -1,0 +1,241 @@
+import io
+import zipfile
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.files.base import ContentFile
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
+from django.utils.text import slugify
+from django.views.decorators.http import require_GET, require_POST
+from PIL import Image
+
+from ai_providers.factory import get_image_model_name, resolve_ai_provider_name
+from .models import CarouselSlideAsset, CarouselVisualJob, ContentDraft
+from .views import _create_editable_copy
+
+
+def _editable_draft(draft):
+    if draft.status == ContentDraft.Status.APPROVED:
+        return _create_editable_copy(draft)
+    return draft
+
+
+def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_direction=None):
+    if settings.VERCEL_DEPLOYMENT and not settings.CLOUDINARY_MEDIA_STORAGE_ENABLED:
+        raise ValueError(
+            "Carousel image storage is not configured for this deployment. Add Cloudinary media credentials before generating visuals."
+        )
+    selected_provider = resolve_ai_provider_name(
+        user=request.user,
+        operation="carousel_visuals",
+        provider_name=provider_name or None,
+    )
+    model_name = get_image_model_name(selected_provider)
+    allowed_directions = {value for value, _label in CarouselVisualJob.ArtDirection.choices}
+    if art_direction not in allowed_directions:
+        raise ValueError("Choose a supported visual style.")
+    active = CarouselVisualJob.objects.filter(
+        draft=draft,
+        status__in=[CarouselVisualJob.Status.QUEUED, CarouselVisualJob.Status.RUNNING],
+    ).exists()
+    if active:
+        raise ValueError("A visual-generation job is already running for this draft.")
+    job = CarouselVisualJob(
+        owner=request.user,
+        draft=draft,
+        provider_name=selected_provider,
+        model_name=model_name,
+        art_direction=art_direction,
+        slide_numbers=slide_numbers,
+        last_activity_at=timezone.now(),
+    )
+    job.full_clean()
+    job.save()
+    from .tasks import enqueue_carousel_visual_job
+    from django.db import transaction
+    transaction.on_commit(lambda: _enqueue_visual_job(job.pk, enqueue_carousel_visual_job))
+    return job
+
+
+def _enqueue_visual_job(job_id, enqueue):
+    import logging
+    logging.getLogger(__name__).info("Enqueueing carousel visual job %s.", job_id)
+    try:
+        enqueue(job_id)
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Could not enqueue carousel visual job %s. Recovery will retry it.",
+            job_id,
+        )
+
+
+@login_required
+@require_POST
+def content_generate_visuals(request, pk):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    slides = draft.package.get("carousel", [])
+    if not slides:
+        messages.error(request, "This content package does not contain a carousel.")
+        return redirect("content:detail", pk=pk)
+    raw_numbers = request.POST.getlist("slides")
+    try:
+        slide_numbers = sorted({int(value) for value in raw_numbers})
+        if not slide_numbers:
+            raise ValueError("Select at least one slide to generate.")
+        if any(number < 1 or number > len(slides) for number in slide_numbers):
+            raise ValueError("One or more selected slides are invalid.")
+        draft = _editable_draft(draft)
+        job = _queue_visual_job(
+            request=request,
+            draft=draft,
+            slide_numbers=slide_numbers,
+            provider_name=request.POST.get("provider", "").strip(),
+            art_direction=request.POST.get("art_direction", "editorial"),
+        )
+    except (ValueError, TypeError) as exc:
+        messages.error(request, str(exc))
+        return redirect("content:detail", pk=pk)
+    messages.info(
+        request,
+        f"Visual generation queued for {len(slide_numbers)} slide(s). You can keep editing while the worker runs.",
+    )
+    return redirect("content:detail", pk=draft.pk)
+
+
+@login_required
+@require_POST
+def content_regenerate_visual(request, pk, slide_number):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    slides = draft.package.get("carousel", [])
+    if slide_number < 1 or slide_number > len(slides):
+        raise Http404
+    try:
+        draft = _editable_draft(draft)
+        _queue_visual_job(
+            request=request,
+            draft=draft,
+            slide_numbers=[slide_number],
+            provider_name=request.POST.get("provider", "").strip(),
+            art_direction=request.POST.get("art_direction", "editorial"),
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("content:detail", pk=pk)
+    messages.info(request, f"Slide {slide_number} visual regeneration was queued.")
+    return redirect("content:detail", pk=draft.pk)
+
+
+@login_required
+@require_POST
+def content_remove_visual(request, pk, slide_number):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    draft = _editable_draft(draft)
+    asset = get_object_or_404(
+        CarouselSlideAsset,
+        draft=draft,
+        slide_number=slide_number,
+    )
+    asset.delete()
+    messages.success(request, f"Slide {slide_number} visual removed.")
+    return redirect("content:detail", pk=draft.pk)
+
+
+@login_required
+@require_POST
+def content_replace_visual(request, pk, slide_number):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    slides = draft.package.get("carousel", [])
+    if slide_number < 1 or slide_number > len(slides):
+        raise Http404
+    uploaded = request.FILES.get("image")
+    if not uploaded:
+        messages.error(request, "Choose an image file to upload.")
+        return redirect("content:detail", pk=pk)
+    if uploaded.size > 10 * 1024 * 1024:
+        messages.error(request, "The replacement image must be 10 MB or smaller.")
+        return redirect("content:detail", pk=pk)
+    try:
+        with Image.open(uploaded) as image:
+            image.verify()
+        uploaded.seek(0)
+        with Image.open(uploaded) as image:
+            if image.format not in {"PNG", "JPEG", "WEBP"}:
+                raise ValueError("Use a PNG, JPEG or WebP image.")
+            if image.width * image.height > 25_000_000:
+                raise ValueError("The uploaded image dimensions are too large.")
+            width, height = image.size
+    except (OSError, ValueError) as exc:
+        messages.error(request, str(exc) or "The uploaded file is not a valid image.")
+        return redirect("content:detail", pk=pk)
+    uploaded.seek(0)
+    draft = _editable_draft(draft)
+    asset, _created = CarouselSlideAsset.objects.get_or_create(
+        draft=draft,
+        slide_number=slide_number,
+        defaults={"status": CarouselSlideAsset.Status.READY},
+    )
+    old_name = asset.image.name if asset.image else ""
+    asset.image.save(uploaded.name, uploaded, save=False)
+    asset.status = CarouselSlideAsset.Status.READY
+    asset.error_message = ""
+    asset.provider_name = "user_upload"
+    asset.model_name = ""
+    asset.width = width
+    asset.height = height
+    asset.job = None
+    asset.save()
+    if old_name and old_name != asset.image.name:
+        asset.image.storage.delete(old_name)
+    messages.success(request, f"Your replacement for slide {slide_number} was saved.")
+    return redirect("content:detail", pk=draft.pk)
+
+
+@login_required
+@require_GET
+def content_visual_job_poll(request, pk):
+    job = get_object_or_404(CarouselVisualJob, pk=pk, owner=request.user)
+    response = JsonResponse({
+        "status": job.status,
+        "message": job.error_message or job.get_status_display(),
+        "terminal": job.status in (
+            CarouselVisualJob.Status.COMPLETED,
+            CarouselVisualJob.Status.PARTIAL,
+            CarouselVisualJob.Status.FAILED,
+        ),
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@login_required
+@require_GET
+def content_export_visuals(request, pk):
+    draft = get_object_or_404(ContentDraft, pk=pk, owner=request.user)
+    assets = list(
+        draft.carousel_assets.filter(status=CarouselSlideAsset.Status.READY)
+        .exclude(image="")
+        .order_by("slide_number")
+    )
+    if not assets:
+        messages.error(request, "Generate or upload at least one slide visual before exporting.")
+        return redirect("content:detail", pk=pk)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for asset in assets:
+            if not asset.image:
+                continue
+            asset.image.open("rb")
+            try:
+                archive.writestr(
+                    f"slide-{asset.slide_number:02d}.png",
+                    asset.image.read(),
+                )
+            finally:
+                asset.image.close()
+    filename = slugify(draft.title) or f"content-{draft.pk}"
+    response = HttpResponse(output.getvalue(), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{filename}-carousel.zip"'
+    return response
