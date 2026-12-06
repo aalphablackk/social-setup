@@ -223,6 +223,7 @@ def content_replace_visual(request, pk, slide_number):
             slide=slide,
             slide_number=slide_number,
             slide_count=len(draft.package.get("carousel", [])),
+            art_direction=art_direction,
         )
     except ValueError as exc:
         messages.error(request, str(exc))
