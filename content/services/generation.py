@@ -145,6 +145,10 @@ def _validate_package(data, content_format):
                 "body": _text(slide.get("body"), f"slide {index} body", 900),
                 "visual_direction": _text(slide.get("visual_direction", ""), f"slide {index} visual direction", 300, required=False),
             })
+    if clean["carousel"]:
+        # The package hook is the carousel opening, not a separate unused field.
+        # Keep slide one anchored to it even when a provider returns a mismatched heading.
+        clean["carousel"][0]["heading"] = clean["hook"]
     if content_format in ("talking_head", "both"):
         script = package.get("talking_head")
         if not isinstance(script, dict):
@@ -213,6 +217,8 @@ Do not invent facts, statistics, quotes, current events, publication dates or so
 Separate verified source facts from interpretation, opinion and hypotheses. If evidence is old or dates are unknown, disclose that in claim_notes and avoid presenting it as breaking news.
 No promises of virality, reach or conversion. Avoid generic filler, clickbait and shallow paraphrases.
 Create six meaningfully different ideas, not wording variations. Explain each angle's audience tension, distinctiveness and brand fit.
+LANGUAGE STANDARD: Write in simple, everyday English that a broad audience can understand on the first read. Prefer short sentences, familiar words and active voice. Explain any necessary technical term in plain words. Avoid jargon, academic language, corporate buzzwords, long introductions and complicated sentence structures. Keep each slide focused on one clear point.
+HOOK-FIRST CAROUSEL RULE: For carousel and both formats, slide 1 MUST be the hook slide. Its heading must be the exact same text as package.hook. Make this opening specific, emotionally engaging and hard to ignore. Use a sharp question, surprising contrast, relatable pain point, bold useful insight or clear outcome. Create curiosity without fake claims, exaggerated promises or empty clickbait. The first slide body should deepen the hook in one or two short, punchy sentences and make the reader want to swipe. Do not begin with a greeting, definition, background, agenda or generic introduction. Slide 2 must pay off the promise made by slide 1; every later slide must add a useful new step, example, proof point or action. Build a strong story arc and finish with a memorable takeaway before the CTA.
 Then develop the strongest coherent package for the supplied topic/brief, and make that package explicitly use the first idea in your ideas list as its selected angle. The first idea must be the selected angle unless selected_angle is provided in INPUT; when selected_angle is provided, use that exact perspective as the selected package angle and keep it consistent across all assets.
 Use conversational, specific language. A carousel slide must add a new step, not repeat the prior slide.
 Caption must complement, not copy, the carousel. CTA must suit the objective.
