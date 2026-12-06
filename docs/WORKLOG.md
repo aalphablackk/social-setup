@@ -767,3 +767,10 @@ The user asked to move the Content Studio away from a plain sequence of forms an
 - Run: https://github.com/aalphablackk/social-setup/actions/runs/47665730582
 - This run includes the corrected replacement-save tests, provider/model/cost UI assertions, Gemini and OpenAI pricing cases, visual worker/recovery, source-artwork recomposition, stale-artwork behavior, file cleanup and approved-draft asset-copy coverage.
 - Real provider API calls were intentionally not made in CI; these require the user's own configured keys and incur charges. Browser/mobile acceptance and production worker/Cloudinary verification remain external acceptance tasks.
+
+
+## 6 December 2026 — Final current-head verification
+
+- GitHub Actions run #754 passed on the latest branch head 9d6ff1f0a5a3814e7fc4adb0011f71d25854ce1a: 215 tests in 44.826 seconds, Django system checks, migration consistency/application, and PostgreSQL least-privilege queue smoke checks.
+- Run: https://github.com/aalphablackk/social-setup/actions/runs/47666023280
+- No live Gemini/OpenAI provider calls were made in CI. Local Windows verification, real provider smoke tests, browser acceptance and production Huey/Cloudinary checks remain outstanding.
