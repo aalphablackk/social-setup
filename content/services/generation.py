@@ -102,7 +102,7 @@ def _text_list(value, field, *, max_items=8, item_limit=180):
     ]
 
 
-def _validate_package(data, content_format):
+def _validate_package(data, content_format, *, has_research_context=False):
     ideas = data.get("ideas", [])
     if not isinstance(ideas, list) or not ideas:
         raise ContentGenerationError("No usable content ideas were returned.")
@@ -155,6 +155,8 @@ def _validate_package(data, content_format):
         "niche_topic", "audience_community", "industry", "brand", "platform_context",
     }
     allowed_provenance = {"ai_suggested"}
+    if has_research_context:
+        allowed_provenance.add("research_supported")
     if not isinstance(hashtag_groups, list) or len(hashtag_groups) > 5:
         raise ContentGenerationError("Hashtag suggestions must contain at most five groups.")
     seen_groups = set()
@@ -294,7 +296,11 @@ INPUT:
         raw = provider.generate_text(
             prompt, task_type=operation, model=model_name
         )
-        return _validate_package(_json_object(raw), brief["content_format"])
+        return _validate_package(
+            _json_object(raw),
+            brief["content_format"],
+            has_research_context=bool(context["research"]),
+        )
     except ContentGenerationError:
         raise
     except Exception as exc:
