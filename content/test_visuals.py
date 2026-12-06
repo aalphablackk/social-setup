@@ -83,6 +83,31 @@ class CarouselVisualPromptAndCompositionTests(TestCase):
             self.assertEqual(image.format, "PNG")
             self.assertEqual(image.size, (1080, 1350))
 
+    def test_composition_does_not_burn_slide_counter_brand_or_platform_labels(self):
+        slide = self.draft.package["carousel"][0]
+        first = compose_carousel_slide(
+            sample_png(), draft=self.draft, slide=slide,
+            slide_number=1, slide_count=7, art_direction="editorial",
+        )
+        another_position = compose_carousel_slide(
+            sample_png(), draft=self.draft, slide=slide,
+            slide_number=4, slide_count=9, art_direction="editorial",
+        )
+        # Navigation belongs in the Visual Studio UI, not in the exported artwork.
+        self.assertEqual(first, another_position)
+
+    def test_prompt_reserves_clean_lower_typography_space_and_message_led_visuals(self):
+        prompt = build_slide_prompt(
+            draft=self.draft,
+            slide=self.draft.package["carousel"][0],
+            slide_number=1,
+            art_direction="editorial",
+        )
+        self.assertIn("upper 65 percent", prompt)
+        self.assertIn("lower 35 percent", prompt)
+        self.assertIn("visually reinforce that exact message", prompt)
+        self.assertIn("Do not add thought bubbles", prompt)
+
     def test_unreadable_provider_image_is_rejected(self):
         slide = self.draft.package["carousel"][0]
         with self.assertRaises(ValueError):
