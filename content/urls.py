@@ -11,6 +11,7 @@ urlpatterns = [
     path("jobs/<int:pk>/", job_views.content_generation_status, name="generation_status"),
     path("jobs/<int:pk>/status/", job_views.content_generation_poll, name="generation_poll"),
     path("<int:pk>/", views.content_detail, name="detail"),
+    path("<int:pk>/edit/", views.content_edit, name="edit"),
     path("<int:pk>/save/", views.content_update, name="update"),
     path("<int:pk>/regenerate/<str:section>/", views.content_regenerate, name="regenerate"),
     path("<int:pk>/select-angle/", views.content_select_angle, name="select_angle"),
