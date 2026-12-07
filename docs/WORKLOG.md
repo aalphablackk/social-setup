@@ -1048,3 +1048,22 @@ No new application-code behavior or migration is introduced by this documentatio
 - Root cause: the previous prompt wording expressed the safeguard as a question but did not preserve the explicit phrase asserted by the regression test. Also found and removed an accidental duplicated phrase in the language-standard sentence.
 - Corrected the editorial self-review wording to explicitly prohibit details that could be mistaken for a real personal experience unless the user supplied them. This preserves the substantive no-fabrication rule and satisfies the existing prompt contract.
 - This correction is pushed on the existing feature branch. Awaiting owner local focused/full suite and CI confirmation; no passing result is claimed yet.
+
+
+## 7 December 2026 — profile and research context isolation hardening
+
+### Finding
+- Architecture review found that the content brief's unbound form grouped research findings by brand, but a submitted independent/no-brand draft could still select a finding from a brand-specific research session.
+- The generation service checked research ownership and completion, but did not require the research session's brand to match the selected content brand. A same-user finding from Brand B could therefore be supplied while generating Brand A content through a direct service/job path.
+- Brand context validation checked ownership but did not reject an archived/inactive brand when the service was called outside the normal form path.
+
+### Changes
+- When a submitted brief explicitly selects Independent / no brand, its research queryset now includes only independent research sessions. Unbound forms continue showing grouped research choices so the user can select a brand first.
+- The generation context service now requires research-session brand identity to exactly match the selected content brand (including both being independent).
+- The service now rejects inactive brands as well as brands owned by another user.
+- Added dedicated regression coverage for independent-vs-brand research, cross-brand research selection, valid matching context and archived-brand rejection.
+
+### Validation boundary
+- Changes are committed on the existing `feature/content-engine-phase-3` branch.
+- Local focused tests, full suite and CI must run before acceptance. No migration is expected; this is form/service validation only.
+- This hardening does not implement monetization configuration, engagement metadata, social OAuth or publishing.

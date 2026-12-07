@@ -43,7 +43,7 @@ def _text(value, field, limit=5000, required=True):
 def _build_context(*, user, brand, finding):
     context = {"brand": None, "knowledge": [], "research": None}
     if brand:
-        if brand.created_by_id != user.pk:
+        if brand.created_by_id != user.pk or not brand.is_active:
             raise ContentGenerationError("That brand is not available.")
         context["brand"] = {
             "name": brand.name,
@@ -65,8 +65,11 @@ def _build_context(*, user, brand, finding):
         if (
             finding.session.created_by_id != user.pk
             or finding.session.status != "completed"
+            or finding.session.brand_id != (brand.pk if brand else None)
         ):
-            raise ContentGenerationError("That completed research finding is not available.")
+            raise ContentGenerationError(
+                "Choose research that belongs to the selected brand, or use independent research for an independent draft."
+            )
         items = list(finding.supporting_items.select_related("source")[:8])
         if finding.research_item_id and all(i.pk != finding.research_item_id for i in items):
             items.append(finding.research_item)

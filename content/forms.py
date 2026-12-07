@@ -126,6 +126,10 @@ class ContentBriefForm(forms.Form):
         selected_brand_id = (self.data.get("brand") if self.is_bound else self.initial.get("brand"))
         if selected_brand_id:
             findings = findings.filter(session__brand_id=selected_brand_id)
+        elif self.is_bound:
+            # An explicitly independent draft may only use independent research.
+            # Unbound forms still show grouped options so the user can choose a profile first.
+            findings = findings.filter(session__brand__isnull=True)
 
         self.fields["research_finding"].queryset = findings
         grouped = defaultdict(list)
