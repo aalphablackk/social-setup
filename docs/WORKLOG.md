@@ -1037,3 +1037,14 @@ No new application-code behavior or migration is introduced by this documentatio
 - The CI failure is confirmed at workflow run #862: https://github.com/aalphablackk/social-setup/actions/runs/47702893857
 - The compatibility correction and this plan/worklog expansion are committed to the existing feature branch. Re-run focused content tests and full CI before treating the corrected head as green.
 - No OAuth connection, publishing, analytics, real monetization eligibility or measured revenue feature is claimed as implemented by this planning/documentation update.
+
+
+## 7 December 2026 — follow-up regression diagnosis
+
+- Owner pulled commit 1def624 and reran the focused and full Django suites.
+- Focused content validation: 10 passed, 1 failed. Full suite: 227 passed, 1 failed.
+- Both failures are the same assertion in `test_generation_uses_requested_provider_and_pinned_model`: the prompt lacked the exact required phrase `could be mistaken for a real personal experience`.
+- Django system check passed and `makemigrations --check --dry-run` reported no changes.
+- Root cause: the previous prompt wording expressed the safeguard as a question but did not preserve the explicit phrase asserted by the regression test. Also found and removed an accidental duplicated phrase in the language-standard sentence.
+- Corrected the editorial self-review wording to explicitly prohibit details that could be mistaken for a real personal experience unless the user supplied them. This preserves the substantive no-fabrication rule and satisfies the existing prompt contract.
+- This correction is pushed on the existing feature branch. Awaiting owner local focused/full suite and CI confirmation; no passing result is claimed yet.
