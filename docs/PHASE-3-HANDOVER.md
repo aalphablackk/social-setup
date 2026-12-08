@@ -17,6 +17,7 @@ This is the handover index for the Phase 3 Content Engine. It supplements the ex
 | [Acceptance checklist](phase-3-acceptance-checklist.md) | Automated checks, manual browser scenarios, quality review and security acceptance |
 | [Generation jobs](content-generation-jobs.md) | Huey job lifecycle, status polling, retries/recovery and worker operation |
 | [Worklog](WORKLOG.md) | Chronological record of implementation, fixes, CI evidence and remaining work |
+| [Implementation status](PHASE_3_IMPLEMENTATION_STATUS.md) | Current implemented scope, CI blockers, owner verification checklist and merge gates |
 | **This handover** | Current state, local setup, configuration, operational workflow and next steps |
 
 When a requirement changes, update the plan and acceptance checklist. When code changes, update the worklog and relevant technical document. Never delete historical findings or replace the worklog with a summary.
@@ -358,3 +359,58 @@ The automated results and owner-reported runtime confirmation are separate evide
 Social publishing, scheduling, analytics, connected social accounts and rendered video/voice remain later-phase work. Do not expand Phase 3 into these areas without an explicit scope decision.
 
 Continue on the existing feature branch. Do not switch to or merge into main/master without explicit approval.
+
+
+## 18. Current handover update — 8 December 2026
+
+**Branch:** `feature/content-engine-phase-3`  
+**Handover baseline before this update:** `7332102f2758b5a6a1f1df5ec4d9e7f8fde63437`  
+**PR #4:** remains open, draft and unmerged. Do not merge or change its base without explicit approval.
+
+### New consolidated status document
+
+Read [Phase 3 Implementation Status](PHASE_3_IMPLEMENTATION_STATUS.md) first for the current feature-by-feature status and owner checklist. This handover remains the operational guide; the status document is the concise implementation/acceptance snapshot. The chronological record remains in [WORKLOG.md](WORKLOG.md).
+
+### Implemented scope recorded at the current baseline
+
+- Multi-profile/brand context foundations, with owner and active-brand validation.
+- Research-source isolation: a draft's selected brand must match its research session's brand; independent content must use independent research. Saved research-source links validate owner, completed session and exact brand context on ordinary model saves.
+- Per-post engagement and monetization strategy metadata, including audience stage, intended interaction, meaningful conversation prompt, monetization fit, conversion destination, offer reference and success metric.
+- Saved-draft strategy summary and editable controls with server-side validation.
+- Initial AI usage-attribution foundations for text and image events, including usage kind, image request count and deletion-safe user/brand/draft/job snapshots. Successful image-provider calls are recorded separately from local composition and uploads. Unknown image cost remains null; this is not a billing or quota system.
+- Regression tests for profile isolation, strategy persistence/validation and usage attribution are present in the branch.
+
+These are implementation facts, not a declaration that the full Phase 3 acceptance process is complete. In particular, synchronous regeneration/angle-rebuild attribution, retry/idempotency and reconciliation still require review or explicit deferral.
+
+### CI status and known blockers
+
+The latest implementation commit with reported test results is `9179b846f471941f475d6b20b46a8b52535195d9`. Both its push and pull-request workflow runs failed in the Django test job:
+
+- Push run #862: https://github.com/aalphablackk/social-setup/actions/runs/48042310770
+- Pull-request run #862: https://github.com/aalphablackk/social-setup/actions/runs/48042322558
+- Each Django job ran 249 tests and reported 1 failure plus 2 errors.
+- The PostgreSQL queue smoke job passed in both runs.
+- Reported blockers: undefined `usage_context` in both Gemini and OpenAI image adapter paths, and a saved-draft detail assertion that expected an escaped ampersand while the rendered heading contains a literal ampersand.
+
+The subsequent commit `7332102f2758b5a6a1f1df5ec4d9e7f8fde63437` consolidated documentation only. It does not fix those application-code failures. CI for the documentation-only head has not been confirmed here. **Do not describe the current branch as green.** Re-run the workflows after the code fixes and record the exact passing head and run URLs.
+
+### Owner's next local verification
+
+The owner has pulled `7332102` successfully and reported a clean working tree on `feature/content-engine-phase-3`. After the CI blockers are fixed and the next verified code commit is pulled, run from the Windows checkout:
+
+```cmd
+git status --short --branch
+git pull --ff-only origin feature/content-engine-phase-3
+python manage.py migrate
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test --verbosity 2
+```
+
+Then complete the browser/runtime checks in [PHASE_3_IMPLEMENTATION_STATUS.md](PHASE_3_IMPLEMENTATION_STATUS.md) and [phase-3-acceptance-checklist.md](phase-3-acceptance-checklist.md), including brand isolation, saved strategy edits, authentication continuity, queued text/image jobs, real-provider behavior, usage attribution, desktop/mobile and light/dark themes.
+
+### Scope and merge gate
+
+Social OAuth/account connection, publishing/scheduling, analytics ingestion, automatic replies, customer billing and quota enforcement are not claimed as delivered by this Phase 3 slice. Keep monetization recommendations distinct from actual platform eligibility, connected accounts, published posts, analytics and attributable revenue.
+
+Merge remains blocked until application failures are corrected, CI passes on the exact latest head, local migration/system/full-suite checks pass, owner browser/runtime acceptance is recorded, and the user explicitly approves merge. Continue only on `feature/content-engine-phase-3`; do not switch to or modify `main`/`master`.
