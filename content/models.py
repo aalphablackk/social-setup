@@ -76,8 +76,24 @@ class ContentDraftResearchSource(models.Model):
 
     def clean(self):
         super().clean()
-        if self.draft_id and self.finding_id and self.finding.session.created_by_id != self.draft.owner_id:
+        if not self.draft_id or not self.finding_id:
+            return
+
+        session = self.finding.session
+        if session.created_by_id != self.draft.owner_id:
             raise ValidationError("Research finding must belong to the draft owner.")
+        if session.status != "completed":
+            raise ValidationError("Only findings from completed research sessions can be attached.")
+        if session.brand_id != self.draft.brand_id:
+            raise ValidationError(
+                "Research finding must belong to the same brand context as the content draft."
+            )
+
+    def save(self, *args, **kwargs):
+        # QuerySet.create() and ordinary save() do not call Model.clean().
+        # Enforce ownership and profile isolation for every normal model write.
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
 
 class ContentGenerationJob(models.Model):

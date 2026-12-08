@@ -1067,3 +1067,21 @@ No new application-code behavior or migration is introduced by this documentatio
 - Changes are committed on the existing `feature/content-engine-phase-3` branch.
 - Local focused tests, full suite and CI must run before acceptance. No migration is expected; this is form/service validation only.
 - This hardening does not implement monetization configuration, engagement metadata, social OAuth or publishing.
+
+
+## 8 December 2026 — saved research-source profile isolation
+
+### Audit finding
+- The generation service already rejects cross-brand and independent/brand research mismatches, but `ContentDraftResearchSource.clean()` previously checked only that the finding belonged to the same user.
+- Normal `objects.create()` calls do not invoke `full_clean()`. The synchronous generation view and editable-copy workflow create source links through this path, so model validation alone was not being applied consistently.
+- Background generation also resolves findings by owner and completion before calling the generation service; the service remains the authoritative check for matching the selected brand context.
+
+### Change
+- Strengthened the saved research-source relationship to require: same owner, completed research session and exact brand-context match (including independent-to-independent).
+- Added model-save validation so ordinary `save()` and `objects.create()` writes execute the relationship checks. This closes the normal application write-path gap; direct bulk operations and raw SQL remain outside Django model validation and must not be used for this relationship.
+- Added regression tests for matching brand research, matching independent research, cross-brand rejection, branded/independent mismatch and incomplete sessions.
+
+### Validation
+- Code and tests are committed on `feature/content-engine-phase-3`.
+- Local focused/full Django tests, system check, migration check and GitHub Actions are pending. No schema change is intended.
+- This slice does not add engagement/monetization fields or social OAuth. It strengthens the profile isolation foundation first.
