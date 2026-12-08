@@ -66,6 +66,11 @@ CSRF_COOKIE_SECURE = config(
     cast=bool,
 )
 
+# Sliding inactivity window: active users stay signed in while using Workbeam.
+SESSION_COOKIE_AGE = config("SESSION_COOKIE_AGE", default=1209600, cast=int)
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS",
     default="localhost,127.0.0.1",
@@ -110,6 +115,7 @@ INSTALLED_APPS = [
     "ai_providers",
     "dashboard",
     "research",
+    "content.apps.ContentConfig",
 
 ]
 
@@ -190,6 +196,29 @@ else:
                 "charset": "utf8mb4",
             },
         }
+    }
+
+
+# Optional durable media storage. Local development keeps Django's filesystem
+# storage; production can enable Cloudinary by providing all three credentials.
+CLOUDINARY_CLOUD_NAME = config("CLOUDINARY_CLOUD_NAME", default="")
+CLOUDINARY_API_KEY = config("CLOUDINARY_API_KEY", default="")
+CLOUDINARY_API_SECRET = config("CLOUDINARY_API_SECRET", default="")
+CLOUDINARY_MEDIA_STORAGE_ENABLED = all((CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET))
+if CLOUDINARY_MEDIA_STORAGE_ENABLED:
+    INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
+    CLOUDINARY_STORAGE = {
+        "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
+        "API_KEY": CLOUDINARY_API_KEY,
+        "API_SECRET": CLOUDINARY_API_SECRET,
+    }
+    STORAGES = {
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
     }
 
 
@@ -346,6 +375,14 @@ GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 GEMINI_MODEL = config(
     "GEMINI_MODEL",
     default="gemini-3.8-flash",
+)
+GEMINI_IMAGE_MODEL = config(
+    "GEMINI_IMAGE_MODEL",
+    default="gemini-3.1-flash-image",
+)
+OPENAI_IMAGE_MODEL = config(
+    "OPENAI_IMAGE_MODEL",
+    default="gpt-image-2.6-flare",
 )
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",

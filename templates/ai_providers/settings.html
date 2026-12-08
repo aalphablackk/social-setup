@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}AI Provider Settings | Workbeam{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 920px;">
+    <div class="mb-4">
+        <a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2">
+            <div>
+                <span class="badge rounded-pill text-bg-light mb-2">WORKSPACE PERSONALIZATION</span>
+                <h1 class="h2 mb-2">AI provider settings</h1>
+                <p class="text-secondary mb-0">Choose which configured AI provider powers your content workflows. Individual operations can inherit this default or use their own provider.</p>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-1">Default provider</h2>
+            <p class="small text-secondary mb-3">This provider is used whenever an AI operation has no individual override.</p>
+            {% if not has_available_providers %}
+                <div class="alert alert-warning" role="alert">
+                    No AI provider is currently enabled and configured. Ask the administrator to enable Gemini or OpenAI and configure its server-side API key.
+                </div>
+            {% endif %}
+            <p class="small text-secondary mt-2">Only providers enabled by the administrator and backed by a server-side API key appear here. To make OpenAI selectable, enable it in Django Admin under AI Provider Settings and configure <code>OPENAI_API_KEY</code> on the server.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" for="{{ form.default_provider.id_for_label }}">{{ form.default_provider.label }}</label>
+                    {{ form.default_provider }}
+                    {% for error in form.default_provider.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+
+                <hr class="my-4">
+                <div class="mb-3">
+                    <h2 class="h5 mb-1">Operation-specific providers</h2>
+                    <p class="small text-secondary mb-0">Leave an operation on “Use account default” to inherit the setting above.</p>
+                    <p class="small text-secondary mt-2 mb-0">Provider overrides are already used by full-package, carousel, caption and talking-head generation. Hashtag, AI-assisted editing and carousel-visual overrides are saved for those features but will not affect generation until those operations are implemented.</p>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_ideas.id_for_label }}">{{ form.provider_ideas.label }}</label>
+                        {{ form.provider_ideas }}
+                        {% for error in form.provider_ideas.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_carousel.id_for_label }}">{{ form.provider_carousel.label }}</label>
+                        {{ form.provider_carousel }}
+                        {% for error in form.provider_carousel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_caption.id_for_label }}">{{ form.provider_caption.label }}</label>
+                        {{ form.provider_caption }}
+                        {% for error in form.provider_caption.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_hashtags.id_for_label }}">{{ form.provider_hashtags.label }}</label>
+                        {{ form.provider_hashtags }}
+                        {% for error in form.provider_hashtags.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_talking_head.id_for_label }}">{{ form.provider_talking_head.label }}</label>
+                        {{ form.provider_talking_head }}
+                        {% for error in form.provider_talking_head.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_ai_editing.id_for_label }}">{{ form.provider_ai_editing.label }}</label>
+                        {{ form.provider_ai_editing }}
+                        {% for error in form.provider_ai_editing.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_carousel_visuals.id_for_label }}">{{ form.provider_carousel_visuals.label }}</label>
+                        {{ form.provider_carousel_visuals }}
+                        {% for error in form.provider_carousel_visuals.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.provider_content_package.id_for_label }}">{{ form.provider_content_package.label }}</label>
+                        {{ form.provider_content_package }}
+                        {% for error in form.provider_content_package.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+                    <p class="small text-secondary mb-0">Provider credentials are managed securely by Workbeam administrators and are never entered here.</p>
+                    <button class="btn btn-primary" type="submit" {% if not has_available_providers %}disabled{% endif %}>Save provider preferences</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

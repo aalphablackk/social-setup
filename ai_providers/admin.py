@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from ai_providers.models import AIProviderSettings, AIUsageRecord
+from ai_providers.models import AIProviderPreference, AIProviderSettings, AIUsageRecord
 
 
 @admin.register(AIProviderSettings)
@@ -46,3 +46,11 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
         "estimated_cost_usd",
         "created_at",
     )
+
+
+
+@admin.register(AIProviderPreference)
+class AIProviderPreferenceAdmin(admin.ModelAdmin):
+    list_display = ("user", "default_provider", "updated_at")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("updated_at",)

@@ -28,13 +28,13 @@
     <!-- Workbeam -->
     <link
         rel="stylesheet"
-        href="{% static 'css/app.css' %}?v=20261204-brand1"
+        href="{% static 'css/app.css' %}?v=20261206-dedicated-editor"
     >
 
     {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body data-session-keepalive-url="{% url 'accounts:session_keepalive' %}">
 
     {% include "components/navbar.html" %}
 
@@ -63,9 +63,17 @@
     </script>
 
     <!-- Workbeam -->
-    <script src="{% static 'js/app.js' %}"></script>
+    <script src="{% static 'js/app.js' %}?v=20261206-session-keepalive1"></script>
 
     {% block extra_js %}{% endblock %}
+
+    <div class="wb-loading-overlay" id="wbLoadingOverlay" hidden aria-hidden="true">
+        <div class="wb-loading-panel" role="status" aria-live="polite" aria-atomic="true">
+            <div class="wb-loading-mark"><span class="spinner-border" aria-hidden="true"></span></div>
+            <p class="wb-loading-title mb-1" id="wbLoadingTitle">Working on your request</p>
+            <p class="wb-loading-copy mb-0" id="wbLoadingCopy">Please keep this page open. This may take a moment.</p>
+        </div>
+    </div>
 
 </body>
 

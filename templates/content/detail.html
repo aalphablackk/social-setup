@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}{{ draft.title }} | Content Studio
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-carousel-studio]").forEach(function (studio) {
+        const slides = Array.from(studio.querySelectorAll("[data-carousel-slide]"));
+        const details = Array.from(studio.querySelectorAll("[data-carousel-detail]"));
+        const thumbs = Array.from(studio.querySelectorAll("[data-carousel-jump]"));
+        const prev = studio.querySelector("[data-carousel-prev]");
+        const next = studio.querySelector("[data-carousel-next]");
+        const progress = studio.querySelector("[data-carousel-progress]");
+        const position = studio.querySelector("[data-carousel-position]");
+        const detailTitle = studio.querySelector("[data-carousel-detail-title]");
+        const detailNumber = studio.querySelector("[data-carousel-detail-number]");
+        if (!slides.length) return;
+        let active = 0;
+
+        function showSlide(index) {
+            active = (index + slides.length) % slides.length;
+            slides.forEach(function (slide, i) {
+                const selected = i === active;
+                slide.hidden = !selected;
+                slide.classList.toggle("is-active", selected);
+            });
+            details.forEach(function (detail, i) { detail.hidden = i !== active; });
+            thumbs.forEach(function (thumb, i) {
+                const selected = i === active;
+                thumb.classList.toggle("is-active", selected);
+                thumb.setAttribute("aria-pressed", selected ? "true" : "false");
+            });
+            const heading = slides[active].querySelector("h3");
+            if (detailTitle && heading) detailTitle.textContent = heading.textContent;
+            if (detailNumber) detailNumber.textContent = String(active + 1).padStart(2, "0");
+            if (position) position.textContent = "Slide " + (active + 1) + " of " + slides.length;
+            if (progress) progress.style.width = ((active + 1) / slides.length * 100) + "%";
+            if (prev) prev.disabled = slides.length < 2;
+            if (next) next.disabled = slides.length < 2;
+        }
+
+        prev?.addEventListener("click", function () { showSlide(active - 1); });
+        next?.addEventListener("click", function () { showSlide(active + 1); });
+        thumbs.forEach(function (thumb) {
+            thumb.addEventListener("click", function () {
+                showSlide(Number(thumb.dataset.carouselJump));
+            });
+        });
+        showSlide(0);
+    });
+
+    const visualProvider = document.querySelector("[data-visual-provider]");
+    const visualModel = document.querySelector("[data-visual-model]");
+    const visualCost = document.querySelector("[data-visual-cost]");
+    function updateVisualProviderDetails(select, modelTarget, costTarget) {
+        if (!select) return;
+        const selected = select.options[select.selectedIndex];
+        if (modelTarget) modelTarget.textContent = selected ? (selected.dataset.model || "Provider default") : "Unavailable";
+        if (costTarget) costTarget.textContent = selected ? (selected.dataset.cost || "Check provider billing for current rates.") : "";
+    }
+    if (visualProvider) {
+        visualProvider.addEventListener("change", function () {
+            updateVisualProviderDetails(visualProvider, visualModel, visualCost);
+        });
+        updateVisualProviderDetails(visualProvider, visualModel, visualCost);
+    }
+    document.querySelectorAll("[data-slide-provider]").forEach(function (select) {
+        const form = select.closest("form");
+        const modelTarget = form ? form.querySelector("[data-slide-model]") : null;
+        const costTarget = form ? form.querySelector("[data-slide-cost]") : null;
+        select.addEventListener("change", function () {
+            updateVisualProviderDetails(select, modelTarget, costTarget);
+        });
+        updateVisualProviderDetails(select, modelTarget, costTarget);
+    });
+
+    document.querySelectorAll("[data-visual-job]").forEach(function (job) {
+        const statusUrl = job.dataset.statusUrl;
+        let stopped = false;
+        async function refreshVisualJob() {
+            if (stopped) return;
+            try {
+                const response = await fetch(statusUrl, {
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const status = job.querySelector("[data-visual-job-status]");
+                const label = job.querySelector("[data-visual-job-label]");
+                const spinner = job.querySelector("[data-visual-job-spinner]");
+                const progress = job.querySelector("[data-visual-job-progress]");
+                if (status) status.textContent = data.message || data.status;
+                if (label) label.textContent = (data.status || "queued").replaceAll("_", " ");
+                job.dataset.state = data.status || "queued";
+                if (data.status === "running" && status && !data.message) {
+                    status.textContent = "Generating slide artwork and composing your exact text…";
+                }
+                if (data.terminal) {
+                    stopped = true;
+                    if (spinner) spinner.classList.add("d-none");
+                    if (progress) {
+                        progress.classList.remove("progress-bar-animated", "progress-bar-striped");
+                        progress.classList.add(data.status === "completed" ? "bg-success" : "bg-warning");
+                        progress.style.width = "100%";
+                    }
+                    window.location.reload();
+                }
+            } catch (error) {
+                // Keep the persisted job visible; a later page refresh can retry polling.
+            }
+        }
+        refreshVisualJob();
+        const timer = window.setInterval(function () {
+            if (stopped) {
+                window.clearInterval(timer);
+                return;
+            }
+            refreshVisualJob();
+        }, 4000);
+    });
+});
+</script>
+{% endblock %}
+{% block content %}
+<div class="wb-content-page">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div><a href="{% url 'content:home' %}" class="small text-decoration-none">← Content Studio</a><h1 class="h2 mt-2 mb-1">{{ draft.title }}</h1><p class="text-secondary mb-0">{{ draft.topic }} · {{ draft.platform|title }} · {{ draft.get_status_display }}</p>{% if draft.ai_provider %}<span class="badge text-bg-light mt-2">Last generated with {{ draft.ai_provider|title }}{% if draft.ai_model %} · {{ draft.ai_model }}{% endif %}</span>{% endif %}</div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'ai_providers:settings' %}">AI providers</a>
+    {% if draft.status == 'approved' %}
+      <span class="wb-status wb-status-active align-self-center">Approved</span>
+      <form method="post" action="{% url 'content:status' draft.pk 'draft' %}" data-loading-text="Moving to drafts...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Move to drafts</button></form>
+    {% else %}
+      <form method="post" action="{% url 'content:status' draft.pk 'approved' %}" data-loading-text="Approving...">{% csrf_token %}<button class="btn btn-success btn-sm">Approve</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'content:duplicate' draft.pk %}" data-loading-text="Duplicating...">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Duplicate</button></form>
+    <form method="post" action="{% url 'content:delete' draft.pk %}" data-loading-text="Deleting..." onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+  </div>
+</div>
+<div class="alert alert-info"><strong>Why this angle:</strong> {{ draft.selected_angle.why_it_stands_out }}<span class="d-block small mt-1">{{ draft.package.explanation }}</span></div>
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Recommended angles</h2><div class="row g-3">
+{% for idea in draft.package.ideas %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h3 class="h6">{{ idea.title }}</h3><p class="small mb-1">{{ idea.angle }}</p><p class="small text-secondary mb-2">{{ idea.audience_tension }} — {{ idea.why_it_stands_out }}</p><form method="post" action="{% url 'content:select_angle' draft.pk %}" data-loading-overlay="true" data-loading-title="Rebuilding your content" data-loading-copy="Workbeam is reshaping the package around this angle. Please keep this page open." data-loading-text="Building...">{% csrf_token %}<input type="hidden" name="angle_index" value="{{ forloop.counter0 }}"><label class="small text-secondary" for="angle-provider-{{ forloop.counter }}">Provider</label><select id="angle-provider-{{ forloop.counter }}" class="form-select form-select-sm" name="provider" aria-label="AI provider for angle rebuild" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.content_package %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary" type="submit">{% if idea.title == draft.selected_angle.title %}Selected angle{% else %}Build around this angle{% endif %}</button></form></div></div>{% empty %}<p class="small text-secondary">The selected angle is stored with this draft.</p>{% endfor %}
+</div></div></div>
+
+{% if draft.package.strategy %}<section class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2"><div><div class="small text-uppercase text-secondary fw-semibold">Engagement & growth plan</div><h2 class="h5">What this post is designed to do</h2></div><a class="btn btn-sm btn-outline-secondary" href="{% url 'content:edit' draft.pk %}">Edit strategy</a></div><div class="row g-3"><div class="col-md-4"><div class="small text-secondary">Audience stage</div><strong>{{ draft.package.strategy.audience_stage|title|cut:"_" }}</strong></div><div class="col-md-4"><div class="small text-secondary">Engagement action</div><strong>{{ draft.package.strategy.primary_engagement_action|title }}</strong></div><div class="col-md-4"><div class="small text-secondary">Success signal</div><strong>{{ draft.package.strategy.success_metric|title|cut:"_" }}</strong></div><div class="col-md-6"><div class="small text-secondary">Conversation prompt</div><p>{{ draft.package.strategy.conversation_prompt }}</p></div><div class="col-md-6"><div class="small text-secondary">Monetization fit</div><strong>{{ draft.package.strategy.monetization_fit|title|cut:"_" }}</strong><p class="small">{{ draft.package.strategy.conversion_note }}</p></div><div class="col-md-6"><div class="small text-secondary">Conversion destination</div><strong>{{ draft.package.strategy.conversion_destination|title|cut:"_" }}</strong></div>{% if draft.package.strategy.offer_reference %}<div class="col-md-6"><div class="small text-secondary">Supplied offer reference</div><strong>{{ draft.package.strategy.offer_reference }}</strong></div>{% endif %}</div><p class="small text-secondary mb-0">This is a strategy recommendation, not a guarantee of engagement, sales or platform monetization eligibility.</p></div></section>{% endif %}
+{% if draft.package.hook %}<div class="card mb-3"><div class="card-body"><div class="small text-uppercase text-secondary fw-semibold">Opening hook</div><p class="fs-5 mb-0">{{ draft.package.hook }}</p></div></div>{% endif %}
+{% if draft.package.carousel %}
+<section class="wb-carousel-studio mb-4" aria-labelledby="carousel-studio-title" data-carousel-studio>
+  <div class="wb-carousel-studio-header">
+    <div>
+      <div class="wb-content-eyebrow mb-1">Visual content preview</div>
+      <h2 class="h4 mb-1" id="carousel-studio-title">Your carousel</h2>
+      <p class="wb-content-muted mb-0">Explore each slide as a post card. Use the slide navigator to move through the story.</p>
+    </div>
+    <span class="wb-carousel-count"><i class="bi bi-images me-1"></i>{{ draft.package.carousel|length }} slides</span>
+  </div>
+  <div class="wb-carousel-workspace">
+    <div class="wb-carousel-stage">
+      <div class="wb-carousel-stage-top">
+        <span class="wb-carousel-brand-mark">W</span>
+        <span class="small wb-content-muted">{{ draft.brand.name|default:"Your content" }}</span>
+        <span class="wb-carousel-format">{{ draft.platform|title }}</span>
+      </div>
+      <div class="wb-carousel-slides" aria-live="polite" aria-atomic="true">
+        {% for slide in draft.package.carousel %}
+        <article class="wb-carousel-slide {% if forloop.first %}is-active{% endif %}" data-carousel-slide="{{ forloop.counter0 }}">
+          <div class="wb-carousel-slide-kicker">THE STORY · {{ forloop.counter|stringformat:"02d" }}</div>
+          <h3>{{ slide.heading }}</h3>
+          <p>{{ slide.body }}</p>
+          <div class="wb-carousel-slide-footer">
+            <span>{{ draft.title|truncatechars:42 }}</span>
+            <span>{{ forloop.counter|stringformat:"02d" }} / {{ draft.package.carousel|length|stringformat:"02d" }}</span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="wb-carousel-controls">
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-carousel-prev aria-label="Previous slide"><i class="bi bi-arrow-left"></i></button>
+        <div class="wb-carousel-progress-wrap">
+          <div class="wb-carousel-progress"><span data-carousel-progress></span></div>
+          <span class="small wb-content-muted" data-carousel-position>Slide 1 of {{ draft.package.carousel|length }}</span>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-carousel-next aria-label="Next slide"><i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+    <aside class="wb-carousel-slide-details">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <div class="wb-content-eyebrow">Slide details</div>
+          <h3 class="h6 mb-0" data-carousel-detail-title>{{ draft.package.carousel.0.heading }}</h3>
+        </div>
+        <span class="wb-carousel-detail-number" data-carousel-detail-number>01</span>
+      </div>
+      {% for slide in draft.package.carousel %}
+      <div class="wb-carousel-detail-copy" data-carousel-detail="{{ forloop.counter0 }}">
+        <p class="small wb-content-muted mb-2">Visual direction</p>
+        <p class="mb-0">{{ slide.visual_direction|default:"No visual direction provided yet." }}</p>
+      </div>
+      {% endfor %}
+      <div class="wb-carousel-thumbnails" aria-label="Choose a slide">
+        {% for slide in draft.package.carousel %}
+        <button class="wb-carousel-thumb {% if forloop.first %}is-active{% endif %}" type="button" data-carousel-jump="{{ forloop.counter0 }}" aria-label="Show slide {{ forloop.counter }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+          <span>{{ forloop.counter|stringformat:"02d" }}</span>
+          <strong>{{ slide.heading|truncatechars:34 }}</strong>
+        </button>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endif %}
+
+{% if carousel_visual_slides %}
+<section class="card mb-4" aria-labelledby="carousel-visuals-title">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+      <div>
+        <div class="small text-uppercase text-secondary fw-semibold">Artwork generation</div>
+        <h2 class="h5 mb-1" id="carousel-visuals-title">Carousel visuals</h2>
+        <a class="btn btn-primary btn-sm mt-2" href="{% url 'content:visual_studio' draft.pk %}"><i class="bi bi-images me-1"></i> Open Visual Studio</a>
+        <p class="small text-secondary mb-0">Generate separate artwork for selected slides. Workbeam adds your exact slide text afterwards, so it stays sharp and editable.</p>
+      </div>
+      {% if has_visual_assets %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'content:export_visuals' draft.pk %}">Export slide images (.zip)</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'content:generate_visuals' draft.pk %}" class="border rounded p-3 mb-4" data-loading-overlay="true" data-loading-title="Creating your carousel visuals" data-loading-copy="Workbeam is generating one image per selected slide, then placing your exact copy on top." data-loading-text="Queueing visual generation...">
+      {% csrf_token %}
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label small" for="visual-provider">Image provider</label>
+          <select id="visual-provider" name="provider" class="form-select form-select-sm" data-visual-provider required>
+            {% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}
+          </select>
+          <div class="form-text">Model: <span data-visual-model>{{ effective_image_model|default:"Provider default" }}</span></div>
+          <div class="form-text" data-visual-cost>{{ effective_image_cost_note }}</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small" for="visual-art-direction">Shared art direction</label>
+          <select id="visual-art-direction" name="art_direction" class="form-select form-select-sm">
+            {% for direction_value, direction_label in art_direction_choices %}<option value="{{ direction_value }}">{{ direction_label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <button class="btn btn-primary btn-sm w-100" type="submit">Generate selected visuals</button>
+        </div>
+      </div>
+      <div class="mt-3 d-flex flex-wrap gap-3">
+        {% for slide in carousel_visual_slides %}<label class="form-check"><input class="form-check-input" type="checkbox" name="slides" value="{{ slide.slide_number }}" checked><span class="form-check-label">Slide {{ slide.slide_number }}</span></label>{% endfor %}
+      </div>
+      <p class="small text-secondary mt-3 mb-0">Pricing guidance uses published standard API rates where available; actual charges depend on provider usage, account terms, resolution, taxes and currency conversion. Check your provider billing before generating. Only checked slides are submitted.</p>
+    </form>
+
+    {% for slide in carousel_visual_slides %}
+    <article class="border rounded p-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h3 class="h6 mb-0">Slide {{ slide.slide_number }} · {{ slide.heading }}</h3>
+        {% if slide.asset %}<span class="badge {% if slide.asset.is_stale %}text-bg-warning{% elif slide.asset.status == 'ready' %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if slide.asset.is_stale %}Stale artwork{% else %}{{ slide.asset.get_status_display }}{% endif %}</span>{% endif %}
+      </div>
+      {% if slide.asset and slide.asset.image %}
+        <a href="{% url 'content:visual_studio' draft.pk %}"><img src="{{ slide.asset.image.url }}" class="img-fluid rounded mb-3" alt="Artwork for slide {{ slide.slide_number }}" loading="lazy" style="max-height:520px;object-fit:contain;background:var(--bs-tertiary-bg)"></a><div class="mb-3"><a class="btn btn-sm btn-primary" href="{% url 'content:download_visual' draft.pk slide.slide_number %}"><i class="bi bi-download me-1"></i> Download slide</a></div>
+        {% if slide.asset.error_message %}<p class="small text-warning">{{ slide.asset.error_message }} The previous image is still available.</p>{% endif %}
+        <p class="small text-secondary">{% if slide.asset.provider_name == "user_upload" %}Uploaded replacement{% else %}Generated with {{ slide.asset.provider_name|title }}{% endif %}{% if slide.asset.model_name %} · {{ slide.asset.model_name }}{% endif %} · {{ slide.asset.width }} × {{ slide.asset.height }}</p>
+      {% elif slide.asset and slide.asset.error_message %}
+        <div class="alert alert-warning">{{ slide.asset.error_message }}</div>
+      {% else %}
+        <p class="small text-secondary">No artwork yet. Your text-only carousel preview remains available above.</p>
+      {% endif %}
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'content:regenerate_visual' draft.pk slide.slide_number %}" class="d-flex flex-wrap align-items-end gap-2" data-loading-text="Queueing slide regeneration...">{% csrf_token %}
+          <div><label class="form-label small mb-1" for="slide-provider-{{ slide.slide_number }}">Image provider</label><select id="slide-provider-{{ slide.slide_number }}" class="form-select form-select-sm" name="provider" data-slide-provider>{% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}</select><div class="small text-secondary mt-1">Model: <span data-slide-model>{{ effective_image_model|default:"Provider default" }}</span></div><div class="small text-secondary mt-1" data-slide-cost>{{ effective_image_cost_note }}</div></div>
+          <input type="hidden" name="art_direction" value="{{ slide.asset.art_direction|default:'editorial' }}">
+          <button class="btn btn-sm btn-outline-primary" type="submit">Regenerate this slide</button>
+        </form>
+        {% if slide.asset and slide.asset.image %}<form method="post" action="{% url 'content:remove_visual' draft.pk slide.slide_number %}" data-loading-text="Removing image...">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove image</button></form>{% endif %}
+        <form method="post" action="{% url 'content:replace_visual' draft.pk slide.slide_number %}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+          <input class="form-control form-control-sm" type="file" name="image" accept="image/png,image/jpeg,image/webp" required style="max-width:250px">
+          <button class="btn btn-sm btn-outline-secondary" type="submit">Upload replacement</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+    {% for job in visual_jobs %}
+      {% if job.status == 'queued' or job.status == 'running' %}
+      <div class="alert alert-info mb-3" data-visual-job data-status-url="{% url 'content:visual_job_poll' job.pk %}" role="status" aria-live="polite">
+        <div class="d-flex align-items-center gap-3">
+          <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true" data-visual-job-spinner></span>
+          <div class="flex-grow-1 min-w-0">
+            <strong class="d-block mb-1">Workbeam is creating your carousel visuals</strong>
+            <span class="small" data-visual-job-status>{{ job.get_status_display }} — preparing your selected slides</span>
+          </div>
+          <span class="badge text-bg-primary" data-visual-job-label>{{ job.get_status_display }}</span>
+        </div>
+        <div class="progress mt-3" style="height:6px" aria-label="Visual generation in progress">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" data-visual-job-progress style="width:100%"></div>
+        </div>
+        <p class="small mb-0 mt-2">This runs in the background. You can continue reviewing this page; it will refresh when the worker finishes.</p>
+      </div>
+      {% elif job.status == 'partial' or job.status == 'failed' %}
+      <div class="alert alert-warning mb-2"><strong>Visual generation:</strong> {{ job.get_status_display }}. {{ job.error_message }}</div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body"><h2 class="h5">Caption</h2><p class="mb-3" style="white-space: pre-line">{{ draft.package.caption }}</p><div class="small text-secondary">CTA</div><p class="mb-0">{{ draft.package.cta }}</p></div></div>
+{% if draft.package.hashtags %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Hashtag suggestions</h2><p class="small text-secondary">Suggestions are AI-generated, not verified popularity or trending data.</p><div class="d-flex flex-column gap-3">{% for group in draft.package.hashtags %}<div><div class="small text-secondary mb-1">{{ group.category|title|cut:"_" }}</div><div class="d-flex flex-wrap gap-2">{% for tag in group.tags %}<span class="badge text-bg-light">{{ tag }}</span>{% endfor %}</div><div class="small text-secondary mt-1">Source: {{ group.provenance|title|cut:"_" }}</div></div>{% endfor %}</div></div></div>{% endif %}
+{% if draft.package.talking_head %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Face-to-camera script</h2><p class="fw-semibold">{{ draft.package.talking_head.spoken_hook }}</p><p style="white-space: pre-line">{{ draft.package.talking_head.script }}</p><div class="small text-secondary">Closing</div><p>{{ draft.package.talking_head.closing }}</p><div class="small text-secondary">Delivery notes</div><p class="mb-2">{{ draft.package.talking_head.delivery_notes }}</p>{% if draft.package.talking_head.beats %}<div class="small text-secondary">Speaking beats</div><ul>{% for beat in draft.package.talking_head.beats %}<li>{{ beat }}</li>{% endfor %}</ul>{% endif %}{% if draft.package.talking_head.on_screen_text %}<div class="small text-secondary">On-screen text cues</div><ul class="mb-0">{% for cue in draft.package.talking_head.on_screen_text %}<li>{{ cue }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endif %}
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Presentation guidance</h2><p class="mb-2">{{ draft.package.presentation }}</p>{% if draft.package.claim_notes %}<div class="alert alert-warning mb-0"><strong>Evidence notes:</strong> {{ draft.package.claim_notes }}</div>{% endif %}</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Content tools</h2><a class="btn btn-sm btn-primary" href="{% url 'content:edit' draft.pk %}"><i class="bi bi-pencil-square me-1"></i> Edit content</a>
+    <div class="d-flex flex-wrap gap-1">
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'all' %}" data-loading-overlay="true" data-loading-title="Regenerating your package" data-loading-copy="Workbeam is developing a fresh version of your content. This may take a little while." data-loading-text="Regenerating...">{% csrf_token %}<label class="small text-secondary" for="full-package-provider">Provider</label><select id="full-package-provider" class="form-select form-select-sm" name="provider" aria-label="AI provider for full package" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.content_package %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary">Regenerate package</button></form>
+      {% if draft.package.carousel %}<form method="post" action="{% url 'content:regenerate' draft.pk 'carousel' %}" data-loading-overlay="true" data-loading-title="Regenerating your carousel" data-loading-copy="Workbeam is refreshing the carousel while preserving the rest of your package." data-loading-text="Regenerating...">{% csrf_token %}<label class="small text-secondary" for="carousel-provider">Provider</label><select id="carousel-provider" class="form-select form-select-sm" name="provider" aria-label="AI provider for carousel" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.carousel %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Regenerate carousel</button></form>{% endif %}
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'caption' %}" data-loading-overlay="true" data-loading-title="Regenerating your caption" data-loading-copy="Workbeam is refreshing the caption. Please keep this page open." data-loading-text="Regenerating...">{% csrf_token %}<label class="small text-secondary" for="caption-provider">Provider</label><select id="caption-provider" class="form-select form-select-sm" name="provider" aria-label="AI provider for caption" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.caption %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Regenerate caption</button></form>
+      <form method="post" action="{% url 'content:regenerate' draft.pk 'hashtags' %}" data-loading-overlay="true" data-loading-title="Refreshing hashtag suggestions" data-loading-copy="Workbeam is finding relevant topic and audience tags." data-loading-text="Refreshing...">{% csrf_token %}<label class="small text-secondary" for="hashtags-provider">Provider</label><select id="hashtags-provider" class="form-select form-select-sm" name="provider" aria-label="AI provider for hashtags" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.hashtags %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Regenerate hashtags</button></form>
+      {% if draft.package.talking_head %}<form method="post" action="{% url 'content:regenerate' draft.pk 'talking_head' %}" data-loading-overlay="true" data-loading-title="Regenerating your script" data-loading-copy="Workbeam is refining the face-to-camera script. Please keep this page open." data-loading-text="Regenerating...">{% csrf_token %}<label class="small text-secondary" for="talking-head-provider">Provider</label><select id="talking-head-provider" class="form-select form-select-sm" name="provider" aria-label="AI provider for talking-head script" style="min-width: 175px"><option value="">Use saved preference</option>{% for provider_key, provider_label in provider_choices %}<option value="{{ provider_key }}" {% if provider_key == effective_providers.talking_head %}selected{% endif %}>{{ provider_label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Regenerate script</button></form>{% endif %}
+    </div>
+  </div>
+</div></div>
+{% with sources=draft.research_sources.all %}{% if sources %}<div class="card"><div class="card-body"><h2 class="h6">Research provenance</h2>{% for source in sources %}<p class="mb-1">{{ source.finding.topic|default:source.finding.finding }} <span class="small text-secondary">({{ source.finding.confidence }} confidence)</span></p>{% if source.finding.research_item and source.finding.research_item.url %}<a class="small d-block" href="{{ source.finding.research_item.url }}" target="_blank" rel="noopener noreferrer">Primary source: {{ source.finding.research_item.title|default:source.finding.research_item.url }}{% if source.finding.research_item.published_at %} · {{ source.finding.research_item.published_at|date:"M j, Y" }}{% endif %}</a>{% endif %}{% for item in source.finding.supporting_items.all %}{% if item.url %}<a class="small d-block" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title|default:item.url }}{% if item.published_at %} · {{ item.published_at|date:"M j, Y" }}{% endif %}</a>{% endif %}{% endfor %}{% endfor %}</div></div>{% endif %}{% endwith %}
+{% endblock %}

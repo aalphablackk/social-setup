@@ -1,3 +1,5 @@
+import base64
+import binascii
 import logging
 from decimal import Decimal
 
@@ -18,12 +20,29 @@ def _usage_value(usage, name):
     return getattr(usage, name, None)
 
 
+def _usage_context_fields(usage_context):
+    """Return deletion-safe identifiers for the usage ledger."""
+    context = usage_context if isinstance(usage_context, dict) else {}
+    fields = {}
+    for key, field in (
+        ("user_id", "user_id_snapshot"),
+        ("brand_id", "brand_id_snapshot"),
+        ("content_draft_id", "content_draft_id_snapshot"),
+        ("content_generation_job_id", "content_generation_job_id_snapshot"),
+        ("carousel_visual_job_id", "carousel_visual_job_id_snapshot"),
+    ):
+        value = context.get(key)
+        fields[field] = str(value)[:64] if value is not None else ""
+    return fields
+
+
 def _record_usage(
     provider,
     model,
     task_type,
     research_run,
     usage,
+    usage_context=None,
 ):
     """Persist provider-reported token usage without failing the AI request."""
     input_tokens = _usage_value(
@@ -135,10 +154,33 @@ def _record_usage(
             output_tokens=output_tokens,
             total_tokens=total_tokens,
             estimated_cost_usd=estimated_cost,
+            usage_kind=AIUsageRecord.UsageKind.TEXT,
+            **_usage_context_fields(usage_context),
         )
     except Exception:
         logger.exception(
             "Could not save AI usage metadata for provider=%s model=%s.",
+            provider,
+            model,
+        )
+
+
+def _record_image_usage(provider, model, task_type, usage_context=None):
+    """Record one successful image-provider request; cost stays unknown."""
+    try:
+        from ai_providers.models import AIUsageRecord
+        AIUsageRecord.objects.create(
+            provider=provider,
+            model_name=model,
+            task_type=task_type,
+            usage_kind=AIUsageRecord.UsageKind.IMAGE,
+            image_count=1,
+            estimated_cost_usd=None,
+            **_usage_context_fields(usage_context),
+        )
+    except Exception:
+        logger.exception(
+            "Could not save image usage metadata for provider=%s model=%s.",
             provider,
             model,
         )
@@ -159,6 +201,7 @@ class GeminiProvider:
         model,
         task_type="general",
         research_run=None,
+        usage_context=None,
     ):
         # Huey owns transient retries for a complete research run. Keeping
         # provider calls single-attempt prevents nested retry multiplication.
@@ -180,6 +223,7 @@ class GeminiProvider:
             task_type=task_type,
             research_run=research_run,
             usage=getattr(response, "usage_metadata", None),
+            usage_context=usage_context,
         )
         return text.strip()
 
@@ -189,13 +233,18 @@ class GeminiProvider:
         *,
         task_type="general",
         research_run=None,
+        model=None,
+        usage_context=None,
     ):
-        primary_model = getattr(
+        primary_model = model or getattr(
             settings,
             "GEMINI_MODEL",
             "gemini-3.8-flash",
         )
-        fallback_model = getattr(
+        # A queued content job pins its selected model. Do not change that
+        # model underneath the job; legacy/unpinned calls may use the
+        # explicitly configured same-provider fallback.
+        fallback_model = "" if model else getattr(
             settings,
             "GEMINI_FALLBACK_MODEL",
             "",
@@ -207,6 +256,7 @@ class GeminiProvider:
                 primary_model,
                 task_type=task_type,
                 research_run=research_run,
+                usage_context=usage_context,
             )
         except errors.ServerError:
             if not fallback_model or fallback_model == primary_model:
@@ -218,6 +268,7 @@ class GeminiProvider:
                 fallback_model,
                 task_type=task_type,
                 research_run=research_run,
+                usage_context=usage_context,
             )
 
 
@@ -237,8 +288,10 @@ class OpenAIProvider:
         *,
         task_type="general",
         research_run=None,
+        model=None,
+        usage_context=None,
     ):
-        model = getattr(settings, "OPENAI_MODEL", "gpt-5.6")
+        model = model or getattr(settings, "OPENAI_MODEL", "gpt-5.6")
         response = self.client.responses.create(
             model=model,
             input=prompt,
@@ -259,5 +312,73 @@ class OpenAIProvider:
             task_type=task_type,
             research_run=research_run,
             usage=getattr(response, "usage", None),
+            usage_context=usage_context,
         )
         return text.strip()
+
+
+
+class GeminiImageProvider:
+    """Generate a single image with Gemini's native image model."""
+
+    def __init__(self):
+        api_key = settings.GEMINI_API_KEY
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is not configured.")
+        self.client = genai.Client(api_key=api_key)
+
+    def generate_image(self, prompt, *, model=None):
+        selected_model = model or getattr(
+            settings, "GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
+        )
+        interaction = self.client.interactions.create(
+            model=selected_model,
+            input=prompt,
+            response_format={
+                "type": "image",
+                "mime_type": "image/png",
+                "aspect_ratio": "4:5",
+                "image_size": "1K",
+            },
+        )
+        output = getattr(interaction, "output_image", None)
+        encoded = getattr(output, "data", None) if output else None
+        if not encoded:
+            raise ValueError("Gemini did not return an image.")
+        try:
+            image_bytes = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Gemini returned an invalid image payload.") from exc
+        _record_image_usage("gemini", selected_model, "carousel_visuals", usage_context)
+        return image_bytes
+
+
+class OpenAIImageProvider:
+    """Generate a single image with OpenAI's Images API."""
+
+    def __init__(self):
+        api_key = settings.OPENAI_API_KEY
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY is not configured.")
+        self.client = OpenAI(api_key=api_key, max_retries=0)
+
+    def generate_image(self, prompt, *, model=None):
+        selected_model = model or getattr(
+            settings, "OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"
+        )
+        response = self.client.images.generate(
+            model=selected_model,
+            prompt=prompt,
+            size="1024x1536",
+            quality="medium",
+            output_format="png",
+        )
+        data = response.data[0].b64_json if response.data else None
+        if not data:
+            raise ValueError("OpenAI did not return an image.")
+        try:
+            image_bytes = base64.b64decode(data, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("OpenAI returned an invalid image payload.") from exc
+        _record_image_usage("openai", selected_model, "carousel_visuals", usage_context)
+        return image_bytes
