@@ -6167,3 +6167,82 @@ footer {
         padding: 1.25rem !important;
     }
 }
+
+
+/* =========================================================
+   RESEARCH DETAIL LAYOUT FIX
+   Keep the research heading and run controls in balanced
+   columns. The previous flex layout allowed the controls
+   column to consume nearly all available width.
+   ========================================================= */
+
+@media (min-width: 768px) {
+    .research-detail-page > .research-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+        align-items: start;
+        column-gap: clamp(1.5rem, 3vw, 2.5rem);
+        row-gap: 1.25rem;
+    }
+
+    .research-detail-page > .research-header > .research-detail-heading {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .research-detail-page .research-detail-header-content {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .research-detail-page .research-detail-title-row h1 {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        line-height: 1.2;
+    }
+
+    .research-detail-page > .research-header > .research-header-actions {
+        min-width: 0;
+        width: 100%;
+        margin-top: 0;
+    }
+
+    .research-detail-page .research-header-actions form,
+    .research-detail-page .research-header-actions .form-select {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .research-detail-page .research-header-actions .alert {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .research-detail-page > .research-header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.25rem;
+    }
+
+    .research-detail-page > .research-header > .research-detail-heading,
+    .research-detail-page > .research-header > .research-header-actions {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .research-detail-page .research-detail-title-row {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .research-detail-page .research-detail-title-row h1 {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        line-height: 1.2;
+    }
+}
