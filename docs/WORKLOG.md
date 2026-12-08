@@ -1085,3 +1085,14 @@ No new application-code behavior or migration is introduced by this documentatio
 - Code and tests are committed on `feature/content-engine-phase-3`.
 - Local focused/full Django tests, system check, migration check and GitHub Actions are pending. No schema change is intended.
 - This slice does not add engagement/monetization fields or social OAuth. It strengthens the profile isolation foundation first.
+
+
+## 8 December 2026 — Phase 3 AI usage attribution audit
+
+- Audited the text usage recorder, provider adapters, content generation service, queued content-generation worker, carousel image-generation service, and content/visual job models on `61c29fc`.
+- Confirmed text token usage is recorded only when provider usage metadata is returned; cost estimation is deliberately nullable when model pricing or cached-token details are incomplete.
+- Confirmed usage records have no direct user, brand, content draft, content-generation job, or visual-job attribution. Research analysis may be linked indirectly through `ResearchRun`.
+- Confirmed image generation is not currently represented in the usage ledger. Each selected slide triggers an individual image-provider request; local recomposition and user uploads do not.
+- Documented the missing attribution, retry/idempotency, historical retention, cost provenance and reconciliation requirements in `docs/phase-3-usage-attribution-audit.md`.
+- No application code, schema, migration, quotas, or billing behavior changed in this audit.
+- Next: design the request-level usage event and context propagation across synchronous generation, queued generation, research analysis and per-slide image jobs; implement with tests before using the ledger for customer-facing spend or entitlements.
