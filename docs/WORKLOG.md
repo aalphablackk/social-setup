@@ -1115,3 +1115,13 @@ No new application-code behavior or migration is introduced by this documentatio
 - Added editable controls for audience stage, engagement action, conversation prompt, monetization fit, conversion destination, conversion note, offer reference and success metric.
 - Added server-side enum and length validation while preserving the existing strategy data during ordinary content edits.
 - Automated regression and browser acceptance remain pending until local and CI verification.
+
+
+## 8 December 2026 — Request-level AI usage attribution
+
+- Extended AI usage records with text/image usage kind, image request count and deletion-safe user, brand, draft and job identifier snapshots.
+- Propagated attribution context through queued text generation and per-slide image generation. Synchronous initial content generation now records owner and selected brand context.
+- Successful image-provider requests create one image usage event; local image composition, typography refresh, upload replacement and export do not create provider usage events.
+- Image cost remains null because the current adapter response path does not provide a verified provider-billed amount. Text cost continues to use the existing conservative estimate only when complete configured token pricing is available.
+- Usage writes remain best-effort and must not break successful generation. This does not yet establish a customer-facing bill, quota or entitlement system.
+- Migration and provider tests are required before this change is accepted. Synchronous regeneration and angle rebuild attribution still need review.

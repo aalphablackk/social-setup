@@ -67,9 +67,20 @@ class AIUsageRecord(models.Model):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
 
+    class UsageKind(models.TextChoices):
+        TEXT = "text", "Text generation"
+        IMAGE = "image", "Image generation"
+
     provider = models.CharField(max_length=20, choices=Provider.choices)
     model_name = models.CharField(max_length=120)
     task_type = models.CharField(max_length=60, default="general")
+    usage_kind = models.CharField(max_length=12, choices=UsageKind.choices, default=UsageKind.TEXT)
+    image_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    user_id_snapshot = models.CharField(max_length=64, blank=True)
+    brand_id_snapshot = models.CharField(max_length=64, blank=True)
+    content_draft_id_snapshot = models.CharField(max_length=64, blank=True)
+    content_generation_job_id_snapshot = models.CharField(max_length=64, blank=True)
+    carousel_visual_job_id_snapshot = models.CharField(max_length=64, blank=True)
     research_run = models.ForeignKey(
         "research.ResearchRun",
         on_delete=models.SET_NULL,

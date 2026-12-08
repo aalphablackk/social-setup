@@ -75,6 +75,11 @@ def execute_content_generation(job_id):
             provider_name=job.provider_name or None,
             model_name=job.model_name or None,
             operation="content_package",
+            usage_context={
+                "user_id": job.owner_id,
+                "brand_id": payload.get("brand_id"),
+                "content_generation_job_id": job.pk,
+            },
         )
         selected = result["ideas"][0]
         with transaction.atomic():
@@ -216,6 +221,12 @@ def execute_carousel_visual_job(job_id):
                 provider_name=provider_name,
                 model_name=model_name,
                 art_direction=art_direction,
+                usage_context={
+                    "user_id": job.owner_id,
+                    "brand_id": draft.brand_id,
+                    "content_draft_id": draft.pk,
+                    "carousel_visual_job_id": job.pk,
+                },
             )
             asset.job = job
             asset.provider_name = provider_name

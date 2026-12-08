@@ -165,14 +165,19 @@ def compose_carousel_slide(
     return output.getvalue()
 
 
-def generate_composed_slide(*, draft, slide, slide_number, slide_count, provider_name, model_name, art_direction):
+def generate_composed_slide(*, draft, slide, slide_number, slide_count, provider_name, model_name, art_direction, usage_context=None):
     prompt = build_slide_prompt(
         draft=draft, slide=slide, slide_number=slide_number, art_direction=art_direction,
     )
     provider = get_ai_image_provider(
         provider_name=provider_name, user=draft.owner, operation="carousel_visuals",
     )
-    generated = provider.generate_image(prompt, model=model_name)
+    if usage_context is None:
+        generated = provider.generate_image(prompt, model=model_name)
+    else:
+        generated = provider.generate_image(
+            prompt, model=model_name, usage_context=usage_context,
+        )
     rendered = compose_carousel_slide(
         generated, draft=draft, slide=slide, slide_number=slide_number,
         slide_count=slide_count, art_direction=art_direction,

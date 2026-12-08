@@ -250,6 +250,10 @@ def content_create(request):
                     provider_name=selected_provider,
                     model_name=selected_model,
                     operation="content_package",
+                    usage_context={
+                        "user_id": request.user.pk,
+                        "brand_id": brand.pk if brand else None,
+                    },
                 )
             except ContentGenerationError as exc:
                 form.add_error(None, str(exc))
