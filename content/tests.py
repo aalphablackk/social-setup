@@ -749,3 +749,85 @@ class ContentLibraryViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Approved")
         self.assertContains(response, "Move to drafts")
+
+
+class EngagementMonetizationEditorTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="strategy-editor", password="pass12345",
+        )
+        self.draft = ContentDraft.objects.create(
+            owner=self.user,
+            title="A useful post",
+            topic="Client onboarding",
+            package={
+                "hook": "A clear hook",
+                "caption": "A helpful caption",
+                "cta": "Tell me your approach",
+                "explanation": "The post teaches a useful lesson.",
+                "presentation": "Use a clear visual.",
+                "claim_notes": "",
+                "carousel": [],
+                "strategy": {
+                    "audience_stage": "problem_aware",
+                    "primary_engagement_action": "comment",
+                    "conversation_prompt": "Which step slows your onboarding down?",
+                    "monetization_fit": "none",
+                    "conversion_destination": "none",
+                    "conversion_note": "Build trust through discussion.",
+                    "offer_reference": "",
+                    "success_metric": "meaningful_replies",
+                },
+            },
+        )
+        self.client.login(username="strategy-editor", password="pass12345")
+
+    def test_detail_and_editor_show_strategy_fields(self):
+        detail = self.client.get(reverse("content:detail", args=[self.draft.pk]))
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "Engagement &amp; growth plan")
+        self.assertContains(detail, "Which step slows your onboarding down?")
+        editor = self.client.get(reverse("content:edit", args=[self.draft.pk]))
+        self.assertEqual(editor.status_code, 200)
+        self.assertContains(editor, 'name="strategy_monetization_fit"')
+        self.assertContains(editor, 'name="strategy_conversation_prompt"')
+
+    def test_strategy_edits_are_validated_and_persisted(self):
+        response = self.client.post(
+            reverse("content:update", args=[self.draft.pk]),
+            {
+                "title": self.draft.title,
+                "hook": "A clear hook",
+                "caption": "A helpful caption",
+                "cta": "Tell me your approach",
+                "explanation": "The post teaches a useful lesson.",
+                "presentation": "Use a clear visual.",
+                "claim_notes": "",
+                "strategy_audience_stage": "solution_aware",
+                "strategy_primary_engagement_action": "save",
+                "strategy_conversation_prompt": "What would you save and revisit?",
+                "strategy_monetization_fit": "none",
+                "strategy_conversion_destination": "none",
+                "strategy_conversion_note": "No direct conversion is intended.",
+                "strategy_offer_reference": "",
+                "strategy_success_metric": "saves",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.draft.refresh_from_db()
+        strategy = self.draft.package["strategy"]
+        self.assertEqual(strategy["audience_stage"], "solution_aware")
+        self.assertEqual(strategy["primary_engagement_action"], "save")
+        self.assertEqual(strategy["success_metric"], "saves")
+
+    def test_unsupported_strategy_value_is_rejected(self):
+        response = self.client.post(
+            reverse("content:update", args=[self.draft.pk]),
+            {
+                "title": self.draft.title,
+                "strategy_audience_stage": "invented_stage",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.package["strategy"]["audience_stage"], "problem_aware")

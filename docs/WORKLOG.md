@@ -1125,3 +1125,10 @@ No new application-code behavior or migration is introduced by this documentatio
 - Image cost remains null because the current adapter response path does not provide a verified provider-billed amount. Text cost continues to use the existing conservative estimate only when complete configured token pricing is available.
 - Usage writes remain best-effort and must not break successful generation. This does not yet establish a customer-facing bill, quota or entitlement system.
 - Migration and provider tests are required before this change is accepted. Synchronous regeneration and angle rebuild attribution still need review.
+
+
+### Strategy editor regression coverage
+
+- Added tests for the saved-draft strategy summary and editor controls.
+- Added persistence coverage for changing audience stage, engagement action, conversation prompt and success metric.
+- Added a negative test confirming unsupported strategy values are rejected without mutating the stored strategy.
