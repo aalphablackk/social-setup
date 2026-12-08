@@ -1107,3 +1107,11 @@ No new application-code behavior or migration is introduced by this documentatio
 - Kept the contract inside the existing package JSON; no schema migration was required.
 - Added regression tests for the no-forced-sales path, invalid strategy enum rejection and prompt guardrails.
 - Remaining acceptance: expose/edit these fields in the saved-draft UI; run focused/full local tests and verify CI on the exact implementation commit. AI usage attribution remains a separate implementation gate and is not claimed complete.
+
+
+### Saved-draft strategy review and editing UI
+
+- Added a strategy summary to the saved-draft review page, including a clear no-guarantees disclaimer.
+- Added editable controls for audience stage, engagement action, conversation prompt, monetization fit, conversion destination, conversion note, offer reference and success metric.
+- Added server-side enum and length validation while preserving the existing strategy data during ordinary content edits.
+- Automated regression and browser acceptance remain pending until local and CI verification.

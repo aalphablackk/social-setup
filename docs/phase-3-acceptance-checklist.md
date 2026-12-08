@@ -332,3 +332,7 @@ Publishing, scheduling, social-account integrations, analytics and rendered vide
 - [ ] A product/service/offer destination is selected only when supported by the selected brand's supplied knowledge or user's brief.
 - [ ] No output invents prices, discounts, affiliate URLs, sponsorships, memberships, testimonials, revenue or platform monetization eligibility.
 - [ ] User can edit strategy metadata on a saved draft and it persists after reopening.
+
+
+- [ ] Saved-draft review visibly presents the strategy contract and its no-guarantees boundary.
+- [ ] Strategy fields can be edited, saved, reopened and validated without changing carousel copy or hashtags.

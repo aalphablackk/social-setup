@@ -459,6 +459,34 @@ def content_update(request, pk):
             })
     package["hashtags"] = cleaned_groups
 
+    strategy = package.get("strategy")
+    if isinstance(strategy, dict):
+        strategy_fields = {
+            "strategy_audience_stage": ("audience_stage", {"unaware", "problem_aware", "solution_aware", "ready_to_act", "community"}),
+            "strategy_primary_engagement_action": ("primary_engagement_action", {"comment", "save", "share", "follow", "dm", "click", "none"}),
+            "strategy_monetization_fit": ("monetization_fit", {"none", "own_product_service", "lead_generation", "affiliate", "sponsorship", "membership", "platform_native"}),
+            "strategy_conversion_destination": ("conversion_destination", {"none", "profile", "website", "dm", "booking", "product_page", "lead_form"}),
+            "strategy_success_metric": ("success_metric", {"meaningful_replies", "comments", "saves", "shares", "profile_visits", "dms", "clicks", "leads", "purchases"}),
+        }
+        for post_key, (field, allowed) in strategy_fields.items():
+            value = request.POST.get(post_key, strategy.get(field, "none")).strip()
+            if value not in allowed:
+                messages.error(request, "Choose a supported engagement and monetization strategy.")
+                return redirect("content:detail", pk=pk)
+            strategy[field] = value
+        for post_key, field in (
+            ("strategy_conversation_prompt", "conversation_prompt"),
+            ("strategy_conversion_note", "conversion_note"),
+            ("strategy_offer_reference", "offer_reference"),
+        ):
+            value = request.POST.get(post_key, strategy.get(field, "")).strip()
+            limit = 180 if field == "offer_reference" else 500
+            if len(value) > limit or (field != "offer_reference" and not value):
+                messages.error(request, "Check the engagement and monetization strategy text.")
+                return redirect("content:detail", pk=pk)
+            strategy[field] = value
+        package["strategy"] = strategy
+
     script = package.get("talking_head")
     if isinstance(script, dict):
         script_fields = {
