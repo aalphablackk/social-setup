@@ -322,3 +322,13 @@ The owner confirmation establishes that the generation workflow is functioning i
 
 ### Scope boundary
 Publishing, scheduling, social-account integrations, analytics and rendered video/voice remain outside Phase 3 and should not block Phase 3 acceptance unless the product scope is explicitly changed.
+
+
+## Engagement and monetization strategy acceptance
+
+- [ ] Every generated package displays audience stage, intended engagement action, meaningful conversation prompt, monetization fit, conversion destination and success metric.
+- [ ] Educational, trust-building and community posts can explicitly choose no monetization and no conversion destination.
+- [ ] Conversation prompts are specific to the post and support genuine replies rather than empty engagement bait.
+- [ ] A product/service/offer destination is selected only when supported by the selected brand's supplied knowledge or user's brief.
+- [ ] No output invents prices, discounts, affiliate URLs, sponsorships, memberships, testimonials, revenue or platform monetization eligibility.
+- [ ] User can edit strategy metadata on a saved draft and it persists after reopening.

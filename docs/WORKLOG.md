@@ -1096,3 +1096,14 @@ No new application-code behavior or migration is introduced by this documentatio
 - Documented the missing attribution, retry/idempotency, historical retention, cost provenance and reconciliation requirements in `docs/phase-3-usage-attribution-audit.md`.
 - No application code, schema, migration, quotas, or billing behavior changed in this audit.
 - Next: design the request-level usage event and context propagation across synchronous generation, queued generation, research analysis and per-slide image jobs; implement with tests before using the ledger for customer-facing spend or entitlements.
+
+
+## 8 December 2026 — Engagement and monetization strategy contract
+
+**Branch:** `feature/content-engine-phase-3`
+
+- Extended generated packages with validated per-post strategy metadata: audience stage, engagement action, meaningful conversation prompt, monetization fit, conversion destination, conversion note, offer reference and success metric.
+- Updated generation instructions to prohibit empty engagement bait and forced sales, and to prohibit fabricated offers, prices, discounts, affiliate links, sponsorships, memberships, customer outcomes, revenue and platform-native eligibility.
+- Kept the contract inside the existing package JSON; no schema migration was required.
+- Added regression tests for the no-forced-sales path, invalid strategy enum rejection and prompt guardrails.
+- Remaining acceptance: expose/edit these fields in the saved-draft UI; run focused/full local tests and verify CI on the exact implementation commit. AI usage attribution remains a separate implementation gate and is not claimed complete.

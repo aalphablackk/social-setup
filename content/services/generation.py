@@ -126,7 +126,38 @@ def _validate_package(data, content_format, *, has_research_context=False):
     package = data.get("package", {})
     if not isinstance(package, dict):
         raise ContentGenerationError("The content package is malformed.")
+    strategy = package.get("strategy", {})
+    if not isinstance(strategy, dict):
+        raise ContentGenerationError("The content strategy is malformed.")
+
+    strategy_choices = {
+        "audience_stage": {"unaware", "problem_aware", "solution_aware", "ready_to_act", "community"},
+        "primary_engagement_action": {"comment", "save", "share", "follow", "dm", "click", "none"},
+        "monetization_fit": {"none", "own_product_service", "lead_generation", "affiliate", "sponsorship", "membership", "platform_native"},
+        "conversion_destination": {"none", "profile", "website", "dm", "booking", "product_page", "lead_form"},
+        "success_metric": {"meaningful_replies", "comments", "saves", "shares", "profile_visits", "dms", "clicks", "leads", "purchases"},
+    }
+    clean_strategy = {}
+    for field, allowed in strategy_choices.items():
+        value = strategy.get(field, "none")
+        if value not in allowed:
+            raise ContentGenerationError(f"Content strategy field '{field}' is unsupported.")
+        clean_strategy[field] = value
+    clean_strategy["conversation_prompt"] = _text(
+        strategy.get("conversation_prompt", "No explicit conversation prompt for this post."),
+        "strategy.conversation_prompt", 500,
+    )
+    clean_strategy["conversion_note"] = _text(
+        strategy.get("conversion_note", "No direct conversion action is intended."),
+        "strategy.conversion_note", 500,
+    )
+    clean_strategy["offer_reference"] = _text(
+        strategy.get("offer_reference", ""),
+        "strategy.offer_reference", 180, required=False,
+    )
+
     clean = {
+        "strategy": clean_strategy,
         "hook": _text(package.get("hook"), "hook", 500),
         "carousel": [],
         "caption": _text(package.get("caption"), "caption", 5000),
@@ -279,6 +310,10 @@ Then develop the strongest coherent package for the supplied topic/brief, and ma
 Use conversational, specific language. A carousel slide must add a new step, not repeat the prior slide. Keep slide headings concise (ideally 3–9 words) and supporting copy focused (usually 1–2 short sentences). Avoid putting a second headline inside the body. Each visual_direction must match the headline and body precisely, including the subject/action and intended emotion. Do not include decorative labels, slide counters, platform names or brand slogans in slide copy unless the user explicitly requests them.
 CAPTION HUMAN-PERSPECTIVE RULE: Write as a thoughtful person speaking to one real audience, not as a generic marketing account. Start from a recognizable situation, tension or practical frustration the audience may experience. Add a clear point of view and a useful takeaway. Use a concrete example only when it is supplied in the brief or supported by the research context. Never invent first-person experience, personal anecdotes, client outcomes, statistics or claims about the author's life. Vary sentence rhythm and keep the voice natural.
 Caption must complement the carousel, add context and perspective, and must not repeat slide copy. CTA must suit the objective without forcing a sale.
+
+ENGAGEMENT AND MONETIZATION STRATEGY:
+Return a strategy object with audience_stage, primary_engagement_action, conversation_prompt, monetization_fit, conversion_destination, conversion_note, offer_reference and success_metric. Choose enum values exactly as shown in the JSON schema. Engagement should invite a specific, useful response tied to the post's actual subject; avoid empty engagement bait such as “comment YES” or “agree?”. The conversation_prompt must be a natural question or invitation the creator can genuinely respond to. Choose primary_engagement_action=none when no explicit engagement request improves the post. Do not force every post to sell: monetization_fit=none and conversion_destination=none are valid and often appropriate for trust, education and community content. If the brand context contains a real product, service, booking route, offer or approved link, align the conversion destination to that supplied information and identify it in offer_reference without inventing details. Never invent prices, discounts, affiliate links, sponsorships, memberships, platform eligibility, revenue, customer results or offers. Use monetization_fit=platform_native only as a strategic possibility; do not imply the account is eligible or connected. conversion_note must explain the role of the conversion or state clearly that no conversion is intended. success_metric must measure the chosen action and must not promise an outcome.
+
 HASHTAG RULE: Return five optional groups using these category keys: niche_topic, audience_community, industry, brand, platform_context. Each group has category, tags (2-6 concise relevant tags without the # symbol) and provenance. For generated suggestions, provenance MUST be "ai_suggested". Use "research_supported" only when the supplied research directly supports the topic relevance. Never use "platform_validated": no live platform hashtag validation is available. Do not claim popularity, reach, volume or trending status. Use brand tags only when a brand name or handle is supplied; do not invent a handle. Avoid generic filler and irrelevant broad tags.
 The talking-head script must communicate the same core idea naturally, not read the slides aloud.
 If format is carousel, include carousel and omit talking_head. If talking_head, include talking_head and use an empty carousel. If both, include both.
@@ -286,6 +321,16 @@ JSON schema:
 {{
  "ideas":[{{"title":"", "angle":"", "audience_tension":"", "why_it_stands_out":"", "brand_fit":""}}],
  "package":{{
+  "strategy":{{
+    "audience_stage":"problem_aware",
+    "primary_engagement_action":"comment",
+    "conversation_prompt":"",
+    "monetization_fit":"none",
+    "conversion_destination":"none",
+    "conversion_note":"",
+    "offer_reference":"",
+    "success_metric":"meaningful_replies"
+  }},
   "hook":"",
   "carousel":[{{"number":1,"heading":"","body":"","visual_direction":""}}],
   "caption":"","hashtags":[{{"category":"niche_topic","tags":[""],"provenance":"ai_suggested"}}],

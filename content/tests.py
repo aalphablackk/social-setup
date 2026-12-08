@@ -182,6 +182,16 @@ class ContentOutputValidationTests(TestCase):
                 "brand_fit": "Relevant",
             }],
             "package": {
+                "strategy": {
+                    "audience_stage": "problem_aware",
+                    "primary_engagement_action": "comment",
+                    "conversation_prompt": "What part of this workflow takes you the most time?",
+                    "monetization_fit": "none",
+                    "conversion_destination": "none",
+                    "conversion_note": "Build trust through a useful discussion.",
+                    "offer_reference": "",
+                    "success_metric": "meaningful_replies",
+                },
                 "hook": "A clear hook", "caption": "Context", "cta": "Share your view",
                 "explanation": "It helps", "presentation": "Use a simple visual",
                 "carousel": [
@@ -203,6 +213,34 @@ class ContentOutputValidationTests(TestCase):
         self.assertEqual(clean["ideas"][0]["title"], "A better AI workflow")
         self.assertEqual(clean["package"]["carousel"][0]["heading"], clean["package"]["hook"])
         self.assertEqual(clean["package"]["carousel"][1]["heading"], "Problem")
+
+    def test_strategy_contract_preserves_engagement_without_forcing_sales(self):
+        strategy = _validate_package(self.valid_payload(), "both")["package"]["strategy"]
+        self.assertEqual(strategy["primary_engagement_action"], "comment")
+        self.assertEqual(strategy["monetization_fit"], "none")
+        self.assertEqual(strategy["conversion_destination"], "none")
+        self.assertIn("workflow", strategy["conversation_prompt"])
+
+    def test_unsupported_strategy_enum_is_rejected(self):
+        payload = self.valid_payload()
+        payload["package"]["strategy"]["monetization_fit"] = "guaranteed_revenue"
+        with self.assertRaisesRegex(ContentGenerationError, "strategy field"):
+            _validate_package(payload, "both")
+
+    def test_strategy_prompt_prohibits_fabricated_offers_and_empty_engagement_bait(self):
+        provider = Mock()
+        provider.generate_text.return_value = json.dumps(self.valid_payload())
+        with patch("content.services.generation.get_ai_provider", return_value=provider):
+            user = User.objects.create_user(username="strategy-prompt-user", password="pass12345")
+            generate_content_package(
+                user=user,
+                brief={"topic": "Better client onboarding", "objective": "engagement",
+                       "platform": "linkedin", "content_format": "both"},
+            )
+        prompt = provider.generate_text.call_args.args[0]
+        self.assertIn("ENGAGEMENT AND MONETIZATION STRATEGY", prompt)
+        self.assertIn("Never invent prices, discounts, affiliate links", prompt)
+        self.assertIn("comment YES", prompt)
 
     def test_double_hyphen_separators_are_removed_from_generated_text(self):
         payload = self.valid_payload()

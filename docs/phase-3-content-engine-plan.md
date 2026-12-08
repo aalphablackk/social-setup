@@ -529,3 +529,10 @@ Evaluate at least these distinct contexts without cross-contamination:
 6. Independent/non-commercial profile: useful conversation and community without forced monetization.
 
 For every scenario, review audience specificity, human voice, factual integrity, platform fit, comment quality, CTA relevance, offer accuracy, profile isolation and cost/usage attribution. A valid JSON response alone is not acceptance.
+
+
+## Engagement and monetization strategy contract
+
+Every generated package carries structured per-post strategy metadata: audience stage, primary engagement action, a meaningful conversation prompt, monetization fit, conversion destination, conversion note, offer reference and success metric. This is a per-post decision, not a mandate to sell on every post. Trust, education and community posts can intentionally choose no monetization or conversion destination. Platform-native monetization may be identified as a strategic possibility only; Workbeam must not imply account eligibility, connection or earnings. Product prices, offers, affiliate links, sponsorships, proof and outcomes must come from user-supplied brand context.
+
+The contract is persisted inside the existing ContentDraft package JSON, so this addition does not require a schema migration. Server-side validation rejects unsupported strategy enum values. The review UI must surface and allow editing of these fields before this capability is considered browser-accepted.
