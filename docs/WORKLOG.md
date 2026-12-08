@@ -1132,3 +1132,11 @@ No new application-code behavior or migration is introduced by this documentatio
 - Added tests for the saved-draft strategy summary and editor controls.
 - Added persistence coverage for changing audience stage, engagement action, conversation prompt and success metric.
 - Added a negative test confirming unsupported strategy values are rejected without mutating the stored strategy.
+
+
+## 8 December 2026 — Consolidated Phase 3 status and owner checklist
+
+- Added `docs/PHASE_3_IMPLEMENTATION_STATUS.md` to consolidate implemented profile isolation, engagement/monetization strategy, usage-attribution foundations, current CI evidence, owner browser checks and merge gates.
+- Inspected the latest push and PR workflow logs for `9179b84`: both Django test jobs failed (249 tests: 1 failure, 2 errors); PostgreSQL queue smoke passed in both.
+- Recorded the exact blockers: undefined `usage_context` in both image adapter methods and a strategy-detail assertion/rendered-ampersand mismatch.
+- Phase 3 is explicitly not signed off. PR #4 remains open/draft/unmerged. The checklist distinguishes code changes already present from runtime and owner acceptance still required.
