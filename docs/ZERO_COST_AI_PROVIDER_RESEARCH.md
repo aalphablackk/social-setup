@@ -1,0 +1,160 @@
+# Zero-Cost AI Provider and Research Alternatives
+
+**Status:** Research and implementation plan  
+**Branch:** `feature/zero-cost-ai-provider-research`  
+**Base branch:** `feature/content-engine-phase-3`  
+**Base commit:** `7d1f4675a5b967244787fce8848666670b691f09`
+
+## Objective
+
+Reduce Workbeam's operating cost for personal use without weakening the existing content-generation workflow or removing providers that already work. Keep Gemini and OpenAI selectable. Add alternative providers and research sources through the existing abstractions. Do not introduce paid fallback behavior.
+
+This phase excludes video generation and any broad redesign or rewrite.
+
+## Existing implementation inspected
+
+The base branch already contains:
+
+- `AIProviderPreference` with account defaults and per-operation overrides.
+- `ai_providers.factory` for resolving text and image providers.
+- Gemini and OpenAI text adapters.
+- Gemini and OpenAI image adapters.
+- `AIUsageRecord` for text token usage and image request counts.
+- A Tavily-backed `WebResearchService`.
+- A carousel visual pipeline that requests one image per slide and composes typography locally.
+
+Important gaps:
+
+- Provider choices and model resolution are currently limited to Gemini and OpenAI.
+- Image requests are recorded with unknown cost; the usage ledger cannot currently demonstrate that image generation is free.
+- Tavily is a separate paid research dependency and is not made free by changing the text model.
+- A local inference endpoint is not automatically reachable from the hosted Workbeam deployment or a phone.
+
+## Device and deployment strategy
+
+Workbeam must remain usable from both desktop and mobile browsers.
+
+1. **Hosted access is the default.** A phone can use the same deployed Workbeam backend and the same account-level provider preferences.
+2. **Local inference is optional.** Ollama or another local OpenAI-compatible runtime can be used when Workbeam is running on the same computer/network, or through a deliberately configured secure remote connection.
+3. **Do not point the hosted production backend at `localhost`.** In production, localhost refers to the serverless instance, not the user's computer.
+4. **No public unauthenticated tunnel.** Any remote bridge to a user's computer must use authentication, TLS, narrow endpoint permissions, rate limits, and explicit user opt-in.
+5. **Mobile fallback.** When the user's computer/local runtime is offline, Workbeam should continue using a selected hosted provider. It must not silently switch to a paid provider.
+
+## Provider candidates
+
+### Text generation
+
+| Candidate | Intended role | Conditions |
+|---|---|---|
+| Existing Gemini | Keep as selectable provider | Verify the selected model and account's actual free-tier eligibility; do not assume every Gemini model is free. |
+| Existing OpenAI | Keep as selectable provider | Explicitly paid unless the account has a separately verified credit/grant; never classify as free by default. |
+| Groq | Optional hosted alternative | Enforce model-specific free-tier quotas; never upgrade or use paid billing. |
+| OpenRouter free models | Optional hosted alternative | Pin only models explicitly identified as free; enforce the current free-tier request limit; never buy credits or route to paid model IDs. |
+| Ollama | Optional local alternative | No per-token API charge, but uses the user's own hardware/electricity and requires local/secure remote connectivity. |
+| FreeLLMAPI | Evaluate as an optional OpenAI/Anthropic-compatible gateway | It is a self-hosted router, not a magically unlimited hosted API. Its documented API uses a local service URL and a unified key. Its actual upstream provider pool, account quotas, reliability, security, and model availability must be verified before use. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. |
+
+### Image generation — unresolved zero-cost gate
+
+Image generation is a separate modality and must be costed separately from text.
+
+- Keep existing Gemini/OpenAI image providers available, but do not label them free.
+- Evaluate Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` as an optional hosted image provider. Cloudflare documents a Workers Free allowance of 10,000 Neurons per day; requests exceeding the free allowance fail on Workers Free, while Workers Paid can incur charges. Some models require paid billing, so the exact selected model and account setup must be verified before enabling it.
+- Do not assume every FLUX model in Cloudflare's catalogue is eligible for the free plan. In particular, do not select partner/third-party models merely because they appear in the catalogue.
+- Evaluate local ComfyUI/Stable Diffusion as an optional local image provider. This avoids inference API charges but depends on hardware, storage, electricity, and secure connectivity from the hosted app.
+- Before an image provider is marked **Free**, verify: model eligibility on Workers Free, whether a payment method is required for account activation, per-image Neuron consumption, daily capacity, image quality at Workbeam's 4:5 carousel size, output format, latency, and terms/licence.
+- Add a hard free-quota guard. Never enable automatic paid upgrade, prepaid credits, or pay-as-you-go fallback.
+- Keep image usage visible in the ledger. Record provider, exact model, dimensions, request count, and known/estimated quota consumption. If exact monetary pricing is not applicable on free usage, display quota consumption and label monetary cost as unknown rather than falsely displaying $0.
+
+**Acceptance requirement:** No image provider is described or configured as zero-cost until the account/model/quota gates above pass. If no hosted provider passes, retain image generation as a manual/local optional workflow rather than silently charging the user.
+
+## Research and social discovery
+
+### Agent Reach
+
+Agent Reach is a local CLI/tool collection, not a hosted Workbeam API. Its documentation describes a read-only research capability and separates channels into default, optional, and experimental states. Some sources need login sessions; X and Instagram are experimental and may break as platforms change.
+
+Proposed integration:
+
+1. Run Agent Reach in a user-controlled research worker, not inside a Vercel request.
+2. Start with sources that work without account cookies (web, GitHub, YouTube metadata/transcripts where available, and other verified default sources).
+3. Treat LinkedIn, Reddit, X, Instagram, Facebook, and other authenticated sources as opt-in connectors with channel health checks and explicit session setup.
+4. Never ask users to paste browser cookies into Workbeam chat or store raw cookies in normal research records.
+5. Normalize collected results into the existing research evidence format: title, URL, source platform, author if available, publication time, excerpt/content, retrieval time, and provenance.
+6. Preserve existing Tavily integration as an optional provider until a tested replacement covers the required web-research quality and source provenance.
+7. Respect site terms, robots/access restrictions, rate limits, and account risk. Agent Reach is read-only; do not add publishing, liking, messaging, or other account actions.
+
+A local Agent Reach worker will not be reachable by a mobile user when the computer is offline. Mobile use therefore needs either a secure, explicitly enabled worker bridge or hosted research connectors that do not depend on the user's computer.
+
+## Development tools (not Workbeam runtime providers)
+
+These tools improve the engineering workflow. They should not be added as production dependencies to the Django application.
+
+- **Ponytail:** evaluate as a Claude Code/Codex coding-agent plugin to reduce unnecessary reads and overbuilt implementations. Treat claimed savings as hypotheses; benchmark on our actual tasks and do not sacrifice security, tests, accessibility, or correctness.
+- **NVIDIA SkillSpector:** use static scanning (`--no-llm`) to inspect third-party skills/plugins before installation. It does not execute the scanned skill and can still query OSV.dev with dependency coordinates. It is a defence-in-depth scanner, not a sandbox.
+- **Lemo-Opuscar:** deferred from this phase per product scope. Revisit video later. Before any commercial product integration, review its current file-level licence: code is MIT, but current style documentation/prompts are CC BY-NC 4.0 with limited film-making permissions and separate licensing requirements for other commercial use.
+
+## Implementation plan
+
+### Phase 1 — provider cost visibility and safety
+
+- [ ] Inventory every text, image, embedding, and research API call in the current branch.
+- [ ] Show per-provider, per-model, per-operation usage and cost/quota status.
+- [ ] Add a free-only selection policy and reject paid model identifiers in that mode.
+- [ ] Make provider availability and quota exhaustion explicit.
+- [ ] Ensure failed/limited free calls do not silently fall back to paid providers.
+- [ ] Add tests for paid-provider blocking, free model allowlists, quota exhaustion, and no silent fallback.
+
+### Phase 2 — text alternatives
+
+- [ ] Add Groq adapter using the existing provider interface.
+- [ ] Add OpenRouter adapter using an explicit free-model allowlist and usage metadata.
+- [ ] Add optional Ollama adapter for local development and user-controlled local deployment.
+- [ ] Evaluate FreeLLMAPI through its OpenAI-compatible endpoint as an optional gateway; do not make it mandatory.
+- [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
+- [ ] Add per-operation provider/model benchmarking using the same prompts and brand context.
+
+### Phase 3 — image alternatives
+
+- [ ] Verify Cloudflare FLUX.1 Schnell free-plan eligibility and no-card/account requirements.
+- [ ] Measure Neuron usage and image quality for Workbeam's 1080x1350 carousel artwork.
+- [ ] Implement the Cloudflare adapter only after the free-plan gate passes.
+- [ ] Evaluate a local ComfyUI adapter as an optional alternative.
+- [ ] Add quota-aware image usage records and tests.
+- [ ] Keep existing Gemini/OpenAI image providers selectable.
+
+### Phase 4 — research alternatives
+
+- [ ] Build an Agent Reach worker integration behind an optional source connector.
+- [ ] Begin with public/default channels and explicit health checks.
+- [ ] Add authenticated/experimental social channels only after security and terms review.
+- [ ] Normalize evidence into existing research models without changing the research UX.
+- [ ] Compare against Tavily for source coverage, freshness, provenance, and reliability before making it a default.
+
+### Phase 5 — development workflow safeguards
+
+- [ ] Trial Ponytail in the coding-agent environment and benchmark token/time/correctness.
+- [ ] Add SkillSpector static scans for new third-party skills/plugins.
+- [ ] Keep these developer tools out of Workbeam runtime dependencies.
+
+## Non-negotiable constraints
+
+- Preserve the existing end-to-end generation workflow and UI.
+- Preserve Gemini and OpenAI as optional providers.
+- Extend existing provider abstractions rather than replacing them.
+- No video work in this phase.
+- No mandatory local-only inference.
+- No payment card, billing activation, paid plan, paid model, prepaid credits, or pay-as-you-go requirement for a provider labelled free.
+- No silent paid fallback.
+- Work only on feature branches; do not modify `main` or `master`.
+- Document every implementation change and its verification evidence.
+- Do not claim implementation or tests are complete until run and recorded.
+
+## References reviewed
+
+- FreeLLMAPI: https://github.com/apollodb/FreeLLMAPI
+- Ponytail: https://github.com/DietrichGebert/ponytail
+- Agent Reach: https://github.com/Panniantong/Agent-Reach
+- NVIDIA SkillSpector: https://github.com/NVIDIA/SkillSpector
+- Lemo-Opuscar: https://github.com/lemomo-ai/lemo-opuscar
+- Cloudflare Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Cloudflare FLUX.1 Schnell: https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
