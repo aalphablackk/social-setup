@@ -35,7 +35,7 @@ Important gaps:
 Workbeam must remain usable from both desktop and mobile browsers.
 
 1. **Hosted access is the default.** A phone can use the same deployed Workbeam backend and the same account-level provider preferences.
-2. **Local inference is optional.** Ollama or another local OpenAI-compatible runtime can be used when Workbeam is running on the same computer/network, or through a deliberately configured secure remote connection.
+2. **Ollama is local-only and conditional.** Show it only when Workbeam positively detects a reachable local Ollama endpoint with at least one usable model. Hide it otherwise. A remote connection is permitted only when the user explicitly configures a secure authenticated bridge; it must never be presented as a hosted provider.
 3. **Do not point the hosted production backend at `localhost`.** In production, localhost refers to the serverless instance, not the user's computer.
 4. **No public unauthenticated tunnel.** Any remote bridge to a user's computer must use authentication, TLS, narrow endpoint permissions, rate limits, and explicit user opt-in.
 5. **Mobile fallback.** When the user's computer/local runtime is offline, Workbeam should continue using a selected hosted provider. It must not silently switch to a paid provider.
@@ -50,7 +50,7 @@ Workbeam must remain usable from both desktop and mobile browsers.
 | Existing OpenAI | Keep as selectable provider | Explicitly paid unless the account has a separately verified credit/grant; never classify as free by default. |
 | Groq | Optional hosted alternative | Enforce model-specific free-tier quotas; never upgrade or use paid billing. |
 | OpenRouter free models | Optional hosted alternative | Pin only models explicitly identified as free; enforce the current free-tier request limit; never buy credits or route to paid model IDs. |
-| Ollama | Optional local alternative | No per-token API charge, but uses the user's own hardware/electricity and requires local/secure remote connectivity. |
+| Ollama | Local-only alternative, shown only when detected | No per-token API charge, but uses the user's hardware/electricity. Hide it when no local endpoint and usable model are reachable. Never let the hosted backend mistake its own `localhost` for the user's machine. |
 | FreeLLMAPI | Evaluate as an optional OpenAI/Anthropic-compatible gateway | It is a self-hosted router, not a magically unlimited hosted API. Its documented API uses a local service URL and a unified key. Its actual upstream provider pool, account quotas, reliability, security, and model availability must be verified before use. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. |
 
 ### Image generation — unresolved zero-cost gate
@@ -65,7 +65,7 @@ Image generation is a separate modality and must be costed separately from text.
 - Add a hard free-quota guard. Never enable automatic paid upgrade, prepaid credits, or pay-as-you-go fallback.
 - Keep image usage visible in the ledger. Record provider, exact model, dimensions, request count, and known/estimated quota consumption. If exact monetary pricing is not applicable on free usage, display quota consumption and label monetary cost as unknown rather than falsely displaying $0.
 
-**Acceptance requirement:** No image provider is described or configured as zero-cost until the account/model/quota gates above pass. If no hosted provider passes, retain image generation as a manual/local optional workflow rather than silently charging the user.
+**Acceptance requirement:** No image provider is described or configured as zero-cost until the account/model/quota gates above pass. In addition, the candidate must meet or exceed the current accepted Gemini/OpenAI image quality in a representative side-by-side benchmark covering composition, realism/style, brand consistency, text-safe space, 1080x1350 output, reliability and latency. If it fails either gate, keep it hidden and preserve the existing image workflow; never trade away the quality the user is already receiving merely to advertise a free provider.
 
 ## Research and social discovery
 
