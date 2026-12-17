@@ -53,6 +53,36 @@ Workbeam must remain usable from both desktop and mobile browsers.
 | Ollama | Local-only alternative, shown only when detected | No per-token API charge, but uses the user's hardware/electricity. Hide it when no local endpoint and usable model are reachable. Never let the hosted backend mistake its own `localhost` for the user's machine. |
 | FreeLLMAPI | **Selectable text-generation provider** alongside Gemini, OpenAI, Groq and OpenRouter | Implement it as a first-class adapter through its OpenAI-compatible API. It must be selectable as the account default and as a per-operation override using the existing provider-preference system. It is a self-hosted router, not a magically unlimited hosted API: configure its base URL and credentials, verify the upstream provider pool, model availability, quotas, reliability and security, and show clear connection/availability status. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. Do not silently fall back to paid providers when its upstream pool is exhausted or unavailable. |
 
+
+
+### Automatic free-first routing policy
+
+Workbeam should choose a provider automatically for normal text-generation operations, while retaining manual provider selection for users who want it.
+
+**Routing principle:** use the best eligible provider that has a verified zero-cost route and remaining free capacity; when it is unavailable, rate-limited, unhealthy, or out of quota, try the next eligible free provider. Never route to a paid provider as an automatic fallback.
+
+The router must not assume that a provider is free merely because its name appears in this document. Eligibility is evaluated at runtime from the configured endpoint, selected model, account/free-tier status where available, quota/rate-limit response, and explicit model allowlists.
+
+Initial candidate priority (subject to live eligibility and model-quality checks):
+
+1. **Ollama** — first when a local endpoint is detected, a usable model is installed, and it passes the task's capability/quality requirements. No inference API charge; local hardware and electricity still apply. Hide it when unavailable.
+2. **FreeLLMAPI** — next when its configured self-hosted gateway is reachable and its selected upstream/model is verified as free with remaining capacity. The gateway itself does not guarantee free upstream inference.
+3. **Groq free-tier models** — use only explicitly eligible free models within current limits.
+4. **OpenRouter free models** — use only pinned/allowlisted free model IDs and only while the account's free request allowance remains.
+5. **Gemini free-tier models** — use only models and accounts whose current free eligibility is verified. Existing Gemini selection remains available manually as well.
+
+This is an initial routing preference, not a claim that these providers always have free capacity. If runtime checks show a higher-ranked provider is unavailable or not actually free, skip it and try the next eligible provider. The router should also consider task capability, output quality, latency, and context limits; it must not choose a technically free model that cannot perform the requested operation adequately.
+
+**Failure handling:**
+- Retry only transient failures, with bounded attempts and backoff; do not loop endlessly.
+- Treat quota/rate-limit responses as provider unavailable for the relevant cooldown window.
+- Record the selected provider/model, attempted fallbacks, reason for each skip/failure, usage, and quota evidence.
+- Do not send the same sensitive prompt to additional providers unless the user has enabled cross-provider fallback and the provider privacy settings permit it.
+- Never auto-select OpenAI or any other paid model in free-first mode. If every eligible free provider fails, stop and explain that no free provider is currently available. The user can explicitly choose a paid provider for that operation if desired.
+- Manual provider overrides remain respected, but free-only mode must reject paid model IDs even when manually configured.
+
+**Research-specific rule:** Agent Reach is the default evidence-collection layer for every research job. It should search the relevant available channels and return sourced evidence. The AI model is only needed for tasks such as summarising, deduplicating, comparing, and synthesising collected evidence; those tasks use the same free-first router. OpenAI is not required by default for research and must never be invoked automatically for research. OpenAI remains available for explicit manual selection in other operations (or explicit user override where policy permits), but is excluded from the automatic free-first chain.
+
 ### Image generation — unresolved zero-cost gate
 
 Image generation is a separate modality and must be costed separately from text.
@@ -100,10 +130,12 @@ These tools improve the engineering workflow. They should not be added as produc
 
 - [ ] Inventory every text, image, embedding, and research API call in the current branch.
 - [ ] Show per-provider, per-model, per-operation usage and cost/quota status.
+- [ ] Add a free-first automatic router with a runtime-verified eligibility list, ordered candidate preferences, health checks, quota/rate-limit cooldowns, bounded retries, and task capability/quality checks.
 - [ ] Add a free-only selection policy and reject paid model identifiers in that mode.
-- [ ] Make provider availability and quota exhaustion explicit.
-- [ ] Ensure failed/limited free calls do not silently fall back to paid providers.
-- [ ] Add tests for paid-provider blocking, free model allowlists, quota exhaustion, and no silent fallback.
+- [ ] Make provider availability, selected fallback, and quota exhaustion explicit in the UI and usage ledger.
+- [ ] Ensure failed/limited free calls never silently fall back to paid providers; stop with a clear message when no eligible free provider remains.
+- [ ] Keep OpenAI out of automatic free-first routing and research defaults; retain it for explicit manual selection.
+- [ ] Add tests for provider ordering, runtime free eligibility, paid-provider blocking, free model allowlists, quota exhaustion, cooldowns, bounded retries, privacy constraints, and no silent paid fallback.
 
 ### Phase 2 — text alternatives
 
@@ -113,6 +145,7 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Implement FreeLLMAPI as a selectable first-class text provider through its OpenAI-compatible endpoint; support account default and per-operation overrides, configurable endpoint/credentials, connection validation, model discovery or explicit model configuration, usage/error reporting, and no paid fallback.
 - [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
 - [ ] Add per-operation provider/model benchmarking using the same prompts and brand context.
+- [ ] Add the free-first router to all supported text operations, with explicit operation-level capability and quality thresholds.
 
 ### Phase 3 — image alternatives
 
@@ -130,7 +163,8 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Begin with public/default channels and explicit per-channel health checks; include all relevant healthy channel evidence in the unified research result.
 - [ ] Add authenticated/experimental social channels only after security and terms review.
 - [ ] Normalize evidence into existing research models without changing the research UX.
-- [ ] Compare against Tavily for source coverage, freshness, provenance, and reliability before making it a default.
+- [ ] Compare against Tavily for source coverage, freshness, provenance, and reliability; Agent Reach remains the default collection layer, with Tavily retained only as a separately configured source fallback while required coverage is validated.
+- [ ] Route research synthesis/summarisation through the free-first text router; do not invoke OpenAI automatically for research.
 
 ### Phase 5 — development workflow safeguards
 
@@ -143,6 +177,9 @@ These tools improve the engineering workflow. They should not be added as produc
 - Preserve the existing end-to-end generation workflow and UI.
 - Preserve Gemini and OpenAI as optional providers.
 - Make FreeLLMAPI a selectable text-generation provider, not merely an internal gateway or research-only candidate.
+- Use a runtime-verified free-first provider chain for automatic text generation, falling through only to other eligible free options.
+- Never automatically invoke OpenAI or another paid provider as a fallback; stop clearly when all free options are unavailable.
+- Do not require OpenAI for research: Agent Reach collects evidence, and synthesis uses the free-first text router.
 - Extend existing provider abstractions rather than replacing them.
 - No video work in this phase.
 - Ollama is shown only when local availability is positively detected; no dead or misleading local provider option.
