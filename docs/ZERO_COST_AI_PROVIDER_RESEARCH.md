@@ -69,21 +69,22 @@ Image generation is a separate modality and must be costed separately from text.
 
 ## Research and social discovery
 
-### Agent Reach
+### Agent Reach — default research capability
 
-Agent Reach is a local CLI/tool collection, not a hosted Workbeam API. Its documentation describes a read-only research capability and separates channels into default, optional, and experimental states. Some sources need login sessions; X and Instagram are experimental and may break as platforms change.
+Agent Reach is a local CLI/tool collection, not a hosted Workbeam API. **It should participate by default in every Workbeam research run**, not appear as an optional provider that users must remember to enable. The research orchestrator should invoke the Agent Reach worker for each research job, use all currently healthy and relevant channels, and include its returned evidence in the unified results. Its documentation describes a read-only research capability and separates channels into default, optional, and experimental states. Some sources need login sessions; X and Instagram are experimental and may break as platforms change.
 
-Proposed integration:
+Integration requirements:
 
-1. Run Agent Reach in a user-controlled research worker, not inside a Vercel request.
-2. Start with sources that work without account cookies (web, GitHub, YouTube metadata/transcripts where available, and other verified default sources).
+1. Run Agent Reach in a dedicated research worker, not inside a Vercel request.
+2. Invoke it automatically for every research run. Select relevant channels based on the research topic and source availability; do not run irrelevant channels just to inflate the source count.
+3. Start with sources that work without account cookies (web, GitHub, YouTube metadata/transcripts where available, and other verified default sources).
 3. Treat LinkedIn, Reddit, X, Instagram, Facebook, and other authenticated sources as opt-in connectors with channel health checks and explicit session setup.
 4. Never ask users to paste browser cookies into Workbeam chat or store raw cookies in normal research records.
 5. Normalize collected results into the existing research evidence format: title, URL, source platform, author if available, publication time, excerpt/content, retrieval time, and provenance.
-6. Preserve existing Tavily integration as an optional provider until a tested replacement covers the required web-research quality and source provenance.
+6. Keep Tavily available as a separate fallback/source adapter during migration, but Agent Reach must be attempted on every research job. If its worker is unavailable or a channel fails, report the unavailable channel and continue with other healthy sources; do not silently imply Agent Reach covered it.
 7. Respect site terms, robots/access restrictions, rate limits, and account risk. Agent Reach is read-only; do not add publishing, liking, messaging, or other account actions.
 
-A local Agent Reach worker will not be reachable by a mobile user when the computer is offline. Mobile use therefore needs either a secure, explicitly enabled worker bridge or hosted research connectors that do not depend on the user's computer.
+A local Agent Reach worker will not be reachable by a mobile user when the computer is offline. Since Workbeam must work from both phone and computer, the preferred deployment is a continuously reachable, secured research worker/connector. A personal-computer worker may be used only when explicitly configured and online; mobile research must still work through the hosted worker. Agent Reach is open source, but source access is not universally free or guaranteed: authenticated channels need user-authorized sessions, experimental channels may fail, and infrastructure/proxy costs must be disclosed.
 
 ## Development tools (not Workbeam runtime providers)
 
@@ -108,7 +109,7 @@ These tools improve the engineering workflow. They should not be added as produc
 
 - [ ] Add Groq adapter using the existing provider interface.
 - [ ] Add OpenRouter adapter using an explicit free-model allowlist and usage metadata.
-- [ ] Add optional Ollama adapter for local development and user-controlled local deployment.
+- [ ] Add Ollama adapter with runtime discovery; display it only when a local endpoint and usable model are reachable, otherwise omit it from provider choices.
 - [ ] Evaluate FreeLLMAPI through its OpenAI-compatible endpoint as an optional gateway; do not make it mandatory.
 - [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
 - [ ] Add per-operation provider/model benchmarking using the same prompts and brand context.
@@ -116,16 +117,17 @@ These tools improve the engineering workflow. They should not be added as produc
 ### Phase 3 — image alternatives
 
 - [ ] Verify Cloudflare FLUX.1 Schnell free-plan eligibility and no-card/account requirements.
-- [ ] Measure Neuron usage and image quality for Workbeam's 1080x1350 carousel artwork.
-- [ ] Implement the Cloudflare adapter only after the free-plan gate passes.
+- [ ] Establish a reference benchmark from the current Gemini/OpenAI image outputs, then measure Neuron usage, visual quality, composition, brand consistency, text-safe space, output dimensions and latency for Workbeam's 1080x1350 carousel artwork.
+- [ ] Do not expose a new image provider unless blind/side-by-side evaluation shows it meets or exceeds the current accepted output quality across a representative test set. If it does not, keep it hidden; never downgrade existing output quality just to claim a free option.
+- [ ] Implement the Cloudflare adapter only after both the free-plan gate and image-quality gate pass.
 - [ ] Evaluate a local ComfyUI adapter as an optional alternative.
-- [ ] Add quota-aware image usage records and tests.
+- [ ] Add quota-aware image usage records and tests, including hard daily limits, visible quota remaining, and fail-closed behavior when quota is exhausted.
 - [ ] Keep existing Gemini/OpenAI image providers selectable.
 
 ### Phase 4 — research alternatives
 
-- [ ] Build an Agent Reach worker integration behind an optional source connector.
-- [ ] Begin with public/default channels and explicit health checks.
+- [ ] Build the Agent Reach worker as a default part of every research run, not an optional user-selected connector.
+- [ ] Begin with public/default channels and explicit per-channel health checks; include all relevant healthy channel evidence in the unified research result.
 - [ ] Add authenticated/experimental social channels only after security and terms review.
 - [ ] Normalize evidence into existing research models without changing the research UX.
 - [ ] Compare against Tavily for source coverage, freshness, provenance, and reliability before making it a default.
@@ -142,7 +144,10 @@ These tools improve the engineering workflow. They should not be added as produc
 - Preserve Gemini and OpenAI as optional providers.
 - Extend existing provider abstractions rather than replacing them.
 - No video work in this phase.
+- Ollama is shown only when local availability is positively detected; no dead or misleading local provider option.
+- Agent Reach is attempted for every research run, with transparent per-channel availability and provenance.
 - No mandatory local-only inference.
+- No image-quality regression compared with the existing accepted Gemini/OpenAI output; free image alternatives stay hidden until they pass the benchmark.
 - No payment card, billing activation, paid plan, paid model, prepaid credits, or pay-as-you-go requirement for a provider labelled free.
 - No silent paid fallback.
 - Work only on feature branches; do not modify `main` or `master`.
