@@ -97,6 +97,30 @@ Image generation is a separate modality and must be costed separately from text.
 
 **Acceptance requirement:** No image provider is described or configured as zero-cost until the account/model/quota gates above pass. In addition, the candidate must meet or exceed the current accepted Gemini/OpenAI image quality in a representative side-by-side benchmark covering composition, realism/style, brand consistency, text-safe space, 1080x1350 output, reliability and latency. If it fails either gate, keep it hidden and preserve the existing image workflow; never trade away the quality the user is already receiving merely to advertise a free provider.
 
+
+### Additional free image-generation candidates
+
+The local and hosted options must be evaluated separately. A local model has no per-image API fee, but it still consumes the user's hardware, electricity, disk space, and time.
+
+| Candidate | Type | Why evaluate it | Constraints / decision |
+|---|---|---|---|
+| **ComfyUI + FLUX.1 schnell** | Local | Strong open-weight image-generation candidate; FLUX.1 schnell is Apache 2.0 and designed for 1–4 inference steps. ComfyUI supports local workflows and API execution. | The model is 12B parameters; full precision is demanding. Evaluate quantized variants and actual GPU VRAM before selecting. Best quality candidate to benchmark, not an assumed fit for every PC. |
+| **ComfyUI + SDXL / SDXL Turbo** | Local | More established, flexible workflows; SDXL Turbo is explicitly included in Stability AI's Community License. Potentially more practical on modest GPUs than full FLUX. | Quality may be below the existing Gemini/OpenAI baseline for some photorealistic/brand-art tasks. Benchmark at the exact 4:5 output size. Check the model-specific license and derivative restrictions. |
+| **ComfyUI + Stable Diffusion 3.5** | Local | Stability AI's current Community License lists the SD3.5 suite and allows individuals/small organisations under the stated USD $1M annual-revenue threshold to self-host. | Higher hardware demand varies by model/variant; verify the exact checkpoint, license and VRAM needs before choosing. |
+| **AI Horde** | Hosted community fallback | Free public image generation, including anonymous access; no model hosting or GPU required by Workbeam. | Volunteer GPU queue, variable wait times and model availability; anonymous requests have lowest priority. Do not use for confidential prompts/assets without an explicit privacy decision. Not suitable as the quality-critical primary generator. |
+| **NVIDIA NIM API Catalog** | Hosted developer testing | NVIDIA Developer Program offers free access to NIM API endpoints for prototyping and downloadable microservices for research/development/testing. | Access is explicitly for prototyping/research/development/testing, not an assumed production entitlement. Confirm each image model is available and allowed before use. |
+| **Cloudflare Workers AI FLUX.1 schnell** | Hosted free-tier candidate | Official pricing lists a daily 10,000-Neuron free allocation. FLUX.1 schnell currently costs 4.80 Neurons per 512×512 tile plus 9.60 Neurons per step. | The free allocation is shared across Workers AI usage. On Workers Free, exceeding the daily allocation causes requests to fail; do not activate paid billing or allow a paid fallback. Calculate actual consumption for Workbeam's output dimensions and steps. |
+
+**Local installation approach:** Use the official ComfyUI Desktop application on Windows as the preferred first evaluation path. ComfyUI also documents portable and CPU-only options, but CPU-only generation should be treated as a compatibility fallback, not a practical high-volume workflow. Current ComfyUI documentation supports multiple GPU vendors and describes low-VRAM/offloading techniques; actual speed and usable resolution still depend on the specific hardware and workflow.
+
+**Model/licensing notes:**
+- FLUX.1 schnell is published under Apache 2.0, including commercial use, subject to the license terms and model card.
+- Stability AI's current Community License covers SDXL Turbo and the SD3.5 suite, with free self-hosting for individuals and organisations below the stated USD $1M annual-revenue threshold. Check exact model and derivative terms.
+- AI Horde is community/volunteer compute, not local inference; requests are assigned to volunteer workers and queue times vary with capacity and priority.
+- NVIDIA's free NIM developer access is for prototyping, research, development and experimentation; do not assume it is a production free tier.
+
+**Recommendation:** Build the local image adapter around ComfyUI's HTTP/API workflow rather than tying Workbeam to one model. First benchmark FLUX.1 schnell (including a quantized build if needed), SDXL Turbo and SD3.5 on the actual computer. Keep the chosen workflow configurable by model and hardware profile. Use Cloudflare FLUX as the preferred hosted free candidate after quota/account verification, with AI Horde only as an explicitly lower-priority optional fallback. Keep all new providers hidden until they pass the same image-quality gate as the existing workflow.
+
 ## Research and social discovery
 
 ### Agent Reach — default research capability
@@ -153,7 +177,9 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Establish a reference benchmark from the current Gemini/OpenAI image outputs, then measure Neuron usage, visual quality, composition, brand consistency, text-safe space, output dimensions and latency for Workbeam's 1080x1350 carousel artwork.
 - [ ] Do not expose a new image provider unless blind/side-by-side evaluation shows it meets or exceeds the current accepted output quality across a representative test set. If it does not, keep it hidden; never downgrade existing output quality just to claim a free option.
 - [ ] Implement the Cloudflare adapter only after both the free-plan gate and image-quality gate pass.
-- [ ] Evaluate a local ComfyUI adapter as an optional alternative.
+- [ ] Evaluate ComfyUI as the local image-generation runtime, with FLUX.1 schnell, SDXL Turbo and SD3.5 as candidate models; select only after detecting the actual GPU/VRAM and benchmarking quality, speed and memory use.
+- [ ] Evaluate AI Horde as an optional hosted community fallback, with queue-time and privacy warnings; never send confidential prompts or assets without explicit permission.
+- [ ] Evaluate NVIDIA NIM image endpoints for prototyping only, not as a production free-tier assumption.
 - [ ] Add quota-aware image usage records and tests, including hard daily limits, visible quota remaining, and fail-closed behavior when quota is exhausted.
 - [ ] Keep existing Gemini/OpenAI image providers selectable.
 
@@ -186,6 +212,7 @@ These tools improve the engineering workflow. They should not be added as produc
 - Agent Reach is attempted for every research run, with transparent per-channel availability and provenance.
 - No mandatory local-only inference.
 - No image-quality regression compared with the existing accepted Gemini/OpenAI output; free image alternatives stay hidden until they pass the benchmark.
+- Local image generation must use a supported, detected hardware profile; CPU-only mode is compatibility-only unless performance tests prove it is usable.
 - No payment card, billing activation, paid plan, paid model, prepaid credits, or pay-as-you-go requirement for a provider labelled free.
 - No silent paid fallback.
 - Work only on feature branches; do not modify `main` or `master`.
