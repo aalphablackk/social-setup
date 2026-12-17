@@ -51,7 +51,7 @@ Workbeam must remain usable from both desktop and mobile browsers.
 | Groq | Optional hosted alternative | Enforce model-specific free-tier quotas; never upgrade or use paid billing. |
 | OpenRouter free models | Optional hosted alternative | Pin only models explicitly identified as free; enforce the current free-tier request limit; never buy credits or route to paid model IDs. |
 | Ollama | Local-only alternative, shown only when detected | No per-token API charge, but uses the user's hardware/electricity. Hide it when no local endpoint and usable model are reachable. Never let the hosted backend mistake its own `localhost` for the user's machine. |
-| FreeLLMAPI | Evaluate as an optional OpenAI/Anthropic-compatible gateway | It is a self-hosted router, not a magically unlimited hosted API. Its documented API uses a local service URL and a unified key. Its actual upstream provider pool, account quotas, reliability, security, and model availability must be verified before use. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. |
+| FreeLLMAPI | **Selectable text-generation provider** alongside Gemini, OpenAI, Groq and OpenRouter | Implement it as a first-class adapter through its OpenAI-compatible API. It must be selectable as the account default and as a per-operation override using the existing provider-preference system. It is a self-hosted router, not a magically unlimited hosted API: configure its base URL and credentials, verify the upstream provider pool, model availability, quotas, reliability and security, and show clear connection/availability status. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. Do not silently fall back to paid providers when its upstream pool is exhausted or unavailable. |
 
 ### Image generation — unresolved zero-cost gate
 
@@ -110,7 +110,7 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Add Groq adapter using the existing provider interface.
 - [ ] Add OpenRouter adapter using an explicit free-model allowlist and usage metadata.
 - [ ] Add Ollama adapter with runtime discovery; display it only when a local endpoint and usable model are reachable, otherwise omit it from provider choices.
-- [ ] Evaluate FreeLLMAPI through its OpenAI-compatible endpoint as an optional gateway; do not make it mandatory.
+- [ ] Implement FreeLLMAPI as a selectable first-class text provider through its OpenAI-compatible endpoint; support account default and per-operation overrides, configurable endpoint/credentials, connection validation, model discovery or explicit model configuration, usage/error reporting, and no paid fallback.
 - [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
 - [ ] Add per-operation provider/model benchmarking using the same prompts and brand context.
 
@@ -142,6 +142,7 @@ These tools improve the engineering workflow. They should not be added as produc
 
 - Preserve the existing end-to-end generation workflow and UI.
 - Preserve Gemini and OpenAI as optional providers.
+- Make FreeLLMAPI a selectable text-generation provider, not merely an internal gateway or research-only candidate.
 - Extend existing provider abstractions rather than replacing them.
 - No video work in this phase.
 - Ollama is shown only when local availability is positively detected; no dead or misleading local provider option.
