@@ -186,6 +186,7 @@ class HostedImageProviderTests(TestCase):
         self.assertEqual(result, b"normalized-image")
         self.assertIn("image.pollinations.ai/prompt/", get.call_args.args[0])
         self.assertNotIn("Authorization", get.call_args.kwargs["headers"])
+        self.assertEqual(get.call_args.kwargs["params"], {"width": 614, "height": 768})
         record.assert_called_once_with("pollinations", "sana", "carousel_visuals", None)
 
 
