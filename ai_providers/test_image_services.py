@@ -1,4 +1,5 @@
 import base64
+import json
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -135,9 +136,10 @@ class HostedImageProviderTests(TestCase):
         self, post, validate, record
     ):
         response = Mock()
-        response.json.return_value = {
+        response.headers = {}
+        response.iter_content.return_value = iter([json.dumps({
             "result": {"image": base64.b64encode(b"image-data").decode("ascii")}
-        }
+        }).encode("utf-8")])
         post.return_value = response
 
         result = CloudflareImageProvider().generate_image("A careful product photograph")
