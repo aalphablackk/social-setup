@@ -1,0 +1,171 @@
+"""Hosted image-generation adapters with explicit free-route boundaries."""
+import base64
+import binascii
+import logging
+import time
+from io import BytesIO
+from urllib.parse import quote
+
+import requests
+from PIL import Image, UnidentifiedImageError
+from django.conf import settings
+
+from ai_providers.services import _record_image_usage
+
+logger = logging.getLogger(__name__)
+MAX_IMAGE_BYTES = 25 * 1024 * 1024
+REQUEST_TIMEOUT = (10, 120)
+
+
+def _validate_image(data):
+    if not isinstance(data, (bytes, bytearray)) or not data or len(data) > MAX_IMAGE_BYTES:
+        raise ValueError("The image provider returned an empty or oversized image.")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            image.verify()
+        with Image.open(BytesIO(data)) as image:
+            if image.width * image.height > 25_000_000:
+                raise ValueError("The image provider returned an image that is too large.")
+            image.load()
+            output = BytesIO()
+            image.convert("RGB").save(output, format="PNG", optimize=True)
+            return output.getvalue()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ValueError("The image provider returned an unreadable image.") from exc
+
+
+class CloudflareImageProvider:
+    """Cloudflare FLUX.1 schnell, enabled only for an explicitly Free-plan account."""
+
+    model_name = "@cf/black-forest-labs/flux-1-schnell"
+
+    def generate_image(self, prompt, *, model=None, usage_context=None):
+        account_id = getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "")
+        token = getattr(settings, "CLOUDFLARE_API_TOKEN", "")
+        if not (
+            account_id and token
+            and getattr(settings, "CLOUDFLARE_WORKERS_FREE_ONLY", False)
+        ):
+            raise ValueError("Cloudflare image generation is not configured for Workers Free.")
+        selected_model = model or self.model_name
+        if selected_model != self.model_name:
+            raise ValueError("Only the verified FLUX.1 schnell model is allowed in free-only mode.")
+        endpoint = (
+            f"https://api.cloudflare.com/client/v4/accounts/{account_id}"
+            f"/ai/run/{self.model_name}"
+        )
+        response = requests.post(
+            endpoint,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={"prompt": prompt, "width": 768, "height": 960, "steps": 4},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        result = (response.json() or {}).get("result") or {}
+        encoded = result.get("image")
+        if not encoded:
+            raise ValueError("Cloudflare did not return an image payload.")
+        try:
+            data = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Cloudflare returned an invalid image payload.") from exc
+        image = _validate_image(data)
+        _record_image_usage("cloudflare", selected_model, "carousel_visuals", usage_context)
+        return image
+
+
+class PollinationsImageProvider:
+    """Pollinations classic public image endpoint, not its credit-based API."""
+
+    model_name = "sana"
+
+    def generate_image(self, prompt, *, model=None, usage_context=None):
+        if not getattr(settings, "POLLINATIONS_CLASSIC_FREE_ENABLED", False):
+            raise ValueError("The Pollinations classic free endpoint is not enabled.")
+        selected_model = model or self.model_name
+        if selected_model != self.model_name:
+            raise ValueError("Only the classic free Pollinations model is allowed.")
+        endpoint = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}"
+        response = requests.get(
+            endpoint,
+            params={"width": 768, "height": 960, "model": self.model_name},
+            headers={"Accept": "image/*", "User-Agent": "Workbeam/1.0"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        image = _validate_image(response.content)
+        _record_image_usage("pollinations", selected_model, "carousel_visuals", usage_context)
+        return image
+
+
+class StableHordeImageProvider:
+    """Community-powered Stable Horde adapter with bounded queue polling."""
+
+    model_name = "stable_diffusion"
+    api_base = "https://stablehorde.net/api/v2"
+
+    def generate_image(self, prompt, *, model=None, usage_context=None):
+        selected_model = model or self.model_name
+        if selected_model != self.model_name:
+            raise ValueError("Only the configured Stable Horde model is allowed.")
+        api_key = getattr(settings, "STABLE_HORDE_API_KEY", "") or "0000000000"
+        headers = {
+            "apikey": api_key,
+            "Client-Agent": "workbeam:0.1.0:contact@workbeam.app",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "prompt": prompt,
+            "params": {
+                "width": 768,
+                "height": 960,
+                "steps": 25,
+                "n": 1,
+                "sampler_name": "k_euler",
+            },
+            "models": [self.model_name],
+            "r2": True,
+        }
+        submitted = requests.post(
+            f"{self.api_base}/generate/async",
+            headers=headers,
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
+        )
+        submitted.raise_for_status()
+        job_id = submitted.json().get("id")
+        if not job_id:
+            raise ValueError("Stable Horde did not return a generation job ID.")
+
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            status_response = requests.get(
+                f"{self.api_base}/generate/check/{job_id}",
+                headers=headers,
+                timeout=(10, 30),
+            )
+            status_response.raise_for_status()
+            status = status_response.json()
+            if status.get("faulted"):
+                raise ValueError("Stable Horde could not complete the image request.")
+            if status.get("done"):
+                break
+            time.sleep(3)
+        else:
+            raise TimeoutError("Stable Horde is taking too long. Try again later.")
+
+        result_response = requests.get(
+            f"{self.api_base}/generate/status/{job_id}",
+            headers=headers,
+            timeout=(10, 45),
+        )
+        result_response.raise_for_status()
+        generations = result_response.json().get("generations") or []
+        image_url = generations[0].get("img") if generations else None
+        if not image_url:
+            raise ValueError("Stable Horde completed without returning an image.")
+        image_response = requests.get(image_url, timeout=REQUEST_TIMEOUT)
+        image_response.raise_for_status()
+        image = _validate_image(image_response.content)
+        _record_image_usage("stable_horde", selected_model, "carousel_visuals", usage_context)
+        return image
