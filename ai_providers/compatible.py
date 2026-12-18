@@ -37,8 +37,21 @@ def configured_free_candidates():
     order = _setting("FREE_AI_PROVIDER_ORDER", "ollama,freellmapi,groq,openrouter,gemini")
     if isinstance(order, str):
         order = [part.strip().lower() for part in order.split(",") if part.strip()]
+    from ai_providers.models import AIProviderSettings
+
+    admin = AIProviderSettings.objects.first()
+    if admin is None:
+        return []
+    admin_enabled = {
+        "gemini": admin.gemini_enabled,
+        "groq": admin.groq_enabled,
+        "openrouter": admin.openrouter_enabled,
+        "freellmapi": admin.freellmapi_enabled,
+        "ollama": admin.ollama_enabled,
+    }
     candidates = []
     for provider in order:
+        if not admin_enabled.get(provider, False):
         if provider not in PROVIDER_CONFIG and provider != "gemini":
             continue
         if provider == "gemini":
@@ -51,12 +64,12 @@ def configured_free_candidates():
         key = _setting(key_name)
         base_url = _setting(base_name)
         if provider == "ollama":
-            base_url = base_url or "http://127.0.0.1:11434/v1"
+            if _setting("VERCEL_DEPLOYMENT", False):
+                continue
             key = key or "ollama"
-            # Local models are only candidates when an explicit model and endpoint are configured.
-            configured = bool(_setting("OLLAMA_MODEL"))
+            configured = bool(_setting("OLLAMA_BASE_URL") and model)
         else:
-            configured = bool(key and base_url)
+            configured = bool(key and base_url and _setting(f"{provider.upper()}_FREE_TIER_CONFIRMED", False))
         if configured and _model_is_allowlisted(provider, model):
             candidates.append((provider, model))
     return candidates
