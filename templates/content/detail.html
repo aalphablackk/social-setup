@@ -232,7 +232,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="col-md-4">
           <label class="form-label small" for="visual-provider">Image provider</label>
           <select id="visual-provider" name="provider" class="form-select form-select-sm" data-visual-provider required>
-            {% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == effective_providers.carousel_visuals %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}
+            {% for image_provider in image_provider_choices %}<option value="{{ image_provider.key }}" data-model="{{ image_provider.model }}" data-cost="{{ image_provider.cost_note }}" {% if image_provider.key == selected_image_preference %}selected{% endif %}>{{ image_provider.label }}</option>{% endfor %}
           </select>
           <div class="form-text">Model: <span data-visual-model>{{ effective_image_model|default:"Provider default" }}</span></div>
           <div class="form-text" data-visual-cost>{{ effective_image_cost_note }}</div>
