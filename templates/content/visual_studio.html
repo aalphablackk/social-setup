@@ -39,7 +39,7 @@
       <form method="post" action="{% url 'content:generate_visuals' draft.pk %}" data-loading-overlay="true" data-loading-title="Creating your carousel visuals" data-loading-copy="Workbeam is generating the selected artwork and composing your slide text." data-loading-text="Queueing visuals...">
         {% csrf_token %}
         <div class="row g-3">
-          <div class="col-md-5"><label class="form-label" for="visual-provider">Image provider</label><select class="form-select" id="visual-provider" name="provider" required>{% for key,label in provider_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-md-5"><label class="form-label" for="visual-provider">Image provider</label><select class="form-select" id="visual-provider" name="provider" required>{% for key,label in provider_choices %}<option value="{{ key }}" {% if selected_image_provider == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
           <div class="col-md-4"><label class="form-label" for="art-direction">Art direction</label><select class="form-select" id="art-direction" name="art_direction">{% for value,label in art_direction_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
           <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Generate selected visuals</button></div>
         </div>
