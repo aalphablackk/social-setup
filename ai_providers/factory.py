@@ -103,10 +103,13 @@ def get_user_provider_preference(user):
     if not user or not getattr(user, "is_authenticated", False):
         raise ValueError("Sign in to manage your AI provider preference.")
 
-    site_default = get_provider_settings().default_provider
+    provider_settings = get_provider_settings()
     preference, _created = AIProviderPreference.objects.get_or_create(
         user=user,
-        defaults={"default_provider": site_default},
+        defaults={
+            "default_provider": provider_settings.default_provider,
+            "default_image_provider": provider_settings.default_image_provider,
+        },
     )
     return preference
 
@@ -171,7 +174,18 @@ def resolve_image_provider_name(*, user=None, operation="carousel_visuals", prov
         )
     else:
         selected = get_provider_settings().default_image_provider
-    if selected not in get_available_image_providers():
+    available = get_available_image_providers()
+    if selected == "auto_free":
+        selected = next(
+            (provider for provider in ("cloudflare", "pollinations", "stable_horde")
+             if provider in available),
+            None,
+        )
+        if selected is None:
+            raise ValueError(
+                "No verified free image provider is currently available. Enable a free provider or choose an existing provider manually."
+            )
+    if selected not in available:
         raise ValueError(
             "The selected image provider is disabled or unavailable. Check its configuration and free-tier eligibility."
         )
