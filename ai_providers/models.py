@@ -6,13 +6,22 @@ from django.db import models
 
 class AIProviderSettings(models.Model):
     class Provider(models.TextChoices):
+        AUTO_FREE = "auto_free", "Automatic (free providers only)"
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
+        FREELLMAPI = "freellmapi", "FreeLLMAPI"
+        OLLAMA = "ollama", "Ollama (local endpoint)"
 
     class ImageProvider(models.TextChoices):
         AUTO_FREE = "auto_free", "Automatic (free providers only)"
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
+        FREELLMAPI = "freellmapi", "FreeLLMAPI"
+        OLLAMA = "ollama", "Ollama"
         CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
         POLLINATIONS = "pollinations", "Pollinations (classic free API)"
         STABLE_HORDE = "stable_horde", "Stable Horde"
@@ -25,6 +34,10 @@ class AIProviderSettings(models.Model):
         default=False,
         help_text="Allow users to select OpenAI.",
     )
+    groq_enabled = models.BooleanField(default=False)
+    openrouter_enabled = models.BooleanField(default=False)
+    freellmapi_enabled = models.BooleanField(default=False)
+    ollama_enabled = models.BooleanField(default=False)
     default_provider = models.CharField(
         max_length=20,
         choices=Provider.choices,
@@ -61,7 +74,7 @@ class AIProviderSettings(models.Model):
     def clean(self):
         super().clean()
 
-        if not self.gemini_enabled and not self.openai_enabled:
+        if not any((self.gemini_enabled, self.openai_enabled, self.groq_enabled, self.openrouter_enabled, self.freellmapi_enabled, self.ollama_enabled)):
             raise ValidationError(
                 "At least one text AI provider must be enabled."
             )
@@ -92,13 +105,14 @@ class AIProviderSettings(models.Model):
                 "Gemini must be enabled to use it as the default."
             )
 
-        if (
-            self.default_provider == self.Provider.OPENAI
-            and not self.openai_enabled
-        ):
-            raise ValidationError(
-                "OpenAI must be enabled to use it as the default."
-            )
+        enabled_text = {
+            "gemini": self.gemini_enabled, "openai": self.openai_enabled,
+            "groq": self.groq_enabled, "openrouter": self.openrouter_enabled,
+            "freellmapi": self.freellmapi_enabled, "ollama": self.ollama_enabled,
+            "auto_free": True,
+        }
+        if not enabled_text.get(self.default_provider, False):
+            raise ValidationError("Enable the selected text provider before making it the default.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
