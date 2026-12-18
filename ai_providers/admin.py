@@ -9,6 +9,10 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
         "default_provider",
         "gemini_enabled",
         "openai_enabled",
+        "default_image_provider",
+        "cloudflare_image_enabled",
+        "pollinations_image_enabled",
+        "stable_horde_image_enabled",
     )
 
     def has_add_permission(self, request):
@@ -31,6 +35,8 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
         "output_tokens",
         "total_tokens",
         "estimated_cost_usd",
+        "quota_units",
+        "image_count",
     )
     list_filter = ("provider", "task_type", "model_name", "created_at")
     search_fields = ("model_name", "task_type")
@@ -44,6 +50,8 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
         "output_tokens",
         "total_tokens",
         "estimated_cost_usd",
+        "quota_units",
+        "image_count",
         "created_at",
     )
 
