@@ -307,3 +307,21 @@ Branch: `feature/public-landing-page-tour`
 - Because the shared component is reused across the landing page, dashboard, mobile navigation and authentication pages, the correction applies consistently wherever that logo appears.
 - Updated the accessible label from "Workbeam dashboard" to "Workbeam home".
 - No route, view, model, or migration changes were required.
+
+
+## AI provider administration visibility — 2026-12-18
+
+### Changes
+- Added explicit Django Admin fieldsets for text generation, image generation, image quality approvals, and read-only usage/quota telemetry.
+- Kept text and image provider configuration separate so enabling one modality does not imply availability in the other.
+- Added regression tests asserting every editable and read-only AIProviderSettings field is included in the admin change form and grouped under the expected section.
+
+### Provider scope clarification
+- The currently implemented text adapters and persisted enablement switches are Gemini and OpenAI.
+- Groq, OpenRouter, FreeLLMAPI and Ollama are documented provider candidates in the zero-cost research plan, not implemented adapters or model fields on this branch. They must not be represented by non-functional admin switches; their adapters, availability checks, preferences, migrations and tests are a separate implementation scope.
+- Image providers currently configured in the model are Gemini, OpenAI, Cloudflare Workers AI, Pollinations and Stable Horde. Cloudflare, Pollinations and Stable Horde remain subject to their existing runtime and quality gates.
+
+### Validation
+- Added `ai_providers/test_admin.py` to cover field inclusion, fieldset grouping and read-only telemetry.
+- GitHub Actions is expected to run the existing Django CI workflow for this feature branch. Local database-backed tests and browser verification remain the project owner's final confirmation.
+- No model or migration changes were made.
