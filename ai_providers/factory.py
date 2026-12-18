@@ -1,7 +1,7 @@
 from django.conf import settings
 
 from ai_providers.models import AIProviderPreference, AIProviderSettings
-from ai_providers.compatible import FreeFirstProvider, OpenAICompatibleProvider, configured_free_candidates
+from ai_providers.compatible import FreeFirstProvider, OpenAICompatibleProvider, configured_free_candidates, ollama_endpoint_available
 from ai_providers.services import (
     GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
 )
@@ -66,7 +66,7 @@ def get_available_providers():
         if key == "auto_free":
             available[key] = label
         elif key == "ollama":
-            if getattr(settings, "OLLAMA_MODEL", "") and getattr(settings, "OLLAMA_BASE_URL", ""):
+            if getattr(settings, "OLLAMA_MODEL", "") and ollama_endpoint_available():
                 available[key] = label
         elif getattr(settings, f"{key.upper()}_API_KEY", "") and getattr(settings, f"{key.upper()}_BASE_URL", ""):
             available[key] = label
