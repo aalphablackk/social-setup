@@ -68,7 +68,11 @@ def get_available_providers():
         elif key == "ollama":
             if getattr(settings, "OLLAMA_MODEL", "") and ollama_endpoint_available():
                 available[key] = label
-        elif getattr(settings, f"{key.upper()}_API_KEY", "") and getattr(settings, f"{key.upper()}_BASE_URL", ""):
+        elif (
+            getattr(settings, f"{key.upper()}_API_KEY", "")
+            and getattr(settings, f"{key.upper()}_BASE_URL", "")
+            and getattr(settings, f"{key.upper()}_MODEL", "")
+        ):
             available[key] = label
         elif key in ("gemini", "openai") and getattr(settings, f"{key.upper()}_API_KEY", ""):
             available[key] = label
