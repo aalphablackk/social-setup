@@ -37,6 +37,8 @@ class AIProviderSettings(models.Model):
         choices=ImageProvider.choices,
         default=ImageProvider.GEMINI,
     )
+    cloudflare_usage_date = models.DateField(null=True, blank=True)
+    cloudflare_neurons_used = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
         verbose_name = "AI provider settings"
@@ -105,6 +107,7 @@ class AIUsageRecord(models.Model):
     task_type = models.CharField(max_length=60, default="general")
     usage_kind = models.CharField(max_length=12, choices=UsageKind.choices, default=UsageKind.TEXT)
     image_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    quota_units = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     user_id_snapshot = models.CharField(max_length=64, blank=True)
     brand_id_snapshot = models.CharField(max_length=64, blank=True)
     content_draft_id_snapshot = models.CharField(max_length=64, blank=True)
