@@ -48,7 +48,7 @@ class AIProviderSettings(models.Model):
     default_image_provider = models.CharField(
         max_length=20,
         choices=ImageProvider.choices,
-        default=ImageProvider.AUTO_FREE,
+        default=ImageProvider.GEMINI,
     )
     cloudflare_usage_date = models.DateField(null=True, blank=True)
     cloudflare_neurons_used = models.DecimalField(max_digits=12, decimal_places=2, default=0)
