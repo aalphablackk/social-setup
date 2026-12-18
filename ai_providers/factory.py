@@ -68,6 +68,7 @@ def get_available_image_providers():
         available["openai"] = "OpenAI"
     if (
         provider_settings.cloudflare_image_enabled
+        and provider_settings.cloudflare_image_quality_approved
         and getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "")
         and getattr(settings, "CLOUDFLARE_API_TOKEN", "")
         and getattr(settings, "CLOUDFLARE_WORKERS_FREE_ONLY", False)
@@ -75,10 +76,11 @@ def get_available_image_providers():
         available["cloudflare"] = "Cloudflare Workers AI"
     if (
         provider_settings.pollinations_image_enabled
+        and provider_settings.pollinations_image_quality_approved
         and getattr(settings, "POLLINATIONS_CLASSIC_FREE_ENABLED", False)
     ):
         available["pollinations"] = "Pollinations (classic free API)"
-    if provider_settings.stable_horde_image_enabled:
+    if provider_settings.stable_horde_image_enabled and provider_settings.stable_horde_image_quality_approved:
         available["stable_horde"] = "Stable Horde"
     return available
 
