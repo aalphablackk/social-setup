@@ -48,6 +48,7 @@ class AgentReachService:
         payload = response.json()
         if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
             raise AgentReachUnavailable("Agent Reach worker returned an invalid response.")
+        self.channel_status = payload.get("channel_status", {}) if isinstance(payload.get("channel_status", {}), dict) else {}
         results = []
         for entry in payload["results"]:
             if not isinstance(entry, dict):
