@@ -1,4 +1,5 @@
 import base64
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -7,6 +8,9 @@ from django.test import TestCase, override_settings
 
 from ai_providers.factory import get_ai_image_provider, get_image_model_name
 from ai_providers.models import AIProviderSettings
+from ai_providers.image_services import (
+    CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
+)
 from ai_providers.services import GeminiImageProvider, OpenAIImageProvider
 
 
@@ -107,3 +111,110 @@ class ImageProviderFactoryTests(TestCase):
                 operation="carousel_visuals",
             )
         self.assertFalse(settings.gemini_enabled)
+
+
+
+class HostedImageProviderTests(TestCase):
+    def setUp(self):
+        self.provider_settings = AIProviderSettings.objects.create()
+
+    @override_settings(
+        CLOUDFLARE_ACCOUNT_ID="account",
+        CLOUDFLARE_API_TOKEN="token",
+        CLOUDFLARE_WORKERS_FREE_ONLY=True,
+        CLOUDFLARE_IMAGE_DAILY_NEURON_LIMIT=9000,
+    )
+    @patch("ai_providers.image_services._record_image_usage")
+    @patch("ai_providers.image_services._validate_image", return_value=b"normalized-image")
+    @patch("ai_providers.image_services.requests.post")
+    def test_cloudflare_flux_uses_verified_request_and_records_quota(
+        self, post, validate, record
+    ):
+        response = Mock()
+        response.json.return_value = {
+            "result": {"image": base64.b64encode(b"image-data").decode("ascii")}
+        }
+        post.return_value = response
+
+        result = CloudflareImageProvider().generate_image("A careful product photograph")
+
+        self.assertEqual(result, b"normalized-image")
+        self.assertEqual(post.call_args.kwargs["json"], {
+            "prompt": "A careful product photograph",
+            "steps": 8,
+        })
+        self.provider_settings.refresh_from_db()
+        self.assertEqual(self.provider_settings.cloudflare_neurons_used, Decimal("96.00"))
+        record.assert_called_once()
+        self.assertEqual(record.call_args.kwargs["quota_units"], Decimal("96.00"))
+
+    @override_settings(
+        CLOUDFLARE_ACCOUNT_ID="account",
+        CLOUDFLARE_API_TOKEN="token",
+        CLOUDFLARE_WORKERS_FREE_ONLY=True,
+        CLOUDFLARE_IMAGE_DAILY_NEURON_LIMIT=50,
+    )
+    @patch("ai_providers.image_services.requests.post")
+    def test_cloudflare_daily_quota_guard_blocks_generation(self, post):
+        with self.assertRaises(RuntimeError):
+            CloudflareImageProvider().generate_image("A test image")
+        post.assert_not_called()
+
+    @override_settings(
+        CLOUDFLARE_ACCOUNT_ID="account",
+        CLOUDFLARE_API_TOKEN="token",
+        CLOUDFLARE_WORKERS_FREE_ONLY=False,
+    )
+    @patch("ai_providers.image_services.requests.post")
+    def test_cloudflare_requires_explicit_free_plan_confirmation(self, post):
+        with self.assertRaises(ValueError):
+            CloudflareImageProvider().generate_image("A test image")
+        post.assert_not_called()
+
+    @override_settings(POLLINATIONS_CLASSIC_FREE_ENABLED=True)
+    @patch("ai_providers.image_services._record_image_usage")
+    @patch("ai_providers.image_services._validate_image", return_value=b"normalized-image")
+    @patch("ai_providers.image_services.requests.get")
+    def test_pollinations_uses_classic_endpoint_without_api_key(
+        self, get, validate, record
+    ):
+        get.return_value = Mock(content=b"image-data")
+        result = PollinationsImageProvider().generate_image("A natural lifestyle photograph")
+        self.assertEqual(result, b"normalized-image")
+        self.assertIn("image.pollinations.ai/prompt/", get.call_args.args[0])
+        self.assertNotIn("Authorization", get.call_args.kwargs["headers"])
+        record.assert_called_once_with("pollinations", "sana", "carousel_visuals", None)
+
+    @override_settings(POLLINATIONS_CLASSIC_FREE_ENABLED=False)
+    @patch("ai_providers.image_services.requests.get")
+    def test_pollinations_disabled_endpoint_is_not_called(self, get):
+        with self.assertRaises(ValueError):
+            PollinationsImageProvider().generate_image("A test image")
+        get.assert_not_called()
+
+    @patch("ai_providers.image_services._record_image_usage")
+    @patch("ai_providers.image_services._validate_image", return_value=b"normalized-image")
+    @patch("ai_providers.image_services.requests.get")
+    @patch("ai_providers.image_services.requests.post")
+    def test_stable_horde_waits_for_result_and_downloads_image(
+        self, post, get, validate, record
+    ):
+        submitted = Mock()
+        submitted.json.return_value = {"id": "job-123"}
+        post.return_value = submitted
+        check = Mock()
+        check.json.return_value = {"done": True, "faulted": False}
+        status = Mock()
+        status.json.return_value = {
+            "generations": [{"img": "https://images.example.test/result.png"}]
+        }
+        image = Mock(content=b"image-data")
+        get.side_effect = [check, status, image]
+
+        result = StableHordeImageProvider().generate_image("A test image")
+
+        self.assertEqual(result, b"normalized-image")
+        self.assertEqual(get.call_count, 3)
+        record.assert_called_once_with(
+            "stable_horde", "worker-selected", "carousel_visuals", None
+        )
