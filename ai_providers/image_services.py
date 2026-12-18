@@ -138,7 +138,7 @@ class PollinationsImageProvider:
 class StableHordeImageProvider:
     """Community-powered Stable Horde adapter with bounded queue polling."""
 
-    model_name = "stable_diffusion"
+    model_name = "worker-selected"
     api_base = "https://stablehorde.net/api/v2"
 
     def generate_image(self, prompt, *, model=None, usage_context=None):
@@ -148,7 +148,7 @@ class StableHordeImageProvider:
         api_key = getattr(settings, "STABLE_HORDE_API_KEY", "") or "0000000000"
         headers = {
             "apikey": api_key,
-            "Client-Agent": "workbeam:0.1.0:contact@workbeam.app",
+            "Client-Agent": "workbeam:1.0.0:github.com/aalphablackk/social-setup",
             "Content-Type": "application/json",
         }
         payload = {
@@ -160,7 +160,6 @@ class StableHordeImageProvider:
                 "n": 1,
                 "sampler_name": "k_euler",
             },
-            "models": [self.model_name],
             "r2": True,
         }
         submitted = requests.post(
