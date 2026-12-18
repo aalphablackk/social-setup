@@ -408,17 +408,20 @@ GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_BASE_URL = config("GROQ_BASE_URL", default="https://api.groq.com/openai/v1")
 GROQ_MODEL = config("GROQ_MODEL", default="")
 GROQ_FREE_MODELS = config("GROQ_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+GROQ_FREE_TIER_CONFIRMED = config("GROQ_FREE_TIER_CONFIRMED", default=False, cast=bool)
 
 OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
 OPENROUTER_BASE_URL = config("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 OPENROUTER_MODEL = config("OPENROUTER_MODEL", default="")
 OPENROUTER_FREE_MODELS = config("OPENROUTER_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+OPENROUTER_FREE_TIER_CONFIRMED = config("OPENROUTER_FREE_TIER_CONFIRMED", default=False, cast=bool)
 OPENROUTER_SITE_URL = config("OPENROUTER_SITE_URL", default="https://workbeam.app")
 
 FREELLMAPI_API_KEY = config("FREELLMAPI_API_KEY", default="")
 FREELLMAPI_BASE_URL = config("FREELLMAPI_BASE_URL", default="")
 FREELLMAPI_MODEL = config("FREELLMAPI_MODEL", default="")
 FREELLMAPI_FREE_MODELS = config("FREELLMAPI_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+FREELLMAPI_FREE_TIER_CONFIRMED = config("FREELLMAPI_FREE_TIER_CONFIRMED", default=False, cast=bool)
 
 OLLAMA_API_KEY = config("OLLAMA_API_KEY", default="")
 OLLAMA_BASE_URL = config("OLLAMA_BASE_URL", default="")
@@ -438,6 +441,7 @@ FREE_AI_PROVIDER_ORDER = config(
 AGENT_REACH_API_URL = config("AGENT_REACH_API_URL", default="")
 AGENT_REACH_API_TOKEN = config("AGENT_REACH_API_TOKEN", default="")
 AGENT_REACH_TIMEOUT_SECONDS = config("AGENT_REACH_TIMEOUT_SECONDS", default=45, cast=int)
+AGENT_REACH_ENABLED_CHANNELS = config("AGENT_REACH_ENABLED_CHANNELS", default="web,github,youtube,bilibili,v2ex", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
 
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
