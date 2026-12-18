@@ -6,7 +6,9 @@ from unittest.mock import Mock, patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
-from ai_providers.factory import get_ai_image_provider, get_image_model_name
+from ai_providers.factory import (
+    get_ai_image_provider, get_image_model_name, get_available_image_providers,
+)
 from ai_providers.models import AIProviderSettings
 from ai_providers.image_services import (
     AutoFreeImageProvider, CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
@@ -262,3 +264,33 @@ class AutomaticFreeImageProviderTests(TestCase):
         provider = AutoFreeImageProvider()
         with self.assertRaises(RuntimeError):
             provider.generate_image("A test image")
+
+
+
+class ImageProviderQualityGateTests(TestCase):
+    @override_settings(
+        CLOUDFLARE_ACCOUNT_ID="account",
+        CLOUDFLARE_API_TOKEN="token",
+        CLOUDFLARE_WORKERS_FREE_ONLY=True,
+        POLLINATIONS_CLASSIC_FREE_ENABLED=True,
+    )
+    def test_hosted_providers_stay_hidden_until_quality_is_approved(self):
+        settings = AIProviderSettings.objects.create(
+            cloudflare_image_enabled=True,
+            pollinations_image_enabled=True,
+            stable_horde_image_enabled=True,
+        )
+        available = get_available_image_providers()
+        self.assertNotIn("cloudflare", available)
+        self.assertNotIn("pollinations", available)
+        self.assertNotIn("stable_horde", available)
+
+        settings.cloudflare_image_quality_approved = True
+        settings.pollinations_image_quality_approved = True
+        settings.stable_horde_image_quality_approved = True
+        settings.save()
+
+        available = get_available_image_providers()
+        self.assertIn("cloudflare", available)
+        self.assertIn("pollinations", available)
+        self.assertIn("stable_horde", available)
