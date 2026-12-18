@@ -273,5 +273,5 @@ class AutoFreeImageProvider:
         if not failures:
             raise RuntimeError("No verified free image provider is currently enabled.")
         raise RuntimeError(
-            "All eligible free image providers failed: " + ", ".join(failures)
+            "No eligible free image provider could complete this request. Check provider availability or choose a provider manually."
         )
