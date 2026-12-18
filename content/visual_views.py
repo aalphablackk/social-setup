@@ -53,7 +53,7 @@ def _validate_visual_request(*, request, draft, provider_name, art_direction):
 
 
 def _queue_visual_job(*, request, draft, slide_numbers, provider_name=None, art_direction=None):
-    selected_provider = resolve_ai_provider_name(
+    selected_provider = resolve_image_provider_name(
         user=request.user,
         operation="carousel_visuals",
         provider_name=provider_name or None,
