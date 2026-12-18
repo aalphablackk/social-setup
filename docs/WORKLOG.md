@@ -1140,3 +1140,13 @@ No new application-code behavior or migration is introduced by this documentatio
 - Inspected the latest push and PR workflow logs for `9179b84`: both Django test jobs failed (249 tests: 1 failure, 2 errors); PostgreSQL queue smoke passed in both.
 - Recorded the exact blockers: undefined `usage_context` in both image adapter methods and a strategy-detail assertion/rendered-ampersand mismatch.
 - Phase 3 is explicitly not signed off. PR #4 remains open/draft/unmerged. The checklist distinguishes code changes already present from runtime and owner acceptance still required.
+
+
+## 18 December 2026 — AI provider admin PR verification and handoff
+
+- Confirmed the working tree was clean and local HEAD matched origin at `1e033168f7640d00d94e4fe6cf0a8a3dc98b48de`.
+- Owner ran the full Django test suite on that commit: 269 tests passed, zero failures; the test database applied `ai_providers.0009_add_groq_openrouter`; Django system checks reported no issues.
+- GitHub Actions workflow run #1014 completed successfully for the PR commit.
+- Corrected the provider-scope record: Groq and OpenRouter adapters are implemented; FreeLLMAPI, Ollama, free-model allowlisting and automatic free-first text routing are not.
+- Recorded the cost-safety limitation: OpenRouter currently defaults to `openai/gpt-oss-120b` and does not enforce a free-only route. Neither Groq nor OpenRouter is guaranteed free by this implementation.
+- Next gate: decide and implement the OpenRouter free-route policy, add paid-model rejection/no-paid-fallback tests, verify Groq's account-specific model eligibility, then run credentialed live smoke tests only after the owner configures secrets. PR #5 remains draft and unmerged pending the agreed scope.
