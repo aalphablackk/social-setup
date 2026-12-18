@@ -33,6 +33,9 @@ class AIProviderSettings(models.Model):
     cloudflare_image_enabled = models.BooleanField(default=False)
     pollinations_image_enabled = models.BooleanField(default=False)
     stable_horde_image_enabled = models.BooleanField(default=False)
+    cloudflare_image_quality_approved = models.BooleanField(default=False)
+    pollinations_image_quality_approved = models.BooleanField(default=False)
+    stable_horde_image_quality_approved = models.BooleanField(default=False)
     default_image_provider = models.CharField(
         max_length=20,
         choices=ImageProvider.choices,
