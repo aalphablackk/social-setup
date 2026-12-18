@@ -37,7 +37,14 @@ class AIProviderPreferenceForm(forms.Form):
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_provider,
         )
-        image_default_choices = [("auto_free", "Automatic (free providers only)"), *image_provider_choices]
+        free_image_available = any(
+            name in self.available_image_providers
+            for name in ("cloudflare", "pollinations", "stable_horde")
+        )
+        image_default_choices = []
+        if free_image_available or preference.default_image_provider == "auto_free":
+            image_default_choices.append(("auto_free", "Automatic (free providers only)"))
+        image_default_choices.extend(image_provider_choices)
         if preference.default_image_provider not in {value for value, _label in image_default_choices}:
             image_default_choices.append((
                 preference.default_image_provider,
@@ -63,7 +70,13 @@ class AIProviderPreferenceForm(forms.Form):
             )
         self.fields["provider_carousel_visuals"] = forms.ChoiceField(
             label="Carousel visuals",
-            choices=[("", "Use default image provider"), ("auto_free", "Automatic (free providers only)"), *image_provider_choices],
+            choices=[
+                ("", "Use default image provider"),
+                *([("auto_free", "Automatic (free providers only)")]
+                  if free_image_available or preference.image_operation_overrides.get("carousel_visuals") == "auto_free"
+                  else []),
+                *image_provider_choices,
+            ],
             required=False,
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.image_operation_overrides.get("carousel_visuals", ""),
