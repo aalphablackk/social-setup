@@ -69,9 +69,15 @@ class AIProviderSettings(models.Model):
             self.ImageProvider.AUTO_FREE: True,
             self.ImageProvider.GEMINI: self.gemini_enabled,
             self.ImageProvider.OPENAI: self.openai_enabled,
-            self.ImageProvider.CLOUDFLARE: self.cloudflare_image_enabled,
-            self.ImageProvider.POLLINATIONS: self.pollinations_image_enabled,
-            self.ImageProvider.STABLE_HORDE: self.stable_horde_image_enabled,
+            self.ImageProvider.CLOUDFLARE: (
+                self.cloudflare_image_enabled and self.cloudflare_image_quality_approved
+            ),
+            self.ImageProvider.POLLINATIONS: (
+                self.pollinations_image_enabled and self.pollinations_image_quality_approved
+            ),
+            self.ImageProvider.STABLE_HORDE: (
+                self.stable_horde_image_enabled and self.stable_horde_image_quality_approved
+            ),
         }
         if not image_enabled.get(self.default_image_provider, False):
             raise ValidationError({
