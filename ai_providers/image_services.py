@@ -2,6 +2,7 @@
 import base64
 import binascii
 import logging
+import json
 import time
 from datetime import timedelta
 from decimal import Decimal
@@ -22,6 +23,34 @@ from ai_providers.services import _record_image_usage
 logger = logging.getLogger(__name__)
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
 REQUEST_TIMEOUT = (10, 120)
+
+
+def _read_bounded_response(response, *, max_bytes=MAX_IMAGE_BYTES):
+    """Read an HTTP response incrementally and reject oversized payloads."""
+    content_length = response.headers.get("Content-Length") if hasattr(response, "headers") else None
+    if content_length:
+        try:
+            if int(content_length) > max_bytes:
+                raise ValueError("The image provider returned an oversized response.")
+        except ValueError as exc:
+            if "oversized" in str(exc):
+                raise
+    chunks = []
+    total = 0
+    try:
+        iterator = response.iter_content(chunk_size=64 * 1024) if callable(getattr(response, "iter_content", None)) else (getattr(response, "content", b""),)
+        for chunk in iterator:
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("The image provider returned an oversized response.")
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        close = getattr(response, "close", None)
+        if callable(close):
+            close()
 
 
 def _validate_image(data):
@@ -94,9 +123,10 @@ class CloudflareImageProvider:
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             json={"prompt": prompt, "steps": self.steps},
             timeout=REQUEST_TIMEOUT,
+            stream=True,
         )
         response.raise_for_status()
-        result = (response.json() or {}).get("result") or {}
+        result = (json.loads(_read_bounded_response(response)) or {}).get("result") or {}
         encoded = result.get("image")
         if not encoded:
             raise ValueError("Cloudflare did not return an image payload.")
@@ -141,9 +171,10 @@ class PollinationsImageProvider:
             params={"width": 614, "height": 768},
             headers={"Accept": "image/*", "User-Agent": "Workbeam/1.0"},
             timeout=REQUEST_TIMEOUT,
+            stream=True,
         )
         response.raise_for_status()
-        image = _validate_image(response.content)
+        image = _validate_image(_read_bounded_response(response))
         _record_image_usage("pollinations", selected_model, "carousel_visuals", usage_context)
         return image
 
@@ -168,7 +199,7 @@ class StableHordeImageProvider:
             if parsed.scheme != "https" or not allowed_host or parsed.port not in (None, 443):
                 raise ValueError("Stable Horde returned an image URL outside the approved HTTPS hosts.")
             response = requests.get(
-                current_url, timeout=REQUEST_TIMEOUT, allow_redirects=False
+                current_url, timeout=REQUEST_TIMEOUT, allow_redirects=False, stream=True
             )
             if response.is_redirect:
                 location = response.headers.get("Location")
@@ -177,7 +208,7 @@ class StableHordeImageProvider:
                 current_url = urljoin(current_url, location)
                 continue
             response.raise_for_status()
-            return response.content
+            return _read_bounded_response(response)
         raise ValueError("Stable Horde returned too many image redirects.")
 
     def generate_image(self, prompt, *, model=None, usage_context=None):
