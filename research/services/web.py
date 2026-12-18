@@ -68,7 +68,7 @@ class WebResearchService:
                     or result.get("content", "")
                 ),
                 "published_at": result.get("published_date"),
-                "metadata": {"score": result.get("score")},
+                "metadata": {"score": result.get("score"), "collector": "tavily"},
             })
 
         return results
@@ -209,7 +209,8 @@ class WebResearchService:
                     max_results=results_per_query,
                     include_domains=include_domains if include_domains and not general_source else None,
                 )
-                self.collection_status["agent_reach"] = "available"
+                self.collection_status["agent_reach"] = "available" if results else "no_results"
+                self.collection_status["channels"] = getattr(self.agent_reach, "channel_status", {})
             except Exception as exc:
                 self.collection_status["agent_reach"] = "unavailable"
                 logger.warning("Agent Reach collection unavailable (%s).", type(exc).__name__)
