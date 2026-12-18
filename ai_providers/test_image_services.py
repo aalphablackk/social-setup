@@ -226,7 +226,7 @@ class AutomaticFreeImageProviderTests(TestCase):
     @patch("ai_providers.factory.get_available_image_providers", return_value={
         "cloudflare": "Cloudflare", "pollinations": "Pollinations", "stable_horde": "Stable Horde",
     })
-    @patch("ai_providers.factory.IMAGE_PROVIDERS")
+    @patch("ai_providers.factory.IMAGE_PROVIDERS", new_callable=dict)
     def test_tries_next_free_provider_after_failure(
         self, provider_classes, available, model_name
     ):
