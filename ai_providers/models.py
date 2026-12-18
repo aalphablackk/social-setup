@@ -43,10 +43,6 @@ class AIProviderSettings(models.Model):
     openrouter_enabled = models.BooleanField(default=False)
     freellmapi_enabled = models.BooleanField(default=False)
     ollama_enabled = models.BooleanField(default=False)
-    groq_enabled = models.BooleanField(default=False)
-    openrouter_enabled = models.BooleanField(default=False)
-    freellmapi_enabled = models.BooleanField(default=False)
-    ollama_enabled = models.BooleanField(default=False)
     default_provider = models.CharField(
         max_length=20,
         choices=Provider.choices,
