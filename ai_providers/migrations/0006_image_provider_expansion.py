@@ -43,6 +43,22 @@ def migrate_carousel_visual_overrides(apps, schema_editor):
 
 
 
+def reverse_migrate_carousel_visual_overrides(apps, schema_editor):
+    Preference = apps.get_model("ai_providers", "AIProviderPreference")
+    for preference in Preference.objects.all().iterator():
+        image_overrides = dict(preference.image_operation_overrides or {})
+        image_provider = image_overrides.pop("carousel_visuals", None)
+        if image_provider:
+            text_overrides = dict(preference.operation_overrides or {})
+            text_overrides["carousel_visuals"] = image_provider
+            preference.operation_overrides = text_overrides
+            preference.image_operation_overrides = image_overrides
+            preference.save(update_fields=[
+                "image_operation_overrides", "operation_overrides"
+            ])
+
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -118,7 +134,7 @@ class Migration(migrations.Migration):
         ),
         migrations.RunPython(
             migrate_carousel_visual_overrides,
-            migrations.RunPython.noop,
+            reverse_migrate_carousel_visual_overrides,
         ),
         migrations.AddField(
             model_name="aiusagerecord",
