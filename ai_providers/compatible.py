@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 PROVIDER_CONFIG = {
     "groq": ("GROQ_API_KEY", "GROQ_BASE_URL", "GROQ_MODEL"),
     "openrouter": ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "OPENROUTER_MODEL"),
-    "freellmapi": ("FREELMAPI_API_KEY", "FREELMAPI_BASE_URL", "FREELMAPI_MODEL"),
+    "freellmapi": ("FREELLMAPI_API_KEY", "FREELLMAPI_BASE_URL", "FREELLMAPI_MODEL"),
     "ollama": ("OLLAMA_API_KEY", "OLLAMA_BASE_URL", "OLLAMA_MODEL"),
 }
 
@@ -119,7 +119,7 @@ class OpenAICompatibleProvider:
             json={
                 "model": selected_model,
                 "messages": [{"role": "user", "content": prompt}],
-                "response_format": {"type": "json_object"},
+                **({"response_format": {"type": "json_object"}} if self.provider != "freellmapi" else {}),
             },
             timeout=(8, 90),
         )
