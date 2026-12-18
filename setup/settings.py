@@ -430,6 +430,7 @@ OLLAMA_FREE_MODELS = config("OLLAMA_FREE_MODELS", default="", cast=lambda value:
 
 GEMINI_FREE_TIER_CONFIRMED = config("GEMINI_FREE_TIER_CONFIRMED", default=False, cast=bool)
 GEMINI_FREE_MODELS = config("GEMINI_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+FREE_AI_CROSS_PROVIDER_FALLBACK_ENABLED = config("FREE_AI_CROSS_PROVIDER_FALLBACK_ENABLED", default=False, cast=bool)
 FREE_AI_PROVIDER_ORDER = config(
     "FREE_AI_PROVIDER_ORDER",
     default="ollama,freellmapi,groq,openrouter,gemini",
