@@ -39,7 +39,7 @@ class AIProviderPreferenceForm(forms.Form):
         )
         self.fields["default_image_provider"] = forms.ChoiceField(
             label="Default image provider",
-            choices=image_provider_choices or [
+            choices=[("auto_free", "Automatic (free providers only)"), *image_provider_choices] or [
                 (preference.default_image_provider, preference.default_image_provider.title())
             ],
             required=bool(image_provider_choices),
@@ -59,7 +59,7 @@ class AIProviderPreferenceForm(forms.Form):
             )
         self.fields["provider_carousel_visuals"] = forms.ChoiceField(
             label="Carousel visuals",
-            choices=[("", "Use default image provider"), *image_provider_choices],
+            choices=[("", "Use default image provider"), ("auto_free", "Automatic (free providers only)"), *image_provider_choices],
             required=False,
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.image_operation_overrides.get("carousel_visuals", ""),
