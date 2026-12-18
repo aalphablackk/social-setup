@@ -4,8 +4,6 @@ Free eligibility is configuration-backed, not inferred from a provider brand.
 Only explicitly allowlisted model IDs can enter automatic free routing.
 """
 import logging
-from urllib.parse import urljoin
-
 import requests
 from django.conf import settings
 
@@ -30,6 +28,17 @@ def _model_is_allowlisted(provider, model):
     if isinstance(values, str):
         values = [part.strip() for part in values.split(",") if part.strip()]
     return bool(model and model in set(values))
+
+
+def ollama_endpoint_available():
+    base_url = _setting("OLLAMA_BASE_URL")
+    if not base_url or _setting("VERCEL_DEPLOYMENT", False):
+        return False
+    try:
+        response = requests.get(base_url.rstrip("/") + "/models", timeout=(1, 2))
+        return response.status_code == 200
+    except requests.RequestException:
+        return False
 
 
 def configured_free_candidates():
@@ -68,7 +77,7 @@ def configured_free_candidates():
             if _setting("VERCEL_DEPLOYMENT", False):
                 continue
             key = key or "ollama"
-            configured = bool(_setting("OLLAMA_BASE_URL") and model)
+            configured = bool(model and ollama_endpoint_available())
         else:
             configured = bool(key and base_url and _setting(f"{provider.upper()}_FREE_TIER_CONFIRMED", False))
         if configured and _model_is_allowlisted(provider, model):
