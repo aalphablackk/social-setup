@@ -302,8 +302,13 @@ class ResearchRun(models.Model):
     provider = models.CharField(
         max_length=20,
         choices=[
+            ("auto_free", "Automatic (free providers only)"),
             ("gemini", "Google Gemini"),
             ("openai", "OpenAI"),
+            ("groq", "Groq"),
+            ("openrouter", "OpenRouter"),
+            ("freellmapi", "FreeLLMAPI"),
+            ("ollama", "Ollama"),
         ],
         default="gemini",
         help_text="AI provider used for this research run.",
@@ -322,6 +327,12 @@ class ResearchRun(models.Model):
     tavily_request_count = models.PositiveIntegerField(
         default=0,
         help_text="Number of Tavily search requests attempted for this run.",
+    )
+
+    collection_status = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Per-run collector availability and fallback provenance; never stores credentials or cookies.",
     )
 
     result_count = models.PositiveIntegerField(default=0)
