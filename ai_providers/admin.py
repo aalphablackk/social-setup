@@ -13,6 +13,9 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
         "cloudflare_image_enabled",
         "pollinations_image_enabled",
         "stable_horde_image_enabled",
+        "cloudflare_image_quality_approved",
+        "pollinations_image_quality_approved",
+        "stable_horde_image_quality_approved",
         "cloudflare_neurons_used",
         "cloudflare_usage_date",
     )
