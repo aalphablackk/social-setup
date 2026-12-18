@@ -274,7 +274,11 @@ class AutoFreeImageProvider:
                     prompt, model=selected_model, usage_context=usage_context
                 )
                 self.last_provider_name = provider_name
-                self.last_model_name = getattr(provider, "last_model_name", selected_model)
+                actual_model = getattr(provider, "last_model_name", None)
+                self.last_model_name = (
+                    actual_model if isinstance(actual_model, str) and actual_model
+                    else selected_model
+                )
                 return image
             except Exception as exc:
                 failures.append(f"{provider_name}:{type(exc).__name__}")
