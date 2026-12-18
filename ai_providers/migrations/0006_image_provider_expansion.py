@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
                     ("pollinations", "Pollinations (classic free API)"),
                     ("stable_horde", "Stable Horde"),
                 ],
-                default="auto_free",
+                default="gemini",
                 max_length=20,
             ),
         ),
