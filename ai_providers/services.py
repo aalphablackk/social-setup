@@ -318,6 +318,58 @@ class OpenAIProvider:
         return text.strip()
 
 
+class OpenAICompatibleProvider:
+    """Adapter for OpenAI-compatible hosted text APIs (Groq and OpenRouter)."""
+
+    def __init__(self, provider_name):
+        self.provider_name = provider_name
+        prefix = provider_name.upper()
+        api_key = getattr(settings, f"{prefix}_API_KEY", "")
+        base_url = getattr(settings, f"{prefix}_BASE_URL", "")
+        if not api_key:
+            raise ValueError(f"{prefix}_API_KEY is not configured.")
+        if not base_url:
+            raise ValueError(f"{prefix}_BASE_URL is not configured.")
+        self.client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0)
+
+    def generate_text(
+        self, prompt, *, task_type="general", research_run=None,
+        model=None, usage_context=None,
+    ):
+        prefix = self.provider_name.upper()
+        selected_model = model or getattr(settings, f"{prefix}_MODEL", "")
+        if not selected_model:
+            raise ValueError(f"{prefix}_MODEL is not configured.")
+        response = self.client.chat.completions.create(
+            model=selected_model,
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
+        )
+        message = response.choices[0].message if response.choices else None
+        text = getattr(message, "content", None) if message else None
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"{self.provider_name} returned an empty response.")
+        _record_usage(
+            provider=self.provider_name,
+            model=selected_model,
+            task_type=task_type,
+            research_run=research_run,
+            usage=getattr(response, "usage", None),
+            usage_context=usage_context,
+        )
+        return text.strip()
+
+
+class GroqProvider(OpenAICompatibleProvider):
+    def __init__(self):
+        super().__init__("groq")
+
+
+class OpenRouterProvider(OpenAICompatibleProvider):
+    def __init__(self):
+        super().__init__("openrouter")
+
+
 
 class GeminiImageProvider:
     """Generate a single image with Gemini's native image model."""
