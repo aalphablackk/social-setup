@@ -12,6 +12,7 @@ from ai_providers.factory import (
 from ai_providers.models import AIProviderSettings
 from ai_providers.image_services import (
     AutoFreeImageProvider, CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
+    _read_bounded_response,
 )
 from ai_providers.services import GeminiImageProvider, OpenAIImageProvider
 
@@ -316,3 +317,33 @@ class ImageProviderQualityGateTests(TestCase):
     def test_horde_is_not_automatic_fallback_without_privacy_opt_in(self, available):
         with self.assertRaises(RuntimeError):
             AutoFreeImageProvider().generate_image("A private brand campaign concept")
+
+
+class BoundedImageResponseTests(TestCase):
+    class Response:
+        headers = {}
+        def __init__(self, chunks, headers=None):
+            self.chunks = chunks
+            self.headers = headers or {}
+            self.closed = False
+        def iter_content(self, chunk_size):
+            yield from self.chunks
+        def close(self):
+            self.closed = True
+
+    def test_reads_response_in_chunks_and_closes_it(self):
+        response = self.Response([b"abc", b"def"])
+        self.assertEqual(_read_bounded_response(response, max_bytes=6), b"abcdef")
+        self.assertTrue(response.closed)
+
+    def test_rejects_oversized_content_length_before_reading(self):
+        response = self.Response([b"abc"], headers={"Content-Length": "11"})
+        with self.assertRaisesRegex(ValueError, "oversized"):
+            _read_bounded_response(response, max_bytes=10)
+        self.assertTrue(response.closed)
+
+    def test_rejects_stream_that_exceeds_limit_and_closes_it(self):
+        response = self.Response([b"123456", b"78901"])
+        with self.assertRaisesRegex(ValueError, "oversized"):
+            _read_bounded_response(response, max_bytes=10)
+        self.assertTrue(response.closed)
