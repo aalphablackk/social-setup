@@ -9,6 +9,13 @@ class AIProviderSettings(models.Model):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
 
+    class ImageProvider(models.TextChoices):
+        GEMINI = "gemini", "Google Gemini"
+        OPENAI = "openai", "OpenAI"
+        CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
+        POLLINATIONS = "pollinations", "Pollinations (classic free API)"
+        STABLE_HORDE = "stable_horde", "Stable Horde"
+
     gemini_enabled = models.BooleanField(
         default=True,
         help_text="Allow users to select Google Gemini.",
@@ -22,6 +29,14 @@ class AIProviderSettings(models.Model):
         choices=Provider.choices,
         default=Provider.GEMINI,
     )
+    cloudflare_image_enabled = models.BooleanField(default=False)
+    pollinations_image_enabled = models.BooleanField(default=False)
+    stable_horde_image_enabled = models.BooleanField(default=False)
+    default_image_provider = models.CharField(
+        max_length=20,
+        choices=ImageProvider.choices,
+        default=ImageProvider.GEMINI,
+    )
 
     class Meta:
         verbose_name = "AI provider settings"
@@ -32,8 +47,19 @@ class AIProviderSettings(models.Model):
 
         if not self.gemini_enabled and not self.openai_enabled:
             raise ValidationError(
-                "At least one AI provider must be enabled."
+                "At least one text AI provider must be enabled."
             )
+        image_enabled = {
+            self.ImageProvider.GEMINI: self.gemini_enabled,
+            self.ImageProvider.OPENAI: self.openai_enabled,
+            self.ImageProvider.CLOUDFLARE: self.cloudflare_image_enabled,
+            self.ImageProvider.POLLINATIONS: self.pollinations_image_enabled,
+            self.ImageProvider.STABLE_HORDE: self.stable_horde_image_enabled,
+        }
+        if not image_enabled.get(self.default_image_provider, False):
+            raise ValidationError({
+                "default_image_provider": "Enable the selected image provider before making it the default."
+            })
 
         if (
             self.default_provider == self.Provider.GEMINI
@@ -66,6 +92,9 @@ class AIUsageRecord(models.Model):
     class Provider(models.TextChoices):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
+        POLLINATIONS = "pollinations", "Pollinations"
+        STABLE_HORDE = "stable_horde", "Stable Horde"
 
     class UsageKind(models.TextChoices):
         TEXT = "text", "Text generation"
@@ -133,6 +162,16 @@ class AIProviderPreference(models.Model):
         choices=AIProviderSettings.Provider.choices,
         default=AIProviderSettings.Provider.GEMINI,
     )
+    default_image_provider = models.CharField(
+        max_length=20,
+        choices=AIProviderSettings.ImageProvider.choices,
+        default=AIProviderSettings.ImageProvider.GEMINI,
+    )
+    image_operation_overrides = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Optional image-provider overrides keyed by image operation.",
+    )
     operation_overrides = models.JSONField(
         default=dict,
         blank=True,
@@ -158,7 +197,16 @@ class AIProviderPreference(models.Model):
         invalid_providers = set(self.operation_overrides.values()) - allowed_providers
         if invalid_providers:
             raise ValidationError({
-                "operation_overrides": "Choose Gemini or OpenAI for every override."
+                "operation_overrides": "Choose a text provider for every text override."
+            })
+        if not isinstance(self.image_operation_overrides, dict):
+            raise ValidationError({"image_operation_overrides": "Image overrides must be an object."})
+        allowed_image_providers = {
+            value for value, _label in AIProviderSettings.ImageProvider.choices
+        }
+        if set(self.image_operation_overrides.values()) - allowed_image_providers:
+            raise ValidationError({
+                "image_operation_overrides": "Choose a supported image provider for every image override."
             })
 
     def save(self, *args, **kwargs):
