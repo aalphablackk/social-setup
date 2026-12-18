@@ -182,4 +182,12 @@ def generate_composed_slide(*, draft, slide, slide_number, slide_count, provider
         generated, draft=draft, slide=slide, slide_number=slide_number,
         slide_count=slide_count, art_direction=art_direction,
     )
-    return generated, rendered, hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    actual_provider = getattr(provider, "last_provider_name", provider_name)
+    actual_model = getattr(provider, "last_model_name", model_name)
+    return (
+        generated,
+        rendered,
+        hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+        actual_provider,
+        actual_model,
+    )
