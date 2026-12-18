@@ -13,10 +13,12 @@ from brands.models import Brand
 from research.models import ResearchFinding
 from ai_providers.factory import (
     get_available_providers,
+    get_available_image_providers,
     get_provider_model_name,
     get_user_provider_preference,
     get_image_model_name,
     resolve_ai_provider_name,
+    resolve_image_provider_name,
 )
 from .forms import ContentBriefForm
 from .models import ContentDraft, ContentDraftResearchSource, CarouselVisualJob, CarouselSlideAsset
@@ -300,39 +302,62 @@ def content_detail(request, pk):
     )
     preference = get_user_provider_preference(request.user)
     provider_choices = list(get_available_providers().items())
-    image_provider_choices = []
-    for provider_key, provider_label in provider_choices:
-        try:
-            image_model = get_image_model_name(provider_key)
-        except ValueError:
-            image_model = ""
-        if provider_key == "gemini" and image_model == "gemini-3.1-flash-image":
+    image_provider_choices = [{
+        "key": "auto_free",
+        "label": "Automatic (free providers only)",
+        "model": "Cloudflare → Pollinations → Stable Horde",
+        "cost_note": "Uses eligible free providers only. No automatic paid fallback.",
+    }]
+    image_provider_labels = get_available_image_providers()
+    for provider_key, provider_label in image_provider_labels.items():
+        image_model = get_image_model_name(provider_key)
+        if provider_key == "cloudflare":
             cost_note = (
-                "Paid Standard API tier (no free tier for this model): about $0.067 per 1K image, "
-                "plus $0.50 per 1M text/image input tokens. Account terms, taxes and currency conversion may change charges."
+                "Workers Free only. Daily use is guarded to a configured neuron budget; "
+                "the account must remain on Workers Free. FLUX.1 schnell controls steps, not output dimensions."
             )
-        elif provider_key == "openai" and image_model == "gpt-image-2.6-flare":
+        elif provider_key == "pollinations":
             cost_note = (
-                "Direct Images API Standard rates: $8 per 1M image-input tokens, $30 per 1M image-output tokens "
-                "and $5 per 1M text-input tokens. This text-only request mainly incurs text input and image output; "
-                "exact per-image cost depends on usage and resolution."
+                "Classic no-key free endpoint. Shared per-IP limit is approximately one image every 45 seconds; "
+                "output is scaled within a 768×768 area."
+            )
+        elif provider_key == "stable_horde":
+            cost_note = (
+                "Free community GPU queue. Wait times and model quality vary; avoid confidential prompts and assets."
+            )
+        elif provider_key == "gemini":
+            cost_note = (
+                "Paid Standard API tier for this image model; charges depend on current model and account pricing."
+            )
+        elif provider_key == "openai":
+            cost_note = (
+                "Paid Images API. Exact cost depends on model, quality and resolution."
             )
         else:
-            cost_note = "No reliable estimate is configured for this model. Check your provider billing."
+            cost_note = "Provider pricing and quota are not verified."
         image_provider_choices.append({
             "key": provider_key,
             "label": provider_label,
             "model": image_model,
             "cost_note": cost_note,
         })
+    selected_image_preference = preference.image_operation_overrides.get(
+        "carousel_visuals", preference.default_image_provider
+    )
     operations = ("content_package", "carousel", "caption", "hashtags", "talking_head", "carousel_visuals")
     effective_providers = {}
     for operation in operations:
         try:
-            effective_providers[operation] = resolve_ai_provider_name(
-                user=request.user,
-                operation=operation,
-            )
+            if operation == "carousel_visuals":
+                effective_providers[operation] = resolve_image_provider_name(
+                    user=request.user,
+                    operation=operation,
+                )
+            else:
+                effective_providers[operation] = resolve_ai_provider_name(
+                    user=request.user,
+                    operation=operation,
+                )
         except ValueError:
             effective_providers[operation] = ""
 
@@ -365,6 +390,7 @@ def content_detail(request, pk):
         "image_provider_choices": image_provider_choices,
         "effective_providers": effective_providers,
         "effective_image_model": effective_image_model,
+        "selected_image_preference": selected_image_preference,
         "effective_image_cost_note": effective_image_cost_note,
         "carousel_visual_slides": carousel_visual_slides,
         "visual_jobs": draft.visual_jobs.all()[:5],
