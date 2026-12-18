@@ -12,7 +12,7 @@ from ai_providers.factory import (
 from ai_providers.models import AIProviderPreference, AIProviderSettings
 
 
-@override_settings(GEMINI_API_KEY="test-key", OPENAI_API_KEY="test-key")
+@override_settings(GEMINI_API_KEY="test-key", OPENAI_API_KEY="test-key", GROQ_API_KEY="test-groq", OPENROUTER_API_KEY="test-openrouter")
 class AIProviderPreferenceTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
@@ -94,6 +94,21 @@ class AIProviderPreferenceTests(TestCase):
                 get_ai_provider(user=self.user, operation="caption"),
                 fake_provider,
             )
+
+    def test_groq_and_openrouter_can_be_selected_and_resolved(self):
+        from ai_providers.factory import get_available_providers
+        settings_obj = AIProviderSettings.objects.get(pk=1)
+        settings_obj.groq_enabled = True
+        settings_obj.openrouter_enabled = True
+        settings_obj.save()
+        self.assertIn("groq", get_available_providers())
+        self.assertIn("openrouter", get_available_providers())
+        preference = get_user_provider_preference(self.user)
+        preference.default_provider = "groq"
+        preference.operation_overrides = {"caption": "openrouter"}
+        preference.save()
+        self.assertEqual(resolve_ai_provider_name(user=self.user), "groq")
+        self.assertEqual(resolve_ai_provider_name(user=self.user, operation="caption"), "openrouter")
 
     def test_anonymous_user_cannot_resolve_a_user_preference(self):
         anonymous = SimpleNamespace(is_authenticated=False)
