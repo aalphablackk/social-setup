@@ -71,6 +71,6 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
 
 @admin.register(AIProviderPreference)
 class AIProviderPreferenceAdmin(admin.ModelAdmin):
-    list_display = ("user", "default_provider", "updated_at")
+    list_display = ("user", "default_provider", "default_image_provider", "updated_at")
     search_fields = ("user__username", "user__email")
     readonly_fields = ("updated_at",)
