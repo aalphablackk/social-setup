@@ -1,3 +1,4 @@
+import logging
 from datetime import date, datetime, time, timezone as datetime_timezone
 from urllib.parse import urlparse
 
@@ -10,6 +11,9 @@ from research.services.agent_reach import AgentReachService
 
 from research.models import ResearchItem, ResearchRunItem, ResearchSource
 from research.services.planner import ResearchPlanner
+
+
+logger = logging.getLogger(__name__)
 
 
 class WebResearchService:
