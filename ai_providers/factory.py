@@ -158,7 +158,7 @@ def get_image_model_name(provider_name):
         "openai": "gpt-image-2.6-flare",
         "cloudflare": "@cf/black-forest-labs/flux-1-schnell",
         "pollinations": "sana",
-        "stable_horde": "stable_diffusion",
+        "stable_horde": "worker-selected",
     }
     return getattr(settings, f"{provider_name.upper()}_IMAGE_MODEL", defaults[provider_name])
 
