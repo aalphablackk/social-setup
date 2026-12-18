@@ -46,6 +46,37 @@ class AIProviderAdminConfigurationTests(TestCase):
         )
         self.assertIn("cloudflare_neurons_used", model_admin.readonly_fields)
 
+    def test_provider_settings_admin_exposes_every_supported_provider_control(self):
+        model_admin = AIProviderSettingsAdmin(AIProviderSettings, admin.site)
+        fieldsets = dict(model_admin.fieldsets)
+        text_fields = {
+            field
+            for row in fieldsets["Text generation"]["fields"]
+            for field in (row if isinstance(row, (tuple, list)) else (row,))
+        }
+        image_fields = {
+            field
+            for row in fieldsets["Image generation"]["fields"]
+            for field in (row if isinstance(row, (tuple, list)) else (row,))
+        }
+
+        self.assertTrue({
+            "gemini_enabled",
+            "openai_enabled",
+            "groq_enabled",
+            "openrouter_enabled",
+            "freellmapi_enabled",
+            "ollama_enabled",
+        }.issubset(text_fields))
+        self.assertTrue({
+            "cloudflare_image_enabled",
+            "cloudflare_image_quality_approved",
+            "pollinations_image_enabled",
+            "pollinations_image_quality_approved",
+            "stable_horde_image_enabled",
+            "stable_horde_image_quality_approved",
+        }.issubset(image_fields))
+
     def test_provider_preference_admin_supports_provider_filtering(self):
         model_admin = AIProviderPreferenceAdmin(AIProviderPreference, admin.site)
         self.assertIn("default_provider", model_admin.list_filter)
