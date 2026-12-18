@@ -12,6 +12,7 @@ class FreeFirstRoutingTests(SimpleTestCase):
         with self.assertRaisesRegex(RuntimeError, "No verified free text model"):
             FreeFirstProvider().generate_text("{}", model="automatic-free")
 
+    @override_settings(FREE_AI_CROSS_PROVIDER_FALLBACK_ENABLED=True)
     @patch("ai_providers.compatible.OpenAICompatibleProvider")
     @patch("ai_providers.compatible.configured_free_candidates")
     def test_free_provider_failure_falls_through_only_to_another_free_provider(
