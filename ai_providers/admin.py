@@ -6,7 +6,7 @@ from ai_providers.models import AIProviderPreference, AIProviderSettings, AIUsag
 @admin.register(AIProviderSettings)
 class AIProviderSettingsAdmin(admin.ModelAdmin):
     list_display = (
-        "default_provider", "gemini_enabled", "openai_enabled",
+        "default_provider", "gemini_enabled", "openai_enabled", "groq_enabled", "openrouter_enabled",
         "default_image_provider", "cloudflare_image_enabled",
         "pollinations_image_enabled", "stable_horde_image_enabled",
         "cloudflare_image_quality_approved", "pollinations_image_quality_approved",
@@ -22,7 +22,7 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
             "description": (
                 "Enable the text providers users may select. The default must be enabled."
             ),
-            "fields": ("gemini_enabled", "openai_enabled", "default_provider"),
+            "fields": ("gemini_enabled", "openai_enabled", "groq_enabled", "openrouter_enabled", "default_provider"),
         }),
         ("Image generation providers", {
             "description": (
