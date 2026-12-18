@@ -9,7 +9,7 @@
 
 Reduce Workbeam's operating cost for personal use without weakening the existing content-generation workflow or removing providers that already work. Keep Gemini and OpenAI selectable. Add alternative providers and research sources through the existing abstractions. Do not introduce paid fallback behavior.
 
-This phase excludes video generation and any broad redesign or rewrite.
+This phase excludes any broad redesign or rewrite.
 
 ## Existing implementation inspected
 
@@ -83,7 +83,7 @@ This is an initial routing preference, not a claim that these providers always h
 
 **Research-specific rule:** Agent Reach is the default evidence-collection layer for every research job. It should search the relevant available channels and return sourced evidence. The AI model is only needed for tasks such as summarising, deduplicating, comparing, and synthesising collected evidence; those tasks use the same free-first router. OpenAI is not required by default for research and must never be invoked automatically for research. OpenAI remains available for explicit manual selection in other operations (or explicit user override where policy permits), but is excluded from the automatic free-first chain.
 
-### Image generation — unresolved zero-cost gate
+### Image generation — guarded free-first provider rollout
 
 Image generation is a separate modality and must be costed separately from text.
 
@@ -146,7 +146,7 @@ These tools improve the engineering workflow. They should not be added as produc
 
 - **Ponytail:** evaluate as a Claude Code/Codex coding-agent plugin to reduce unnecessary reads and overbuilt implementations. Treat claimed savings as hypotheses; benchmark on our actual tasks and do not sacrifice security, tests, accessibility, or correctness.
 - **NVIDIA SkillSpector:** use static scanning (`--no-llm`) to inspect third-party skills/plugins before installation. It does not execute the scanned skill and can still query OSV.dev with dependency coordinates. It is a defence-in-depth scanner, not a sandbox.
-- **Lemo-Opuscar:** deferred from this phase per product scope. Revisit video later. Before any commercial product integration, review its current file-level licence: code is MIT, but current style documentation/prompts are CC BY-NC 4.0 with limited film-making permissions and separate licensing requirements for other commercial use.
+- Keep developer-tool evaluation separate from runtime image providers. No unrelated generation modalities are included in this implementation.
 
 ## Implementation plan
 
@@ -228,3 +228,18 @@ These tools improve the engineering workflow. They should not be added as produc
 - Lemo-Opuscar: https://github.com/lemomo-ai/lemo-opuscar
 - Cloudflare Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - Cloudflare FLUX.1 Schnell: https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
+
+
+## Image-provider implementation status — December 2026
+
+The implementation branch `feature/image-provider-expansion` adds three hosted image adapters behind the existing provider abstraction:
+
+- **Cloudflare Workers AI / FLUX.1 schnell** — available only when the administrator enables it, account credentials are configured, and `CLOUDFLARE_WORKERS_FREE_ONLY=True` explicitly confirms the account is intended to remain on Workers Free. The adapter sends only the documented `prompt` and `steps` fields because this model does not accept caller-selected width/height. It reserves an estimated 96 Neurons per request (four 512×512 tiles plus eight steps) against a configurable daily cap that is clamped to 10,000 Neurons. The default application cap is 9,000 to leave headroom. Failed attempts remain reserved conservatively. This is an application-side guard, not a way to verify Cloudflare account billing status; the operator must not enable the provider on a Workers Paid account.
+- **Pollinations classic image endpoint** — uses only `https://image.pollinations.ai/prompt/{prompt}`, without a key or the newer credit-based API. It is opt-in, uses the `sana` classic endpoint, and requests a 4:5 image within the documented 768×768 area. The shared per-IP rate limit (about one image every 45 seconds) makes it a slow fallback, not a carousel primary for high-volume use.
+- **Stable Horde** — uses its asynchronous public generation API and worker-selected model pool. It polls for a bounded period and records successful image usage. This is a community queue with variable latency and quality; confidential prompts, unreleased brand assets and private materials should not be sent to it.
+
+The user-facing image preference is now independent of the text provider preference. **Automatic (free providers only)** tries Cloudflare, then Pollinations, then Stable Horde. It records the actual provider/model that completed each slide and never falls back to Gemini/OpenAI. Gemini and OpenAI remain manually selectable as before. Provider adapters are opt-in and do not become available merely because their names appear in the UI.
+
+The existing local ComfyUI path remains a separate follow-up: a Vercel-hosted backend cannot reach the user's PC through `localhost`. It must not be enabled until a secure, authenticated bridge or a same-machine deployment path is available. No unauthenticated tunnel or implicit remote PC access is introduced.
+
+**Verification status:** provider adapters and focused tests have been added, but the branch still requires CI execution, Django migration checks, and real image-quality benchmarking against the existing Gemini/OpenAI baselines before any new provider is enabled in production. No image-quality equivalence is claimed yet.
