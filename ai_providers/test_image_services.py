@@ -135,11 +135,21 @@ class HostedImageProviderTests(TestCase):
     def test_cloudflare_flux_uses_verified_request_and_records_quota(
         self, post, validate, record
     ):
-        response = Mock()
-        response.headers = {}
-        response.iter_content.return_value = iter([json.dumps({
+        class StreamResponse:
+            headers = {}
+            def __init__(self, body):
+                self.body = body
+                self.closed = False
+            def iter_content(self, chunk_size):
+                yield self.body
+            def raise_for_status(self):
+                pass
+            def close(self):
+                self.closed = True
+
+        response = StreamResponse(json.dumps({
             "result": {"image": base64.b64encode(b"image-data").decode("ascii")}
-        }).encode("utf-8")])
+        }).encode("utf-8"))
         post.return_value = response
 
         result = CloudflareImageProvider().generate_image("A careful product photograph")
