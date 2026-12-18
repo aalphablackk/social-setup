@@ -1,6 +1,21 @@
 from django.db import migrations, models
 
 
+def migrate_carousel_visual_overrides(apps, schema_editor):
+    Preference = apps.get_model("ai_providers", "AIProviderPreference")
+    for preference in Preference.objects.all().iterator():
+        text_overrides = dict(preference.operation_overrides or {})
+        image_provider = text_overrides.pop("carousel_visuals", None)
+        if image_provider:
+            image_overrides = dict(preference.image_operation_overrides or {})
+            image_overrides["carousel_visuals"] = image_provider
+            preference.image_operation_overrides = image_overrides
+            preference.operation_overrides = text_overrides
+            preference.save(update_fields=[
+                "image_operation_overrides", "operation_overrides"
+            ])
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -73,6 +88,10 @@ class Migration(migrations.Migration):
                 default=dict,
                 help_text="Optional image-provider overrides keyed by image operation.",
             ),
+        ),
+        migrations.RunPython(
+            migrate_carousel_visual_overrides,
+            migrations.RunPython.noop,
         ),
         migrations.AddField(
             model_name="aiusagerecord",
