@@ -18,6 +18,7 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
         "stable_horde_image_quality_approved",
         "cloudflare_neurons_used",
         "cloudflare_usage_date",
+        "pollinations_last_request_at",
     )
 
     def has_add_permission(self, request):
