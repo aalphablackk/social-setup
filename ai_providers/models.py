@@ -52,6 +52,7 @@ class AIProviderSettings(models.Model):
     )
     cloudflare_usage_date = models.DateField(null=True, blank=True)
     cloudflare_neurons_used = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    pollinations_last_request_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "AI provider settings"
