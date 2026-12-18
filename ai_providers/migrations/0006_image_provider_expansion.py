@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
                     ("pollinations", "Pollinations (classic free API)"),
                     ("stable_horde", "Stable Horde"),
                 ],
-                default="gemini",
+                default="auto_free",
                 max_length=20,
             ),
         ),
@@ -54,6 +54,7 @@ class Migration(migrations.Migration):
             name="default_image_provider",
             field=models.CharField(
                 choices=[
+                    ("auto_free", "Automatic (free providers only)"),
                     ("gemini", "Google Gemini"),
                     ("openai", "OpenAI"),
                     ("cloudflare", "Cloudflare Workers AI"),
