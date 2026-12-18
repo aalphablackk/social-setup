@@ -1,6 +1,7 @@
 from django.conf import settings
 
 from ai_providers.models import AIProviderPreference, AIProviderSettings
+from ai_providers.compatible import FreeFirstProvider, OpenAICompatibleProvider, configured_free_candidates
 from ai_providers.services import (
     GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
 )
@@ -12,6 +13,11 @@ from ai_providers.image_services import (
 PROVIDERS = {
     "gemini": GeminiProvider,
     "openai": OpenAIProvider,
+    "groq": lambda: OpenAICompatibleProvider("groq"),
+    "openrouter": lambda: OpenAICompatibleProvider("openrouter"),
+    "freellmapi": lambda: OpenAICompatibleProvider("freellmapi"),
+    "ollama": lambda: OpenAICompatibleProvider("ollama"),
+    "auto_free": FreeFirstProvider,
 }
 
 IMAGE_PROVIDERS = {
@@ -43,7 +49,11 @@ def get_enabled_providers():
 
     if provider_settings.openai_enabled:
         enabled["openai"] = "OpenAI"
-
+    for key, label in (("groq", "Groq"), ("openrouter", "OpenRouter"), ("freellmapi", "FreeLLMAPI"), ("ollama", "Ollama")):
+        if getattr(provider_settings, f"{key}_enabled", False):
+            enabled[key] = label
+    if configured_free_candidates():
+        enabled["auto_free"] = "Automatic (free providers only)"
     return enabled
 
 
@@ -51,11 +61,18 @@ def get_enabled_providers():
 def get_available_providers():
     """Return providers enabled by an administrator and configured with credentials."""
     enabled = get_enabled_providers()
-    return {
-        key: label
-        for key, label in enabled.items()
-        if getattr(settings, f"{key.upper()}_API_KEY", "")
-    }
+    available = {}
+    for key, label in enabled.items():
+        if key == "auto_free":
+            available[key] = label
+        elif key == "ollama":
+            if getattr(settings, "OLLAMA_MODEL", "") and getattr(settings, "OLLAMA_BASE_URL", ""):
+                available[key] = label
+        elif getattr(settings, f"{key.upper()}_API_KEY", "") and getattr(settings, f"{key.upper()}_BASE_URL", ""):
+            available[key] = label
+        elif key in ("gemini", "openai") and getattr(settings, f"{key.upper()}_API_KEY", ""):
+            available[key] = label
+    return available
 
 
 
@@ -102,6 +119,11 @@ def get_provider_model_name(provider_name):
     defaults = {
         "gemini": "gemini-3.8-flash",
         "openai": "gpt-5.6",
+        "groq": getattr(settings, "GROQ_MODEL", ""),
+        "openrouter": getattr(settings, "OPENROUTER_MODEL", ""),
+        "freellmapi": getattr(settings, "FREELMAPI_MODEL", ""),
+        "ollama": getattr(settings, "OLLAMA_MODEL", ""),
+        "auto_free": "automatic-free",
     }
     return getattr(
         settings,
@@ -157,7 +179,7 @@ def get_ai_provider(provider_name=None, *, user=None, operation=None):
     if provider_class is None:
         raise ValueError("Unsupported AI provider.")
 
-    return provider_class()
+    return provider_class() if callable(provider_class) else provider_class
 
 
 
