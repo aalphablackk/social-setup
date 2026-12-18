@@ -291,3 +291,14 @@ The branch `fix/ai-provider-admin-configuration` now adds Groq and OpenRouter as
 5. Implement and test Ollama runtime discovery and FreeLLMAPI only after their connection, security, upstream-cost and no-paid-fallback requirements are defined.
 6. Run live, credentialed smoke tests only after the owner configures provider secrets; record the exact provider/model and usage response. Do not commit secrets.
 7. Keep PR #5 in draft until the agreed cost-safety scope and any required live smoke tests are complete. Do not merge without explicit owner approval.
+
+
+## 18 December 2026 — OpenRouter free-only enforcement
+
+- Set the default OpenRouter model to `openrouter/free` and enabled `OPENROUTER_FREE_ONLY=True` by default.
+- Enforced the policy inside the OpenRouter adapter, not only in admin/configuration. This also rejects a paid model supplied by a queued job's pinned model before the provider API is called.
+- Allowed only the `openrouter/free` router or explicit model IDs ending in `:free` while free-only mode is active. No paid-model fallback is configured by this adapter.
+- Paid usage requires an explicit server-side opt-out (`OPENROUTER_FREE_ONLY=False`) and an intentional model selection. This is not the default and must be treated as potentially billable.
+- Added regression tests for the free router, paid configured-model rejection, paid pinned-model rejection, explicit free variants and deliberate paid-mode opt-out.
+- OpenRouter documents `openrouter/free` as a router that selects from available free models. Free variants are subject to rate limits and availability; this policy prevents paid model IDs from being sent by this adapter but does not guarantee uptime, model quality or unlimited usage. See https://openrouter.ai/openrouter/free and https://openrouter.ai/collections/free-models.
+- Local test execution, Django checks and CI on the new commit remain pending. No live API call is claimed.
