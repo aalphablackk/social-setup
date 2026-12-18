@@ -6,6 +6,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from tavily import TavilyClient
 
+from research.services.agent_reach import AgentReachService
+
 from research.models import ResearchItem, ResearchRunItem, ResearchSource
 from research.services.planner import ResearchPlanner
 
@@ -25,10 +27,17 @@ class WebResearchService:
     }
 
     def __init__(self):
-        api_key = settings.TAVILY_API_KEY
+        self.client = None
+        self.agent_reach = None
+        self.collection_status = {"agent_reach": "not_attempted", "tavily": "not_attempted"}
+
+    def _tavily_client(self):
+        api_key = getattr(settings, "TAVILY_API_KEY", "")
         if not api_key:
-            raise ValueError("TAVILY_API_KEY is not configured.")
-        self.client = TavilyClient(api_key=api_key)
+            raise ValueError("TAVILY_API_KEY is not configured and Agent Reach returned no usable evidence.")
+        if self.client is None:
+            self.client = TavilyClient(api_key=api_key)
+        return self.client
 
     def search(self, query, max_results=5, include_domains=None):
         """Search the web and return results in Workbeam's evidence format."""
@@ -43,7 +52,7 @@ class WebResearchService:
             search_options["include_domains"] = include_domains
             search_options["include_domains_mode"] = "restrict"
 
-        response = self.client.search(**search_options)
+        response = self._tavily_client().search(**search_options)
         results = []
 
         for result in response.get("results", []):
@@ -186,21 +195,38 @@ class WebResearchService:
             if query in completed_queries:
                 continue
 
-            # Count each external search attempt, including failed requests.
-            run.tavily_request_count += 1
-            run.save(update_fields=["tavily_request_count"])
+            # Agent Reach is the primary collector. Tavily is the explicit fallback.
+            results = []
+            try:
+                if self.agent_reach is None:
+                    self.agent_reach = AgentReachService()
+                results = self.agent_reach.search(
+                    query,
+                    max_results=results_per_query,
+                    include_domains=include_domains if include_domains and not general_source else None,
+                )
+                self.collection_status["agent_reach"] = "available"
+            except Exception as exc:
+                self.collection_status["agent_reach"] = "unavailable"
+                logger.warning("Agent Reach collection unavailable (%s).", type(exc).__name__)
 
-            if include_domains and not general_source:
-                results = self.search(
-                    query,
-                    max_results=results_per_query,
-                    include_domains=include_domains,
-                )
+            if results:
+                self.collection_status["primary_source"] = "agent_reach"
             else:
-                results = self.search(
-                    query,
-                    max_results=results_per_query,
-                )
+                self.collection_status["tavily"] = "used_as_fallback"
+                run.tavily_request_count += 1
+                run.save(update_fields=["tavily_request_count"])
+                if include_domains and not general_source:
+                    results = self.search(
+                        query,
+                        max_results=results_per_query,
+                        include_domains=include_domains,
+                    )
+                else:
+                    results = self.search(
+                        query,
+                        max_results=results_per_query,
+                    )
 
             for result in results:
                 url = result.get("url")
@@ -260,5 +286,6 @@ class WebResearchService:
             run.save(update_fields=["completed_queries"])
 
         run.result_count = len(saved_items)
-        run.save(update_fields=["result_count"])
+        run.collection_status = dict(self.collection_status)
+        run.save(update_fields=["result_count", "collection_status"])
         return saved_items
