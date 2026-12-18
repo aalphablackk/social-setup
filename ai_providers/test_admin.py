@@ -21,7 +21,7 @@ class AIProviderSettingsAdminTests(SimpleTestCase):
             for field in options["fields"]
         }
         expected_fields = {
-            "gemini_enabled", "openai_enabled", "default_provider",
+            "gemini_enabled", "openai_enabled", "groq_enabled", "openrouter_enabled", "default_provider",
             "default_image_provider", "cloudflare_image_enabled",
             "pollinations_image_enabled", "stable_horde_image_enabled",
             "cloudflare_image_quality_approved",
@@ -79,6 +79,8 @@ class AIProviderSettingsAdminPageTests(TestCase):
         for field_name in (
             "gemini_enabled",
             "openai_enabled",
+            "groq_enabled",
+            "openrouter_enabled",
             "default_provider",
             "default_image_provider",
             "cloudflare_image_enabled",
