@@ -1,7 +1,10 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .factory import get_available_providers, get_available_image_providers
+from .factory import (
+    get_available_providers, get_available_image_providers,
+    get_automatic_free_image_providers,
+)
 from .models import AIProviderPreference
 
 
@@ -37,10 +40,7 @@ class AIProviderPreferenceForm(forms.Form):
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_provider,
         )
-        free_image_available = any(
-            name in self.available_image_providers
-            for name in ("cloudflare", "pollinations", "stable_horde")
-        )
+        free_image_available = bool(get_automatic_free_image_providers())
         image_default_choices = []
         if free_image_available or preference.default_image_provider == "auto_free":
             image_default_choices.append(("auto_free", "Automatic (free providers only)"))
