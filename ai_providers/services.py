@@ -342,6 +342,7 @@ class OpenAICompatibleProvider:
         selected_model = model or getattr(settings, f"{prefix}_MODEL", "")
         if not selected_model:
             raise ValueError(f"{prefix}_MODEL is not configured.")
+        selected_model = selected_model.strip()
         if self.provider_name == "openrouter" and getattr(
             settings, "OPENROUTER_FREE_ONLY", True
         ):
