@@ -342,6 +342,16 @@ class OpenAICompatibleProvider:
         selected_model = model or getattr(settings, f"{prefix}_MODEL", "")
         if not selected_model:
             raise ValueError(f"{prefix}_MODEL is not configured.")
+        if self.provider_name == "openrouter" and getattr(
+            settings, "OPENROUTER_FREE_ONLY", True
+        ):
+            normalized_model = selected_model.strip()
+            if normalized_model != "openrouter/free" and not normalized_model.endswith(":free"):
+                raise ValueError(
+                    "OpenRouter is configured for free-only usage. Select "
+                    "'openrouter/free' or a model ID ending in ':free'. "
+                    "Set OPENROUTER_FREE_ONLY=False only when paid usage is intentional."
+                )
         response = self.client.chat.completions.create(
             model=selected_model,
             messages=[{"role": "user", "content": prompt}],
