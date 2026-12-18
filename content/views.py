@@ -318,8 +318,7 @@ def content_detail(request, pk):
             )
         elif provider_key == "pollinations":
             cost_note = (
-                "Classic no-key endpoint with a shared per-IP limit of about one image every 45 seconds; "
-                "output is scaled within a 768×768 area. Prompts go to an external public service; do not send confidential material."
+                "Classic no-key endpoint: one image per 45 seconds per shared IP, scaled within 768×768. It burns in a Pollinations wordmark; prompts go to an external service. Benchmark carefully before approval."
             )
         elif provider_key == "stable_horde":
             cost_note = (
