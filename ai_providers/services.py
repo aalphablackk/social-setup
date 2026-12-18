@@ -165,7 +165,7 @@ def _record_usage(
         )
 
 
-def _record_image_usage(provider, model, task_type, usage_context=None):
+def _record_image_usage(provider, model, task_type, usage_context=None, quota_units=None):
     """Record one successful image-provider request; cost stays unknown."""
     try:
         from ai_providers.models import AIUsageRecord
@@ -176,6 +176,7 @@ def _record_image_usage(provider, model, task_type, usage_context=None):
             usage_kind=AIUsageRecord.UsageKind.IMAGE,
             image_count=1,
             estimated_cost_usd=None,
+            quota_units=quota_units,
             **_usage_context_fields(usage_context),
         )
     except Exception:
@@ -327,7 +328,7 @@ class GeminiImageProvider:
             raise ValueError("GEMINI_API_KEY is not configured.")
         self.client = genai.Client(api_key=api_key)
 
-    def generate_image(self, prompt, *, model=None):
+    def generate_image(self, prompt, *, model=None, usage_context=None):
         selected_model = model or getattr(
             settings, "GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
         )
