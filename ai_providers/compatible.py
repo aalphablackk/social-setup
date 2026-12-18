@@ -1,0 +1,158 @@
+"""OpenAI-compatible hosted text providers and guarded free-first routing.
+
+Free eligibility is configuration-backed, not inferred from a provider brand.
+Only explicitly allowlisted model IDs can enter automatic free routing.
+"""
+import logging
+from urllib.parse import urljoin
+
+import requests
+from django.conf import settings
+
+from ai_providers.services import _record_usage
+
+logger = logging.getLogger(__name__)
+
+PROVIDER_CONFIG = {
+    "groq": ("GROQ_API_KEY", "GROQ_BASE_URL", "GROQ_MODEL"),
+    "openrouter": ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "OPENROUTER_MODEL"),
+    "freellmapi": ("FREELMAPI_API_KEY", "FREELMAPI_BASE_URL", "FREELMAPI_MODEL"),
+    "ollama": ("OLLAMA_API_KEY", "OLLAMA_BASE_URL", "OLLAMA_MODEL"),
+}
+
+
+def _setting(name, default=""):
+    return getattr(settings, name, default) or default
+
+
+def _model_is_allowlisted(provider, model):
+    values = _setting(f"{provider.upper()}_FREE_MODELS", ())
+    if isinstance(values, str):
+        values = [part.strip() for part in values.split(",") if part.strip()]
+    return bool(model and model in set(values))
+
+
+def configured_free_candidates():
+    """Return configured free candidates; does not claim live quota availability."""
+    order = _setting("FREE_AI_PROVIDER_ORDER", "ollama,freellmapi,groq,openrouter,gemini")
+    if isinstance(order, str):
+        order = [part.strip().lower() for part in order.split(",") if part.strip()]
+    candidates = []
+    for provider in order:
+        if provider not in PROVIDER_CONFIG and provider != "gemini":
+            continue
+        if provider == "gemini":
+            model = _setting("GEMINI_MODEL", "gemini-3.8-flash")
+            if _setting("GEMINI_FREE_TIER_CONFIRMED", False) and _model_is_allowlisted("gemini", model) and _setting("GEMINI_API_KEY"):
+                candidates.append((provider, model))
+            continue
+        key_name, base_name, model_name = PROVIDER_CONFIG[provider]
+        model = _setting(model_name)
+        key = _setting(key_name)
+        base_url = _setting(base_name)
+        if provider == "ollama":
+            base_url = base_url or "http://127.0.0.1:11434/v1"
+            key = key or "ollama"
+            # Local models are only candidates when an explicit model and endpoint are configured.
+            configured = bool(_setting("OLLAMA_MODEL"))
+        else:
+            configured = bool(key and base_url)
+        if configured and _model_is_allowlisted(provider, model):
+            candidates.append((provider, model))
+    return candidates
+
+
+class OpenAICompatibleProvider:
+    """Small, bounded, OpenAI-compatible chat-completions adapter."""
+
+    def __init__(self, provider):
+        if provider not in PROVIDER_CONFIG:
+            raise ValueError("Unsupported compatible text provider.")
+        self.provider = provider
+        key_name, base_name, model_name = PROVIDER_CONFIG[provider]
+        self.api_key = _setting(key_name) or ("ollama" if provider == "ollama" else "")
+        self.base_url = _setting(base_name) or (
+            "http://127.0.0.1:11434/v1" if provider == "ollama" else ""
+        )
+        self.model = _setting(model_name)
+        if not self.base_url or not self.model or (provider != "ollama" and not self.api_key):
+            raise ValueError(f"{provider} is not configured with an endpoint, model and credentials.")
+
+    def generate_text(self, prompt, *, task_type="general", research_run=None, model=None, usage_context=None):
+        selected_model = model or self.model
+        if not selected_model:
+            raise ValueError(f"{self.provider} model is not configured.")
+        url = self.base_url.rstrip("/") + "/chat/completions"
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        if self.provider == "openrouter":
+            headers["HTTP-Referer"] = _setting("OPENROUTER_SITE_URL", "https://workbeam.app")
+            headers["X-Title"] = "Workbeam"
+        response = requests.post(
+            url,
+            headers=headers,
+            json={
+                "model": selected_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "response_format": {"type": "json_object"},
+            },
+            timeout=(8, 90),
+        )
+        response.raise_for_status()
+        payload = response.json()
+        choices = payload.get("choices") or []
+        text = (choices[0].get("message") or {}).get("content") if choices else None
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"{self.provider} returned an empty response.")
+        usage = payload.get("usage") or {}
+        _record_usage(
+            provider=self.provider,
+            model=selected_model,
+            task_type=task_type,
+            research_run=research_run,
+            usage={
+                "input_tokens": usage.get("prompt_tokens"),
+                "output_tokens": usage.get("completion_tokens"),
+                "total_tokens": usage.get("total_tokens"),
+            },
+            usage_context=usage_context,
+        )
+        return text.strip()
+
+
+class FreeFirstProvider:
+    """Try only explicitly allowlisted free models; never falls back to paid APIs."""
+
+    def generate_text(self, prompt, *, task_type="general", research_run=None, model=None, usage_context=None):
+        candidates = configured_free_candidates()
+        if not candidates:
+            raise RuntimeError(
+                "No verified free text model is configured. Add a provider endpoint, "
+                "credentials and an explicit free-model allowlist. No paid fallback was attempted."
+            )
+        failures = []
+        for provider, candidate_model in candidates:
+            if model and model not in (candidate_model, "automatic-free"):
+                continue
+            try:
+                if provider == "gemini":
+                    from ai_providers.services import GeminiProvider
+                    adapter = GeminiProvider()
+                else:
+                    adapter = OpenAICompatibleProvider(provider)
+                return adapter.generate_text(
+                    prompt,
+                    task_type=task_type,
+                    research_run=research_run,
+                    model=candidate_model,
+                    usage_context=usage_context,
+                )
+            except Exception as exc:
+                # Do not log prompt contents or credentials.
+                logger.warning("Free text provider %s failed: %s", provider, type(exc).__name__)
+                failures.append(provider)
+        raise RuntimeError(
+            "All configured free text providers are unavailable or exhausted "
+            f"({', '.join(failures)}). No paid fallback was attempted."
+        )
