@@ -3,6 +3,12 @@ import base64
 import binascii
 import logging
 import time
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from ai_providers.models import AIProviderSettings
 from io import BytesIO
 from urllib.parse import quote
 
@@ -38,6 +44,31 @@ class CloudflareImageProvider:
     """Cloudflare FLUX.1 schnell, enabled only for an explicitly Free-plan account."""
 
     model_name = "@cf/black-forest-labs/flux-1-schnell"
+    steps = 8
+    estimated_neurons_per_image = Decimal("96.00")
+
+    @classmethod
+    def _reserve_daily_quota(cls):
+        # FLUX.1 schnell is billed at 4.8 neurons per 512x512 tile plus
+        # 9.6 neurons per step. Its documented endpoint controls steps only;
+        # its generated dimensions are not caller-selectable.
+        configured_limit = int(getattr(settings, "CLOUDFLARE_IMAGE_DAILY_NEURON_LIMIT", 9000))
+        daily_limit = min(max(configured_limit, 0), 10000)
+        if daily_limit < cls.estimated_neurons_per_image:
+            raise RuntimeError("The configured Cloudflare daily image budget is too small for one image.")
+        with transaction.atomic():
+            provider_settings = AIProviderSettings.objects.select_for_update().get(pk=1)
+            today = timezone.now().date()
+            if provider_settings.cloudflare_usage_date != today:
+                provider_settings.cloudflare_usage_date = today
+                provider_settings.cloudflare_neurons_used = Decimal("0")
+            next_total = provider_settings.cloudflare_neurons_used + cls.estimated_neurons_per_image
+            if next_total > Decimal(daily_limit):
+                raise RuntimeError("Cloudflare's configured free daily image quota is exhausted.")
+            provider_settings.cloudflare_neurons_used = next_total
+            provider_settings.save(update_fields=[
+                "cloudflare_usage_date", "cloudflare_neurons_used"
+            ])
 
     def generate_image(self, prompt, *, model=None, usage_context=None):
         account_id = getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "")
@@ -54,10 +85,13 @@ class CloudflareImageProvider:
             f"https://api.cloudflare.com/client/v4/accounts/{account_id}"
             f"/ai/run/{self.model_name}"
         )
+        if len(prompt) > 2048:
+            raise ValueError("The prompt exceeds Cloudflare FLUX.1 schnell's 2048-character limit.")
+        self._reserve_daily_quota()
         response = requests.post(
             endpoint,
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            json={"prompt": prompt, "width": 768, "height": 960, "steps": 4},
+            json={"prompt": prompt, "steps": self.steps},
             timeout=REQUEST_TIMEOUT,
         )
         response.raise_for_status()
@@ -70,7 +104,10 @@ class CloudflareImageProvider:
         except (ValueError, binascii.Error) as exc:
             raise ValueError("Cloudflare returned an invalid image payload.") from exc
         image = _validate_image(data)
-        _record_image_usage("cloudflare", selected_model, "carousel_visuals", usage_context)
+        _record_image_usage(
+            "cloudflare", selected_model, "carousel_visuals", usage_context,
+            quota_units=self.estimated_neurons_per_image,
+        )
         return image
 
 
