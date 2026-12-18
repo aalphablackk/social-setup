@@ -45,9 +45,21 @@
 
                 <hr class="my-4">
                 <div class="mb-3">
+                    <h2 class="h5 mb-1">Image generation</h2>
+                    <p class="small text-secondary mb-2">Image generation has its own provider preference. It does not change the provider used for writing, captions or other text tasks.</p>
+                    {% if not has_available_image_providers %}
+                        <div class="alert alert-warning" role="alert">No image provider is currently available. Enable and configure an image provider in Django Admin and deployment settings.</div>
+                    {% endif %}
+                    <label class="form-label fw-semibold" for="{{ form.default_image_provider.id_for_label }}">{{ form.default_image_provider.label }}</label>
+                    {{ form.default_image_provider }}
+                    {% for error in form.default_image_provider.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+
+                <hr class="my-4">
+                <div class="mb-3">
                     <h2 class="h5 mb-1">Operation-specific providers</h2>
-                    <p class="small text-secondary mb-0">Leave an operation on “Use account default” to inherit the setting above.</p>
-                    <p class="small text-secondary mt-2 mb-0">Provider overrides are already used by full-package, carousel, caption and talking-head generation. Hashtag, AI-assisted editing and carousel-visual overrides are saved for those features but will not affect generation until those operations are implemented.</p>
+                    <p class="small text-secondary mb-0">Text operations inherit the text default; carousel visuals inherit the image default unless you choose an override.</p>
+                    <p class="small text-secondary mt-2 mb-0">Only carousel visuals currently use the image-provider override.</p>
                 </div>
                 <div class="row g-3">
                     <div class="col-md-6">
