@@ -120,6 +120,8 @@ class AIUsageRecord(models.Model):
     class Provider(models.TextChoices):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
         CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
         POLLINATIONS = "pollinations", "Pollinations"
         STABLE_HORDE = "stable_horde", "Stable Horde"
