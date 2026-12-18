@@ -170,7 +170,7 @@ class AIProviderPreference(models.Model):
     default_image_provider = models.CharField(
         max_length=20,
         choices=AIProviderSettings.ImageProvider.choices,
-        default=AIProviderSettings.ImageProvider.AUTO_FREE,
+        default=AIProviderSettings.ImageProvider.GEMINI,
     )
     image_operation_overrides = models.JSONField(
         default=dict,
