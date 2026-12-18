@@ -384,6 +384,21 @@ OPENAI_IMAGE_MODEL = config(
     "OPENAI_IMAGE_MODEL",
     default="gpt-image-2.6-flare",
 )
+
+# Hosted image providers are opt-in. Cloudflare is exposed only when the
+# operator explicitly confirms the account is on Workers Free.
+CLOUDFLARE_ACCOUNT_ID = config("CLOUDFLARE_ACCOUNT_ID", default="")
+CLOUDFLARE_API_TOKEN = config("CLOUDFLARE_API_TOKEN", default="")
+CLOUDFLARE_WORKERS_FREE_ONLY = config(
+    "CLOUDFLARE_WORKERS_FREE_ONLY", default=False, cast=bool
+)
+CLOUDFLARE_IMAGE_DAILY_NEURON_LIMIT = config(
+    "CLOUDFLARE_IMAGE_DAILY_NEURON_LIMIT", default=9000, cast=int
+)
+POLLINATIONS_CLASSIC_FREE_ENABLED = config(
+    "POLLINATIONS_CLASSIC_FREE_ENABLED", default=False, cast=bool
+)
+STABLE_HORDE_API_KEY = config("STABLE_HORDE_API_KEY", default="")
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
     default="",
