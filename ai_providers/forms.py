@@ -36,7 +36,7 @@ class AIProviderPreferenceForm(forms.Form):
         self.fields["default_provider"] = forms.ChoiceField(
             label="Default AI provider",
             choices=default_choices,
-            required=bool(provider_choices),
+            required=False,
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_provider,
         )
@@ -53,7 +53,7 @@ class AIProviderPreferenceForm(forms.Form):
         self.fields["default_image_provider"] = forms.ChoiceField(
             label="Default image provider",
             choices=image_default_choices,
-            required=True,
+            required=False,
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_image_provider,
         )
@@ -90,8 +90,10 @@ class AIProviderPreferenceForm(forms.Form):
                 "No AI provider is currently enabled and configured. Contact the administrator."
             )
 
-        self.preference.default_provider = self.cleaned_data["default_provider"]
-        self.preference.default_image_provider = self.cleaned_data["default_image_provider"]
+        if self.cleaned_data.get("default_provider"):
+            self.preference.default_provider = self.cleaned_data["default_provider"]
+        if self.cleaned_data.get("default_image_provider"):
+            self.preference.default_image_provider = self.cleaned_data["default_image_provider"]
         overrides = {}
         for operation, (field_name, _label) in OPERATION_FIELDS.items():
             if operation == "carousel_visuals":
