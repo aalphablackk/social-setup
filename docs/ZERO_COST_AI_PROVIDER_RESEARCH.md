@@ -1,7 +1,7 @@
 # Zero-Cost AI Provider and Research Alternatives
 
 **Status:** Implementation in progress; CI and quality benchmark pending  
-**Branch:** `feature/image-provider-expansion`  
+**Branch:** `fix/ai-provider-admin-configuration`  
 **Base branch:** `feature/zero-cost-ai-provider-research`
 
 ## Objective
@@ -163,8 +163,8 @@ These tools improve the engineering workflow. They should not be added as produc
 
 ### Phase 2 — text alternatives
 
-- [ ] Add Groq adapter using the existing provider interface.
-- [ ] Add OpenRouter adapter using an explicit free-model allowlist and usage metadata.
+- [x] Add Groq adapter using the existing provider interface; live free-tier eligibility and model access still require account verification.
+- [x] Add OpenRouter adapter using the existing provider interface and usage metadata. A free-model allowlist and automatic free-first routing remain separate, unfinished work.
 - [ ] Add Ollama adapter with runtime discovery; display it only when a local endpoint and usable model are reachable, otherwise omit it from provider choices.
 - [ ] Implement FreeLLMAPI as a selectable first-class text provider through its OpenAI-compatible endpoint; support account default and per-operation overrides, configurable endpoint/credentials, connection validation, model discovery or explicit model configuration, usage/error reporting, and no paid fallback.
 - [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
@@ -242,3 +242,20 @@ The user-facing image preference is now independent of the text provider prefere
 The existing local ComfyUI path remains a separate follow-up: a Vercel-hosted backend cannot reach the user's PC through `localhost`. It must not be enabled until a secure, authenticated bridge or a same-machine deployment path is available. No unauthenticated tunnel or implicit remote PC access is introduced.
 
 **Verification status:** provider adapters and focused tests have been added, but the branch still requires CI execution, Django migration checks, and real image-quality benchmarking against the existing Gemini/OpenAI baselines before any new provider is enabled in production. No image-quality equivalence is claimed yet.
+
+
+
+## Text-provider adapter implementation status — December 2026
+
+The branch `fix/ai-provider-admin-configuration` now adds Groq and OpenRouter as optional text-generation adapters through the existing `generate_text()` contract.
+
+- Groq uses its OpenAI-compatible endpoint and a configurable model ID. Its default model is `openai/gpt-oss-120b`; the previously used Llama 3.3 70B model has been deprecated for developer/free-tier use.
+- OpenRouter uses its OpenAI-compatible endpoint and configurable model ID, defaulting to `openai/gpt-oss-120b`.
+- Both providers require an administrator enablement switch and a server-side API key. Their keys are not stored in database records or exposed to the browser.
+- User defaults and per-operation overrides resolve through the existing provider preference model. The selected model is available through the existing model-snapshot function.
+- Provider-reported prompt, completion and total tokens are recorded in the existing usage ledger. Monetary cost remains unknown unless verified rates are explicitly configured.
+- The adapters retain Workbeam's existing prompt, JSON parsing, content-package validation, generation job persistence and UI status lifecycle. No alternate content-generation pipeline was introduced.
+
+**Not yet implemented:** FreeLLMAPI, Ollama runtime discovery, a free-model allowlist, quota-aware automatic free-first routing, cross-provider fallback policy, and live account/model eligibility checks. Groq or OpenRouter must not be described as guaranteed free; eligibility and limits depend on the actual account, selected model and current provider terms.
+
+**Validation status:** adapter and preference-resolution tests have been added, but the complete GitHub Actions suite and live API generation have not yet been verified. Keep the PR in draft until CI and the final integration checks pass.
