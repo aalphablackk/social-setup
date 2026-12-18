@@ -59,3 +59,10 @@ class OpenAICompatibleProviderTests(TestCase):
         self.assertEqual(usage.input_tokens, 12)
         self.assertEqual(usage.output_tokens, 8)
         self.assertEqual(usage.total_tokens, 20)
+
+class ProviderModelResolutionTests(SimpleTestCase):
+    @override_settings(FREELLMAPI_MODEL="free-router")
+    def test_freellmapi_model_uses_double_l_environment_setting(self):
+        from ai_providers.factory import get_provider_model_name
+
+        self.assertEqual(get_provider_model_name("freellmapi"), "free-router")
