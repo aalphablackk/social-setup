@@ -223,7 +223,7 @@ class HostedImageProviderTests(TestCase):
         check.json.return_value = {"done": True, "faulted": False}
         status = Mock()
         status.json.return_value = {
-            "generations": [{"img": "https://stablehorde.net/result.png"}]
+            "generations": [{"img": "https://stablehorde.net/result.png", "model": "horde-test-model"}]
         }
         image = Mock(content=b"image-data", is_redirect=False)
         get.side_effect = [check, status, image]
@@ -233,7 +233,7 @@ class HostedImageProviderTests(TestCase):
         self.assertEqual(result, b"normalized-image")
         self.assertEqual(get.call_count, 3)
         record.assert_called_once_with(
-            "stable_horde", "worker-selected", "carousel_visuals", None
+            "stable_horde", "horde-test-model", "carousel_visuals", None
         )
 
 
