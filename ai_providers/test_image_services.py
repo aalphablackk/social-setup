@@ -187,6 +187,21 @@ class HostedImageProviderTests(TestCase):
         self.assertNotIn("Authorization", get.call_args.kwargs["headers"])
         record.assert_called_once_with("pollinations", "sana", "carousel_visuals", None)
 
+
+    @override_settings(POLLINATIONS_CLASSIC_FREE_ENABLED=True)
+    @patch("ai_providers.image_services._record_image_usage")
+    @patch("ai_providers.image_services._validate_image", return_value=b"normalized-image")
+    @patch("ai_providers.image_services.requests.get")
+    def test_pollinations_enforces_shared_45_second_cooldown(
+        self, get, validate, record
+    ):
+        get.return_value = Mock(content=b"image-data")
+        provider = PollinationsImageProvider()
+        provider.generate_image("First image")
+        with self.assertRaises(RuntimeError):
+            provider.generate_image("Second image")
+        self.assertEqual(get.call_count, 1)
+
     @override_settings(POLLINATIONS_CLASSIC_FREE_ENABLED=False)
     @patch("ai_providers.image_services.requests.get")
     def test_pollinations_disabled_endpoint_is_not_called(self, get):
