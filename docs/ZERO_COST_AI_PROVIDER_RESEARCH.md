@@ -116,10 +116,10 @@ The local and hosted options must be evaluated separately. A local model has no 
 **Model/licensing notes:**
 - FLUX.1 schnell is published under Apache 2.0, including commercial use, subject to the license terms and model card.
 - Stability AI's current Community License covers SDXL Turbo and the SD3.5 suite, with free self-hosting for individuals and organisations below the stated USD $1M annual-revenue threshold. Check exact model and derivative terms.
-- AI Horde is community/volunteer compute, not local inference; requests are assigned to volunteer workers and queue times vary with capacity and priority.
+- Stable Horde is community/volunteer compute, not local inference; requests are assigned to volunteer workers and queue times vary with capacity and priority.
 - NVIDIA's free NIM developer access is for prototyping, research, development and experimentation; do not assume it is a production free tier.
 
-**Recommendation:** Use Cloudflare as the first automatic hosted free candidate, Pollinations as a slower fallback, and Stable Horde as a community fallback. Keep Gemini/OpenAI manually selectable. Benchmark all new providers against the current accepted output before enabling them by default. ComfyUI remains the local path, pending a secure bridge and hardware verification.
+**Recommendation:** Use Cloudflare as the first automatic hosted free candidate and Pollinations as the slower fallback. Stable Horde is available for manual selection, and joins automatic fallback only after an explicit privacy opt-in. Keep Gemini/OpenAI manually selectable. Benchmark all new providers against the current accepted output before enabling them by default. ComfyUI remains the local path, pending a secure bridge and hardware verification.
 
 ## Research and social discovery
 
@@ -237,7 +237,7 @@ The implementation branch `feature/image-provider-expansion` adds three hosted i
 - **Pollinations classic image endpoint** — uses only `https://image.pollinations.ai/prompt/{prompt}`, without a key or the newer credit-based API. It is opt-in, uses the `sana` classic endpoint, and requests a 4:5 image within the documented 768×768 area. The shared per-IP rate limit (about one image every 45 seconds) makes it a slow fallback, not a carousel primary for high-volume use.
 - **Stable Horde** — uses its asynchronous public generation API and worker-selected model pool. It polls for a bounded period and records successful image usage. It is available for manual selection after the quality gate; automatic fallback is disabled unless `STABLE_HORDE_AUTO_FALLBACK_ENABLED=True` is explicitly configured. This is a community queue with variable latency and quality; confidential prompts, unreleased brand assets and private materials should not be sent to it.
 
-The user-facing image preference is now independent of the text provider preference. **Automatic (free providers only)** tries Cloudflare, then Pollinations, then Stable Horde. It records the actual provider/model that completed each slide and never falls back to Gemini/OpenAI. Gemini and OpenAI remain manually selectable as before. Provider adapters are opt-in and do not become available merely because their names appear in the UI.
+The user-facing image preference is now independent of the text provider preference. **Automatic (free providers only)** tries Cloudflare, then Pollinations, and tries Stable Horde only after the explicit community-worker privacy opt-in. It records the actual provider/model that completed each slide and never falls back to Gemini/OpenAI. Gemini and OpenAI remain manually selectable as before. Provider adapters are opt-in and do not become available merely because their names appear in the UI.
 
 The existing local ComfyUI path remains a separate follow-up: a Vercel-hosted backend cannot reach the user's PC through `localhost`. It must not be enabled until a secure, authenticated bridge or a same-machine deployment path is available. No unauthenticated tunnel or implicit remote PC access is introduced.
 
