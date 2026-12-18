@@ -374,7 +374,7 @@ OPENAI_MODEL = config(
 # an account-appropriate model have been configured.
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_BASE_URL = config("GROQ_BASE_URL", default="https://api.groq.com/openai/v1")
-GROQ_MODEL = config("GROQ_MODEL", default="llama-3.3-70b-versatile")
+GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 
 OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
 OPENROUTER_BASE_URL = config("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
