@@ -922,12 +922,12 @@ class WebResearchServiceTests(TestCase):
             },
         }]
         service = WebResearchService()
-        service.search = patch("research.services.web.WebResearchService.search").start()
-        service.search.side_effect = AssertionError("Tavily must not run when Agent Reach returns evidence.")
-        try:
+        with patch.object(
+            service,
+            "search",
+            side_effect=AssertionError("Tavily must not run when Agent Reach returns evidence."),
+        ):
             items = service.collect_for_session(session=self.session, run=self.run)
-        finally:
-            patch.stopall()
 
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].metadata["collector"], "agent_reach")
