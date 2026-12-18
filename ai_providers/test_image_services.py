@@ -294,3 +294,12 @@ class ImageProviderQualityGateTests(TestCase):
         self.assertIn("cloudflare", available)
         self.assertIn("pollinations", available)
         self.assertIn("stable_horde", available)
+
+
+    @override_settings(STABLE_HORDE_AUTO_FALLBACK_ENABLED=False)
+    @patch("ai_providers.factory.get_available_image_providers", return_value={
+        "stable_horde": "Stable Horde",
+    })
+    def test_horde_is_not_automatic_fallback_without_privacy_opt_in(self, available):
+        with self.assertRaises(RuntimeError):
+            AutoFreeImageProvider().generate_image("A private brand campaign concept")
