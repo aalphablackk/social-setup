@@ -46,7 +46,7 @@ class AIProviderPreferenceForm(forms.Form):
         self.fields["default_image_provider"] = forms.ChoiceField(
             label="Default image provider",
             choices=image_default_choices,
-            required=bool(image_provider_choices),
+            required=True,
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_image_provider,
         )
