@@ -402,6 +402,43 @@ STABLE_HORDE_API_KEY = config("STABLE_HORDE_API_KEY", default="")
 STABLE_HORDE_AUTO_FALLBACK_ENABLED = config(
     "STABLE_HORDE_AUTO_FALLBACK_ENABLED", default=False, cast=bool
 )
+# Optional OpenAI-compatible text providers. They are disabled until enabled in
+# Django admin and explicitly configured here.
+GROQ_API_KEY = config("GROQ_API_KEY", default="")
+GROQ_BASE_URL = config("GROQ_BASE_URL", default="https://api.groq.com/openai/v1")
+GROQ_MODEL = config("GROQ_MODEL", default="")
+GROQ_FREE_MODELS = config("GROQ_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+
+OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
+OPENROUTER_BASE_URL = config("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
+OPENROUTER_MODEL = config("OPENROUTER_MODEL", default="")
+OPENROUTER_FREE_MODELS = config("OPENROUTER_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+OPENROUTER_SITE_URL = config("OPENROUTER_SITE_URL", default="https://workbeam.app")
+
+FREELLMAPI_API_KEY = config("FREELLMAPI_API_KEY", default="")
+FREELLMAPI_BASE_URL = config("FREELLMAPI_BASE_URL", default="")
+FREELLMAPI_MODEL = config("FREELLMAPI_MODEL", default="")
+FREELLMAPI_FREE_MODELS = config("FREELLMAPI_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+
+OLLAMA_API_KEY = config("OLLAMA_API_KEY", default="")
+OLLAMA_BASE_URL = config("OLLAMA_BASE_URL", default="")
+OLLAMA_MODEL = config("OLLAMA_MODEL", default="")
+OLLAMA_FREE_MODELS = config("OLLAMA_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+
+GEMINI_FREE_TIER_CONFIRMED = config("GEMINI_FREE_TIER_CONFIRMED", default=False, cast=bool)
+GEMINI_FREE_MODELS = config("GEMINI_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
+FREE_AI_PROVIDER_ORDER = config(
+    "FREE_AI_PROVIDER_ORDER",
+    default="ollama,freellmapi,groq,openrouter,gemini",
+    cast=lambda value: [x.strip().lower() for x in value.split(",") if x.strip()],
+)
+
+# Agent Reach is a separately deployed, secured worker. Workbeam never executes
+# a shell command or exposes local browser sessions inside a web request.
+AGENT_REACH_API_URL = config("AGENT_REACH_API_URL", default="")
+AGENT_REACH_API_TOKEN = config("AGENT_REACH_API_TOKEN", default="")
+AGENT_REACH_TIMEOUT_SECONDS = config("AGENT_REACH_TIMEOUT_SECONDS", default=45, cast=int)
+
 GEMINI_FALLBACK_MODEL = config(
     "GEMINI_FALLBACK_MODEL",
     default="",
