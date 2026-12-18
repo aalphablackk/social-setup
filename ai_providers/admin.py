@@ -87,6 +87,10 @@ class AIUsageRecordAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def has_view_permission(self, request, obj=None):
+        # Audit records should be inspectable by staff without becoming editable.
+        return bool(request.user and request.user.is_staff)
+
     def has_change_permission(self, request, obj=None):
         return False
 
