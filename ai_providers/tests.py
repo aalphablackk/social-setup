@@ -228,7 +228,8 @@ class OpenAIProviderTests(TestCase):
     GROQ_MODEL="llama-test",
     OPENROUTER_API_KEY="test-openrouter-key",
     OPENROUTER_BASE_URL="https://openrouter.ai/api/v1",
-    OPENROUTER_MODEL="openrouter/test-model",
+    OPENROUTER_MODEL="openrouter/free",
+    OPENROUTER_FREE_ONLY=True,
 )
 class OpenAICompatibleProviderTests(TestCase):
     @patch("ai_providers.services.OpenAI")
@@ -253,7 +254,7 @@ class OpenAICompatibleProviderTests(TestCase):
         self.assertEqual(usage.total_tokens, 160)
 
     @patch("ai_providers.services.OpenAI")
-    def test_openrouter_uses_its_configured_endpoint_and_model(self, openai_class):
+    def test_openrouter_uses_free_router_and_its_configured_endpoint(self, openai_class):
         from ai_providers.services import OpenRouterProvider
 
         client = openai_class.return_value
@@ -268,8 +269,70 @@ class OpenAICompatibleProviderTests(TestCase):
             base_url="https://openrouter.ai/api/v1",
             max_retries=0,
         )
-        self.assertEqual(client.chat.completions.create.call_args.kwargs["model"], "openrouter/test-model")
+        self.assertEqual(client.chat.completions.create.call_args.kwargs["model"], "openrouter/free")
         self.assertEqual(AIUsageRecord.objects.get().provider, "openrouter")
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_rejects_paid_configured_model_before_api_call(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with override_settings(OPENROUTER_MODEL="openai/gpt-oss-120b"):
+            with self.assertRaisesMessage(ValueError, "configured for free-only usage"):
+                OpenRouterProvider().generate_text("Return JSON")
+
+        openai_class.return_value.chat.completions.create.assert_not_called()
+        self.assertFalse(AIUsageRecord.objects.exists())
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_rejects_paid_pinned_model_before_api_call(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with self.assertRaisesMessage(ValueError, "configured for free-only usage"):
+            OpenRouterProvider().generate_text(
+                "Return JSON",
+                model="openai/gpt-oss-120b",
+            )
+
+        openai_class.return_value.chat.completions.create.assert_not_called()
+        self.assertFalse(AIUsageRecord.objects.exists())
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_accepts_explicit_free_variant(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        client = openai_class.return_value
+        client.chat.completions.create.return_value = Mock(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"free": true}'))],
+            usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1, total_tokens=2),
+        )
+        OpenRouterProvider().generate_text(
+            "Return JSON",
+            model="meta-llama/llama-3.2-3b-instruct:free",
+        )
+        self.assertEqual(
+            client.chat.completions.create.call_args.kwargs["model"],
+            "meta-llama/llama-3.2-3b-instruct:free",
+        )
+
+    @patch("ai_providers.services.OpenAI")
+    def test_paid_model_is_allowed_only_when_free_only_is_explicitly_disabled(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with override_settings(OPENROUTER_FREE_ONLY=False):
+            client = openai_class.return_value
+            client.chat.completions.create.return_value = Mock(
+                choices=[SimpleNamespace(message=SimpleNamespace(content='{"paid": true}'))],
+                usage=None,
+            )
+            OpenRouterProvider().generate_text(
+                "Return JSON",
+                model="openai/gpt-oss-120b",
+            )
+
+        self.assertEqual(
+            client.chat.completions.create.call_args.kwargs["model"],
+            "openai/gpt-oss-120b",
+        )
 
     @override_settings(GROQ_API_KEY="")
     def test_missing_provider_key_fails_clearly(self):
