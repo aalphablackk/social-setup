@@ -106,7 +106,7 @@
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
                     <p class="small text-secondary mb-0">Provider credentials are managed securely by Workbeam administrators and are never entered here.</p>
-                    <button class="btn btn-primary" type="submit" {% if not has_available_providers %}disabled{% endif %}>Save provider preferences</button>
+                    <button class="btn btn-primary" type="submit" {% if not has_available_providers and not has_available_image_providers %}disabled{% endif %}>Save provider preferences</button>
                 </div>
             </form>
         </div>
