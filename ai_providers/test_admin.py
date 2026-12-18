@@ -1,5 +1,6 @@
 from django.contrib import admin
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import reverse
 
 from ai_providers.admin import AIProviderSettingsAdmin
 from ai_providers.models import AIProviderSettings
@@ -52,3 +53,53 @@ class AIProviderSettingsAdminTests(SimpleTestCase):
                 "pollinations_last_request_at",
             },
         )
+
+
+class AIProviderSettingsAdminPageTests(TestCase):
+    def setUp(self):
+        self.user = admin.site.login  # Keep admin import exercised without extra fixtures.
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+        self.admin_user = user_model.objects.create_superuser(
+            username="provider-admin-test",
+            email="provider-admin-test@example.com",
+            password="test-only-password",
+        )
+        self.client.force_login(self.admin_user)
+        self.settings = AIProviderSettings.objects.create()
+
+    def test_rendered_change_page_contains_all_provider_configuration_fields(self):
+        url = reverse(
+            "admin:ai_providers_aiprovidersettings_change",
+            args=(self.settings.pk,),
+        )
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        for field_name in (
+            "gemini_enabled",
+            "openai_enabled",
+            "default_provider",
+            "default_image_provider",
+            "cloudflare_image_enabled",
+            "pollinations_image_enabled",
+            "stable_horde_image_enabled",
+            "cloudflare_image_quality_approved",
+            "pollinations_image_quality_approved",
+            "stable_horde_image_quality_approved",
+            "cloudflare_usage_date",
+            "cloudflare_neurons_used",
+            "pollinations_last_request_at",
+        ):
+            with self.subTest(field=field_name):
+                self.assertContains(response, f'name="{field_name}"' if field_name not in {
+                    "cloudflare_usage_date",
+                    "cloudflare_neurons_used",
+                    "pollinations_last_request_at",
+                } else field_name)
+
+        self.assertContains(response, "Text generation providers")
+        self.assertContains(response, "Image generation providers")
+        self.assertContains(response, "Image quality approvals")
+        self.assertContains(response, "Provider usage and quota telemetry")
