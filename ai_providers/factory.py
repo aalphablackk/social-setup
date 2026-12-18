@@ -15,6 +15,7 @@ PROVIDERS = {
 }
 
 IMAGE_PROVIDERS = {
+    "auto_free": AutoFreeImageProvider,
     "gemini": GeminiImageProvider,
     "openai": OpenAIImageProvider,
     "cloudflare": CloudflareImageProvider,
