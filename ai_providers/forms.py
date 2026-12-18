@@ -37,11 +37,15 @@ class AIProviderPreferenceForm(forms.Form):
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_provider,
         )
+        image_default_choices = [("auto_free", "Automatic (free providers only)"), *image_provider_choices]
+        if preference.default_image_provider not in {value for value, _label in image_default_choices}:
+            image_default_choices.append((
+                preference.default_image_provider,
+                f"Current selection ({preference.default_image_provider})",
+            ))
         self.fields["default_image_provider"] = forms.ChoiceField(
             label="Default image provider",
-            choices=[("auto_free", "Automatic (free providers only)"), *image_provider_choices] or [
-                (preference.default_image_provider, preference.default_image_provider.title())
-            ],
+            choices=image_default_choices,
             required=bool(image_provider_choices),
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_image_provider,
