@@ -13,6 +13,8 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
         "cloudflare_image_enabled",
         "pollinations_image_enabled",
         "stable_horde_image_enabled",
+        "cloudflare_neurons_used",
+        "cloudflare_usage_date",
     )
 
     def has_add_permission(self, request):
