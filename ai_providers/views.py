@@ -30,4 +30,5 @@ def ai_provider_settings(request):
         "form": form,
         "preference": preference,
         "has_available_providers": bool(form.available_providers),
+        "has_available_image_providers": bool(form.available_image_providers),
     })
