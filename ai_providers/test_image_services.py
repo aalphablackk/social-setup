@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from ai_providers.factory import get_ai_image_provider, get_image_model_name
 from ai_providers.models import AIProviderSettings
 from ai_providers.image_services import (
-    CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
+    AutoFreeImageProvider, CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
 )
 from ai_providers.services import GeminiImageProvider, OpenAIImageProvider
 
@@ -218,3 +218,47 @@ class HostedImageProviderTests(TestCase):
         record.assert_called_once_with(
             "stable_horde", "worker-selected", "carousel_visuals", None
         )
+
+
+
+class AutomaticFreeImageProviderTests(TestCase):
+    @patch("ai_providers.factory.get_image_model_name", side_effect=lambda name: f"{name}-model")
+    @patch("ai_providers.factory.get_available_image_providers", return_value={
+        "cloudflare": "Cloudflare", "pollinations": "Pollinations", "stable_horde": "Stable Horde",
+    })
+    @patch("ai_providers.factory.IMAGE_PROVIDERS")
+    def test_tries_next_free_provider_after_failure(
+        self, provider_classes, available, model_name
+    ):
+        cloudflare = Mock()
+        cloudflare.return_value.generate_image.side_effect = RuntimeError("quota exhausted")
+        pollinations = Mock()
+        pollinations.return_value.generate_image.return_value = b"image-bytes"
+        horde = Mock()
+        provider_classes.update({
+            "cloudflare": cloudflare,
+            "pollinations": pollinations,
+            "stable_horde": horde,
+        })
+
+        provider = AutoFreeImageProvider()
+        result = provider.generate_image("A product photograph", usage_context={"user_id": 7})
+
+        self.assertEqual(result, b"image-bytes")
+        self.assertEqual(provider.last_provider_name, "pollinations")
+        self.assertEqual(provider.last_model_name, "pollinations-model")
+        cloudflare.return_value.generate_image.assert_called_once()
+        pollinations.return_value.generate_image.assert_called_once_with(
+            "A product photograph",
+            model="pollinations-model",
+            usage_context={"user_id": 7},
+        )
+        horde.assert_not_called()
+
+    @patch("ai_providers.factory.get_available_image_providers", return_value={
+        "gemini": "Google Gemini", "openai": "OpenAI",
+    })
+    def test_automatic_free_mode_never_selects_paid_providers(self, available):
+        provider = AutoFreeImageProvider()
+        with self.assertRaises(RuntimeError):
+            provider.generate_image("A test image")
