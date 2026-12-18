@@ -237,6 +237,6 @@ The implementation branch `feature/image-provider-expansion` adds three hosted i
 
 The user-facing image preference is now independent of the text provider preference. **Automatic (free providers only)** tries Cloudflare, then Pollinations, and tries Stable Horde only after the explicit community-worker privacy opt-in. It records the actual provider/model that completed each slide and never falls back to Gemini/OpenAI. Gemini and OpenAI remain manually selectable as before. Provider adapters are opt-in and do not become available merely because their names appear in the UI.
 
-The existing local ComfyUI path remains a separate follow-up: a Vercel-hosted backend cannot reach the user's PC through `localhost`. It must not be enabled until a secure, authenticated bridge or a same-machine deployment path is available. No unauthenticated tunnel or implicit remote PC access is introduced.
+Local ComfyUI is not a follow-up item for this project. The hosted image-provider strategy is the approved direction; no local inference bridge or PC tunnel will be built.
 
 **Verification status:** provider adapters and focused tests have been added, but the branch still requires CI execution, Django migration checks, and real image-quality benchmarking against the existing Gemini/OpenAI baselines before any new provider is enabled in production. No image-quality equivalence is claimed yet.
