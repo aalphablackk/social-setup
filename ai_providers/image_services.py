@@ -259,15 +259,12 @@ class AutoFreeImageProvider:
     def generate_image(self, prompt, *, model=None, usage_context=None):
         # Import lazily to avoid a module cycle with the provider factory.
         from ai_providers.factory import (
-            IMAGE_PROVIDERS, get_available_image_providers, get_image_model_name,
+            IMAGE_PROVIDERS, get_automatic_free_image_providers, get_image_model_name,
         )
 
-        available = get_available_image_providers()
+        available = get_automatic_free_image_providers()
         failures = []
-        free_chain = ["cloudflare", "pollinations"]
-        if getattr(settings, "STABLE_HORDE_AUTO_FALLBACK_ENABLED", False):
-            free_chain.append("stable_horde")
-        for provider_name in free_chain:
+        for provider_name in available:
             if provider_name not in available:
                 continue
             selected_model = get_image_model_name(provider_name)
