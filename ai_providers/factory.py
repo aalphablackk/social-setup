@@ -5,7 +5,7 @@ from ai_providers.services import (
     GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
 )
 from ai_providers.image_services import (
-    CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
+    CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider, AutoFreeImageProvider,
 )
 
 
@@ -154,6 +154,7 @@ def get_image_model_name(provider_name):
     if provider_name not in IMAGE_PROVIDERS:
         raise ValueError("Unsupported image provider.")
     defaults = {
+        "auto_free": "automatic-free",
         "gemini": "gemini-3.1-flash-image",
         "openai": "gpt-image-2.6-flare",
         "cloudflare": "@cf/black-forest-labs/flux-1-schnell",
@@ -176,15 +177,11 @@ def resolve_image_provider_name(*, user=None, operation="carousel_visuals", prov
         selected = get_provider_settings().default_image_provider
     available = get_available_image_providers()
     if selected == "auto_free":
-        selected = next(
-            (provider for provider in ("cloudflare", "pollinations", "stable_horde")
-             if provider in available),
-            None,
-        )
-        if selected is None:
+        if not any(name in available for name in ("cloudflare", "pollinations", "stable_horde")):
             raise ValueError(
                 "No verified free image provider is currently available. Enable a free provider or choose an existing provider manually."
             )
+        return "auto_free"
     if selected not in available:
         raise ValueError(
             "The selected image provider is disabled or unavailable. Check its configuration and free-tier eligibility."
@@ -199,4 +196,4 @@ def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_
     selected = resolve_image_provider_name(
         user=user, operation=operation, provider_name=provider_name
     )
-    return IMAGE_PROVIDERS[selected]()
+    return AutoFreeImageProvider() if selected == "auto_free" else IMAGE_PROVIDERS[selected]()
