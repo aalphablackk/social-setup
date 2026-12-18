@@ -151,6 +151,16 @@ class WebResearchService:
         return sources
 
     def collect_for_session(self, session, run):
+        # Keep compatibility with callers/tests that construct this service
+        # via __new__ and bypass __init__.
+        if not hasattr(self, "agent_reach"):
+            self.agent_reach = None
+        if not hasattr(self, "collection_status"):
+            self.collection_status = {
+                "agent_reach": "not_attempted",
+                "tavily": "not_attempted",
+            }
+
         sources = self._get_active_sources(session)
 
         source_by_domain = {}
