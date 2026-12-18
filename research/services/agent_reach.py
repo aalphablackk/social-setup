@@ -53,7 +53,11 @@ class AgentReachService:
         payload = response.json()
         if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
             raise AgentReachUnavailable("Agent Reach worker returned an invalid response.")
-        self.channel_status = payload.get("channel_status", {}) if isinstance(payload.get("channel_status", {}), dict) else {}
+        raw_channel_status = payload.get("channel_status", {})
+        self.channel_status = (
+            {str(key)[:80]: str(value)[:80] for key, value in raw_channel_status.items()}
+            if isinstance(raw_channel_status, dict) else {}
+        )
         results = []
         for entry in payload["results"]:
             if not isinstance(entry, dict):
@@ -61,7 +65,8 @@ class AgentReachService:
             url = entry.get("url")
             title = entry.get("title") or ""
             content = entry.get("content") or entry.get("excerpt") or ""
-            if not isinstance(url, str) or not url.startswith(("https://", "http://")):
+            parsed_url = urlparse(url) if isinstance(url, str) else None
+            if not parsed_url or parsed_url.scheme not in ("https", "http") or not parsed_url.hostname:
                 continue
             results.append({
                 "title": str(title)[:500],
@@ -72,8 +77,8 @@ class AgentReachService:
                     "collector": "agent_reach",
                     "source_platform": str(entry.get("platform") or entry.get("source") or "web")[:80],
                     "author": str(entry.get("author") or "")[:255],
-                    "retrieved_at": entry.get("retrieved_at"),
-                    "provenance": entry.get("provenance") or "agent_reach_worker",
+                    "retrieved_at": str(entry.get("retrieved_at") or "")[:80],
+                    "provenance": str(entry.get("provenance") or "agent_reach_worker")[:500],
                 },
             })
         return results
