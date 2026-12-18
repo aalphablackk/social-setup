@@ -156,7 +156,8 @@ class FreeFirstProvider:
                 "credentials and an explicit free-model allowlist. No paid fallback was attempted."
             )
         failures = []
-        for provider, candidate_model in candidates:
+        allow_cross_provider = _setting("FREE_AI_CROSS_PROVIDER_FALLBACK_ENABLED", False)
+        for index, (provider, candidate_model) in enumerate(candidates):
             if model and model not in (candidate_model, "automatic-free"):
                 continue
             cooldown_key = f"workbeam:free-ai-cooldown:{provider}:{candidate_model}"
@@ -189,8 +190,10 @@ class FreeFirstProvider:
                 elif status in (500, 502, 503, 504):
                     cache.set(cooldown_key, True, timeout=60)
                 # Do not log prompt contents or credentials.
-                logger.warning("Free text provider %s failed: %s", provider, type(exc).__name__)
+                logger.warning("Free text provider %s model %s failed (status=%s, error=%s).", provider, candidate_model, status, type(exc).__name__)
                 failures.append(provider)
+                if not allow_cross_provider:
+                    break
         raise RuntimeError(
             "All configured free text providers are unavailable or exhausted "
             f"({', '.join(failures)}). No paid fallback was attempted."
