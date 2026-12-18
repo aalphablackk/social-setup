@@ -14,6 +14,7 @@ from research.models import ResearchFinding
 from ai_providers.factory import (
     get_available_providers,
     get_available_image_providers,
+    get_automatic_free_image_providers,
     get_provider_model_name,
     get_user_provider_preference,
     get_image_model_name,
@@ -306,9 +307,7 @@ def content_detail(request, pk):
         "carousel_visuals", preference.default_image_provider
     )
     image_provider_labels = get_available_image_providers()
-    free_image_available = any(
-        name in image_provider_labels for name in ("cloudflare", "pollinations", "stable_horde")
-    )
+    free_image_available = bool(get_automatic_free_image_providers())
     image_provider_choices = []
     if free_image_available or selected_image_preference == "auto_free":
         image_provider_choices.append({
