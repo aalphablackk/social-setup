@@ -21,6 +21,12 @@ class AIProviderSettingsAdmin(admin.ModelAdmin):
         "pollinations_last_request_at",
     )
 
+    readonly_fields = (
+        "cloudflare_usage_date",
+        "cloudflare_neurons_used",
+        "pollinations_last_request_at",
+    )
+
     def has_add_permission(self, request):
         return not AIProviderSettings.objects.exists()
 
