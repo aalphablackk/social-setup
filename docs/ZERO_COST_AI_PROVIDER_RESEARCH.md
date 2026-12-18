@@ -1,3 +1,5 @@
+> **Current implementation decision (18 December 2026):** Local ComfyUI and local image generation have been removed from Workbeam's implementation scope after hardware assessment of the development laptop (Intel Iris Xe integrated graphics, approximately 2 GB reported graphics memory). Hosted image providers remain the target so image generation works when the user's PC is offline. The rest of this research document records earlier options and should be read subject to this decision.
+
 # Zero-Cost AI Provider and Research Alternatives
 
 **Status:** Implementation in progress; CI and quality benchmark pending  
