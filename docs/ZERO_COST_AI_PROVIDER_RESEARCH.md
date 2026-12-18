@@ -50,7 +50,7 @@ Workbeam must remain usable from both desktop and mobile browsers.
 | Groq | Optional hosted alternative | Enforce model-specific free-tier quotas; never upgrade or use paid billing. |
 | OpenRouter free models | Optional hosted alternative | Pin only models explicitly identified as free; enforce the current free-tier request limit; never buy credits or route to paid model IDs. |
 | Ollama | Local-only alternative, shown only when detected | No per-token API charge, but uses the user's hardware/electricity. Hide it when no local endpoint and usable model are reachable. Never let the hosted backend mistake its own `localhost` for the user's machine. |
-| FreeLLMAPI | **Selectable text-generation provider** alongside Gemini, OpenAI, Groq and OpenRouter | Implement it as a first-class adapter through its OpenAI-compatible API. It must be selectable as the account default and as a per-operation override using the existing provider-preference system. It is a self-hosted router, not a magically unlimited hosted API: configure its base URL and credentials, verify the upstream provider pool, model availability, quotas, reliability and security, and show clear connection/availability status. The video claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. Do not silently fall back to paid providers when its upstream pool is exhausted or unavailable. |
+| FreeLLMAPI | **Selectable text-generation provider** alongside Gemini, OpenAI, Groq and OpenRouter | Implement it as a first-class adapter through its OpenAI-compatible API. It must be selectable as the account default and as a per-operation override using the existing provider-preference system. It is a self-hosted router, not a magically unlimited hosted API: configure its base URL and credentials, verify the upstream provider pool, model availability, quotas, reliability and security, and show clear connection/availability status. The marketing claim of 7 billion free tokens / 600 models is not treated as a guaranteed entitlement. Do not silently fall back to paid providers when its upstream pool is exhausted or unavailable. |
 
 
 
@@ -176,12 +176,12 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Verify Cloudflare FLUX.1 Schnell free-plan eligibility and no-card/account requirements.
 - [ ] Establish a reference benchmark from the current Gemini/OpenAI image outputs, then measure Neuron usage, visual quality, composition, brand consistency, text-safe space, output dimensions and latency for Workbeam's 1080x1350 carousel artwork.
 - [ ] Do not expose a new image provider unless blind/side-by-side evaluation shows it meets or exceeds the current accepted output quality across a representative test set. If it does not, keep it hidden; never downgrade existing output quality just to claim a free option.
-- [ ] Implement the Cloudflare adapter only after both the free-plan gate and image-quality gate pass.
+- [x] Add the Cloudflare adapter behind a Workers Free confirmation, daily quota guard and per-provider quality-approval gate. It remains hidden until the quality benchmark passes.
 - [ ] Evaluate ComfyUI as the local image-generation runtime, with FLUX.1 schnell, SDXL Turbo and SD3.5 as candidate models; select only after detecting the actual GPU/VRAM and benchmarking quality, speed and memory use.
-- [ ] Evaluate AI Horde as an optional hosted community fallback, with queue-time and privacy warnings; never send confidential prompts or assets without explicit permission.
-- [ ] Evaluate NVIDIA NIM image endpoints for prototyping only, not as a production free-tier assumption.
-- [ ] Add quota-aware image usage records and tests, including hard daily limits, visible quota remaining, and fail-closed behavior when quota is exhausted.
-- [ ] Keep existing Gemini/OpenAI image providers selectable.
+- [x] Add Pollinations classic and Stable Horde hosted adapters behind explicit opt-in and quality-approval gates.
+- [x] Add Cloudflare Neuron accounting, a conservative daily cap and focused adapter tests; CI and live quota verification remain pending.
+- [x] Keep existing Gemini/OpenAI image providers selectable.
+- [ ] Add a user-facing quota status display and verify the actual account's remaining Workers AI allocation.
 
 ### Phase 4 — research alternatives
 
@@ -207,7 +207,6 @@ These tools improve the engineering workflow. They should not be added as produc
 - Never automatically invoke OpenAI or another paid provider as a fallback; stop clearly when all free options are unavailable.
 - Do not require OpenAI for research: Agent Reach collects evidence, and synthesis uses the free-first text router.
 - Extend existing provider abstractions rather than replacing them.
-- No video work in this phase.
 - Ollama is shown only when local availability is positively detected; no dead or misleading local provider option.
 - Agent Reach is attempted for every research run, with transparent per-channel availability and provenance.
 - No mandatory local-only inference.
