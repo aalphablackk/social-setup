@@ -27,21 +27,23 @@ REQUEST_TIMEOUT = (10, 120)
 
 def _read_bounded_response(response, *, max_bytes=MAX_IMAGE_BYTES):
     """Read an HTTP response incrementally and reject oversized payloads."""
-    content_length = response.headers.get("Content-Length") if hasattr(response, "headers") else None
-    if isinstance(content_length, str) and content_length.isdigit() and int(content_length) > max_bytes:
-        raise ValueError("The image provider returned an oversized response.")
-    chunks = []
-    total = 0
     try:
+        content_length = response.headers.get("Content-Length") if hasattr(response, "headers") else None
+        if isinstance(content_length, str) and content_length.isdigit() and int(content_length) > max_bytes:
+            raise ValueError("The image provider returned an oversized response.")
+        chunks = []
+        total = 0
         iterator_method = getattr(type(response), "iter_content", None)
         iterator = response.iter_content(chunk_size=64 * 1024) if callable(iterator_method) else (getattr(response, "content", b""),)
         for chunk in iterator:
+            if not isinstance(chunk, (bytes, bytearray)):
+                raise ValueError("The image provider returned an invalid response body.")
             if not chunk:
                 continue
             total += len(chunk)
             if total > max_bytes:
                 raise ValueError("The image provider returned an oversized response.")
-            chunks.append(chunk)
+            chunks.append(bytes(chunk))
         return b"".join(chunks)
     finally:
         close = getattr(response, "close", None)
