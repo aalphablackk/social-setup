@@ -109,7 +109,7 @@ def get_provider_model_name(provider_name):
     defaults = {
         "gemini": "gemini-3.8-flash",
         "openai": "gpt-5.6",
-        "groq": "llama-3.3-70b-versatile",
+        "groq": "openai/gpt-oss-120b",
         "openrouter": "openai/gpt-oss-120b",
     }
     return getattr(
