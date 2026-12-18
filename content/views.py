@@ -331,13 +331,16 @@ def content_detail(request, pk):
             cost_note = (
                 "Free community GPU queue with variable waits and quality. Manual use only unless privacy opt-in is enabled; do not send confidential material."
             )
-        elif provider_key == "gemini":
+        elif provider_key == "gemini" and image_model == "gemini-3.1-flash-image":
             cost_note = (
-                "Paid Standard API tier for this image model; charges depend on current model and account pricing."
+                "Paid Standard API tier (no free tier for this model): about $0.067 per 1K image, "
+                "plus $0.50 per 1M text/image input tokens. Account terms, taxes and currency conversion may change charges."
             )
-        elif provider_key == "openai":
+        elif provider_key == "openai" and image_model == "gpt-image-2.6-flare":
             cost_note = (
-                "Paid Images API. Exact cost depends on model, quality and resolution."
+                "Direct Images API Standard rates: $8 per 1M image-input tokens, $30 per 1M image-output tokens "
+                "and $5 per 1M text-input tokens. This text-only request mainly incurs text input and image output; "
+                "exact per-image cost depends on usage and resolution."
             )
         else:
             cost_note = "Provider pricing and quota are not verified."
