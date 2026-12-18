@@ -305,8 +305,8 @@ def content_detail(request, pk):
     image_provider_choices = [{
         "key": "auto_free",
         "label": "Automatic (free providers only)",
-        "model": "Cloudflare → Pollinations → Stable Horde",
-        "cost_note": "Uses eligible free providers only. No automatic paid fallback.",
+        "model": "Cloudflare → Pollinations (Horde only with opt-in)",
+        "cost_note": "Tries Cloudflare then Pollinations; Stable Horde is included only with explicit privacy opt-in. Never falls back to paid providers.",
     }]
     image_provider_labels = get_available_image_providers()
     for provider_key, provider_label in image_provider_labels.items():
@@ -318,8 +318,8 @@ def content_detail(request, pk):
             )
         elif provider_key == "pollinations":
             cost_note = (
-                "Classic no-key free endpoint. Shared per-IP limit is approximately one image every 45 seconds; "
-                "output is scaled within a 768×768 area."
+                "Classic no-key endpoint with a shared per-IP limit of about one image every 45 seconds; "
+                "output is scaled within a 768×768 area. Prompts go to an external public service; do not send confidential material."
             )
         elif provider_key == "stable_horde":
             cost_note = (
