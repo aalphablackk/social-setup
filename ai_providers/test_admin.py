@@ -19,8 +19,9 @@ class AIProviderAdminConfigurationTests(TestCase):
             }
         )()
 
-    def test_usage_records_are_immutable_in_admin(self):
+    def test_usage_records_are_viewable_but_immutable_in_admin(self):
         model_admin = AIUsageRecordAdmin(AIUsageRecord, admin.site)
+        self.assertTrue(model_admin.has_view_permission(self.request))
         self.assertFalse(model_admin.has_add_permission(self.request))
         self.assertFalse(model_admin.has_change_permission(self.request))
         self.assertFalse(model_admin.has_delete_permission(self.request))
