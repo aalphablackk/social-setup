@@ -3,17 +3,44 @@ from django.db import migrations, models
 
 def migrate_carousel_visual_overrides(apps, schema_editor):
     Preference = apps.get_model("ai_providers", "AIProviderPreference")
+    ProviderSettings = apps.get_model("ai_providers", "AIProviderSettings")
+    provider_settings = ProviderSettings.objects.first()
+    fallback = "openai" if (
+        provider_settings
+        and not provider_settings.gemini_enabled
+        and provider_settings.openai_enabled
+    ) else "gemini"
+
+    if (
+        provider_settings
+        and provider_settings.default_image_provider == "gemini"
+        and not provider_settings.gemini_enabled
+    ):
+        provider_settings.default_image_provider = fallback
+        provider_settings.save(update_fields=["default_image_provider"])
+
     for preference in Preference.objects.all().iterator():
         text_overrides = dict(preference.operation_overrides or {})
         image_provider = text_overrides.pop("carousel_visuals", None)
         if image_provider:
+            if image_provider == "gemini" and provider_settings and not provider_settings.gemini_enabled:
+                image_provider = fallback
+            if image_provider == "openai" and provider_settings and not provider_settings.openai_enabled:
+                image_provider = fallback
             image_overrides = dict(preference.image_operation_overrides or {})
             image_overrides["carousel_visuals"] = image_provider
             preference.image_operation_overrides = image_overrides
             preference.operation_overrides = text_overrides
-            preference.save(update_fields=[
-                "image_operation_overrides", "operation_overrides"
-            ])
+        if (
+            preference.default_image_provider == "gemini"
+            and provider_settings
+            and not provider_settings.gemini_enabled
+        ):
+            preference.default_image_provider = fallback
+        preference.save(update_fields=[
+            "default_image_provider", "image_operation_overrides", "operation_overrides"
+        ])
+
 
 
 class Migration(migrations.Migration):
