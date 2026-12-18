@@ -236,12 +236,15 @@ class StableHordeImageProvider:
         )
         result_response.raise_for_status()
         generations = result_response.json().get("generations") or []
-        image_url = generations[0].get("img") if generations else None
+        generation = generations[0] if generations else {}
+        image_url = generation.get("img")
         if not image_url:
             raise ValueError("Stable Horde completed without returning an image.")
+        actual_model = str(generation.get("model") or selected_model)[:120]
         image_bytes = self._download_result_image(image_url)
         image = _validate_image(image_bytes)
-        _record_image_usage("stable_horde", selected_model, "carousel_visuals", usage_context)
+        self.last_model_name = actual_model
+        _record_image_usage("stable_horde", actual_model, "carousel_visuals", usage_context)
         return image
 
 
@@ -274,7 +277,7 @@ class AutoFreeImageProvider:
                     prompt, model=selected_model, usage_context=usage_context
                 )
                 self.last_provider_name = provider_name
-                self.last_model_name = selected_model
+                self.last_model_name = getattr(provider, "last_model_name", selected_model)
                 return image
             except Exception as exc:
                 failures.append(f"{provider_name}:{type(exc).__name__}")
