@@ -121,7 +121,7 @@ def get_provider_model_name(provider_name):
         "openai": "gpt-5.6",
         "groq": getattr(settings, "GROQ_MODEL", ""),
         "openrouter": getattr(settings, "OPENROUTER_MODEL", ""),
-        "freellmapi": getattr(settings, "FREELMAPI_MODEL", ""),
+        "freellmapi": getattr(settings, "FREELLMAPI_MODEL", ""),
         "ollama": getattr(settings, "OLLAMA_MODEL", ""),
         "auto_free": "automatic-free",
     }
