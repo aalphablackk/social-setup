@@ -323,7 +323,7 @@ def content_detail(request, pk):
             )
         elif provider_key == "stable_horde":
             cost_note = (
-                "Free community GPU queue. Wait times and model quality vary; avoid confidential prompts and assets."
+                "Free community GPU queue with variable waits and quality. Manual use only unless privacy opt-in is enabled; do not send confidential material."
             )
         elif provider_key == "gemini":
             cost_note = (
