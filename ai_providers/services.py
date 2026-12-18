@@ -363,7 +363,7 @@ class OpenAIImageProvider:
             raise ValueError("OPENAI_API_KEY is not configured.")
         self.client = OpenAI(api_key=api_key, max_retries=0)
 
-    def generate_image(self, prompt, *, model=None):
+    def generate_image(self, prompt, *, model=None, usage_context=None):
         selected_model = model or getattr(
             settings, "OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"
         )
