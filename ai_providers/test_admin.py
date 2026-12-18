@@ -57,7 +57,6 @@ class AIProviderSettingsAdminTests(SimpleTestCase):
 
 class AIProviderSettingsAdminPageTests(TestCase):
     def setUp(self):
-        self.user = admin.site.login  # Keep admin import exercised without extra fixtures.
         from django.contrib.auth import get_user_model
 
         user_model = get_user_model()
