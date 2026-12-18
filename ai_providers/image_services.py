@@ -3,6 +3,7 @@ import base64
 import binascii
 import logging
 import time
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -116,12 +117,24 @@ class PollinationsImageProvider:
 
     model_name = "sana"
 
+    @staticmethod
+    def _reserve_rate_limit_slot():
+        with transaction.atomic():
+            provider_settings = AIProviderSettings.objects.select_for_update().get(pk=1)
+            now = timezone.now()
+            last_request = provider_settings.pollinations_last_request_at
+            if last_request and now < last_request + timedelta(seconds=45):
+                raise RuntimeError("Pollinations classic is limited to one image every 45 seconds per shared IP.")
+            provider_settings.pollinations_last_request_at = now
+            provider_settings.save(update_fields=["pollinations_last_request_at"])
+
     def generate_image(self, prompt, *, model=None, usage_context=None):
         if not getattr(settings, "POLLINATIONS_CLASSIC_FREE_ENABLED", False):
             raise ValueError("The Pollinations classic free endpoint is not enabled.")
         selected_model = model or self.model_name
         if selected_model != self.model_name:
             raise ValueError("Only the classic free Pollinations model is allowed.")
+        self._reserve_rate_limit_slot()
         endpoint = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}"
         response = requests.get(
             endpoint,
