@@ -302,13 +302,21 @@ def content_detail(request, pk):
     )
     preference = get_user_provider_preference(request.user)
     provider_choices = list(get_available_providers().items())
-    image_provider_choices = [{
-        "key": "auto_free",
-        "label": "Automatic (free providers only)",
-        "model": "Cloudflare → Pollinations (Horde only with opt-in)",
-        "cost_note": "Tries Cloudflare then Pollinations; Stable Horde is included only with explicit privacy opt-in. Never falls back to paid providers.",
-    }]
+    selected_image_preference = preference.image_operation_overrides.get(
+        "carousel_visuals", preference.default_image_provider
+    )
     image_provider_labels = get_available_image_providers()
+    free_image_available = any(
+        name in image_provider_labels for name in ("cloudflare", "pollinations", "stable_horde")
+    )
+    image_provider_choices = []
+    if free_image_available or selected_image_preference == "auto_free":
+        image_provider_choices.append({
+            "key": "auto_free",
+            "label": "Automatic (free providers only)",
+            "model": "Cloudflare → Pollinations (Horde only with opt-in)",
+            "cost_note": "Tries Cloudflare then Pollinations; Stable Horde is included only with explicit privacy opt-in. Never falls back to paid providers.",
+        })
     for provider_key, provider_label in image_provider_labels.items():
         image_model = get_image_model_name(provider_key)
         if provider_key == "cloudflare":
@@ -340,9 +348,6 @@ def content_detail(request, pk):
             "model": image_model,
             "cost_note": cost_note,
         })
-    selected_image_preference = preference.image_operation_overrides.get(
-        "carousel_visuals", preference.default_image_provider
-    )
     operations = ("content_package", "carousel", "caption", "hashtags", "talking_head", "carousel_visuals")
     effective_providers = {}
     for operation in operations:
