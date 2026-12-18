@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .factory import get_available_providers
+from .factory import get_available_providers, get_available_image_providers
 from .models import AIProviderPreference
 
 
@@ -23,7 +23,9 @@ class AIProviderPreferenceForm(forms.Form):
         self.user = user
         self.preference = preference
         self.available_providers = get_available_providers()
+        self.available_image_providers = get_available_image_providers()
         provider_choices = list(self.available_providers.items())
+        image_provider_choices = list(self.available_image_providers.items())
         default_choices = provider_choices or [
             (preference.default_provider, preference.default_provider.title())
         ]
@@ -35,8 +37,19 @@ class AIProviderPreferenceForm(forms.Form):
             widget=forms.Select(attrs={"class": "form-select"}),
             initial=preference.default_provider,
         )
+        self.fields["default_image_provider"] = forms.ChoiceField(
+            label="Default image provider",
+            choices=image_provider_choices or [
+                (preference.default_image_provider, preference.default_image_provider.title())
+            ],
+            required=bool(image_provider_choices),
+            widget=forms.Select(attrs={"class": "form-select"}),
+            initial=preference.default_image_provider,
+        )
         override_choices = [("", "Use account default"), *provider_choices]
         for operation, (field_name, label) in OPERATION_FIELDS.items():
+            if operation == "carousel_visuals":
+                continue
             self.fields[field_name] = forms.ChoiceField(
                 label=label,
                 choices=override_choices,
@@ -44,6 +57,13 @@ class AIProviderPreferenceForm(forms.Form):
                 widget=forms.Select(attrs={"class": "form-select"}),
                 initial=preference.operation_overrides.get(operation, ""),
             )
+        self.fields["provider_carousel_visuals"] = forms.ChoiceField(
+            label="Carousel visuals",
+            choices=[("", "Use default image provider"), *image_provider_choices],
+            required=False,
+            widget=forms.Select(attrs={"class": "form-select"}),
+            initial=preference.image_operation_overrides.get("carousel_visuals", ""),
+        )
 
     def save(self):
         if not self.is_valid():
@@ -54,11 +74,18 @@ class AIProviderPreferenceForm(forms.Form):
             )
 
         self.preference.default_provider = self.cleaned_data["default_provider"]
+        self.preference.default_image_provider = self.cleaned_data["default_image_provider"]
         overrides = {}
         for operation, (field_name, _label) in OPERATION_FIELDS.items():
+            if operation == "carousel_visuals":
+                continue
             provider = self.cleaned_data[field_name]
             if provider:
                 overrides[operation] = provider
         self.preference.operation_overrides = overrides
+        image_override = self.cleaned_data["provider_carousel_visuals"]
+        self.preference.image_operation_overrides = (
+            {"carousel_visuals": image_override} if image_override else {}
+        )
         self.preference.save()
         return self.preference
