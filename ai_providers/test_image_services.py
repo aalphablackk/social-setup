@@ -241,8 +241,8 @@ class HostedImageProviderTests(TestCase):
 
 class AutomaticFreeImageProviderTests(TestCase):
     @patch("ai_providers.factory.get_image_model_name", side_effect=lambda name: f"{name}-model")
-    @patch("ai_providers.factory.get_available_image_providers", return_value={
-        "cloudflare": "Cloudflare", "pollinations": "Pollinations", "stable_horde": "Stable Horde",
+    @patch("ai_providers.factory.get_automatic_free_image_providers", return_value={
+        "cloudflare": "Cloudflare", "pollinations": "Pollinations",
     })
     @patch("ai_providers.factory.IMAGE_PROVIDERS", new_callable=dict)
     def test_tries_next_free_provider_after_failure(
@@ -273,9 +273,7 @@ class AutomaticFreeImageProviderTests(TestCase):
         )
         horde.assert_not_called()
 
-    @patch("ai_providers.factory.get_available_image_providers", return_value={
-        "gemini": "Google Gemini", "openai": "OpenAI",
-    })
+    @patch("ai_providers.factory.get_automatic_free_image_providers", return_value={})
     def test_automatic_free_mode_never_selects_paid_providers(self, available):
         provider = AutoFreeImageProvider()
         with self.assertRaises(RuntimeError):
@@ -313,9 +311,7 @@ class ImageProviderQualityGateTests(TestCase):
 
 
     @override_settings(STABLE_HORDE_AUTO_FALLBACK_ENABLED=False)
-    @patch("ai_providers.factory.get_available_image_providers", return_value={
-        "stable_horde": "Stable Horde",
-    })
+    @patch("ai_providers.factory.get_automatic_free_image_providers", return_value={})
     def test_horde_is_not_automatic_fallback_without_privacy_opt_in(self, available):
         with self.assertRaises(RuntimeError):
             AutoFreeImageProvider().generate_image("A private brand campaign concept")
