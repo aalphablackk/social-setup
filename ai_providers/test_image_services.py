@@ -208,7 +208,7 @@ class HostedImageProviderTests(TestCase):
         check.json.return_value = {"done": True, "faulted": False}
         status = Mock()
         status.json.return_value = {
-            "generations": [{"img": "https://images.example.test/result.png"}]
+            "generations": [{"img": "https://stablehorde.net/result.png"}]
         }
         image = Mock(content=b"image-data")
         get.side_effect = [check, status, image]
