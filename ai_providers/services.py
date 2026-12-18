@@ -47,13 +47,15 @@ def _record_usage(
     """Persist provider-reported token usage without failing the AI request."""
     input_tokens = _usage_value(
         usage,
-        "prompt_token_count" if provider == "gemini" else "input_tokens",
+        "prompt_token_count" if provider == "gemini" else ("prompt_tokens" if provider in {"groq", "openrouter"} else "input_tokens"),
     )
     output_tokens = _usage_value(
         usage,
-        "candidates_token_count" if provider == "gemini" else "output_tokens",
+        "candidates_token_count" if provider == "gemini" else ("completion_tokens" if provider in {"groq", "openrouter"} else "output_tokens"),
     )
     total_tokens = _usage_value(usage, "total_token_count")
+    if total_tokens is None and provider in {"groq", "openrouter"}:
+        total_tokens = _usage_value(usage, "total_tokens")
     if total_tokens is None:
         total_tokens = _usage_value(usage, "total_tokens")
 
