@@ -86,6 +86,15 @@ def get_available_image_providers():
     return available
 
 
+def get_automatic_free_image_providers():
+    """Return the free providers eligible for automatic routing, respecting privacy opt-ins."""
+    available = get_available_image_providers()
+    names = ["cloudflare", "pollinations"]
+    if getattr(settings, "STABLE_HORDE_AUTO_FALLBACK_ENABLED", False):
+        names.append("stable_horde")
+    return {name: available[name] for name in names if name in available}
+
+
 def get_provider_model_name(provider_name):
     """Return the configured text model ID to snapshot on a generation job."""
     if provider_name not in PROVIDERS:
@@ -180,7 +189,7 @@ def resolve_image_provider_name(*, user=None, operation="carousel_visuals", prov
         selected = get_provider_settings().default_image_provider
     available = get_available_image_providers()
     if selected == "auto_free":
-        if not any(name in available for name in ("cloudflare", "pollinations", "stable_horde")):
+        if not get_automatic_free_image_providers():
             raise ValueError(
                 "No verified free image provider is currently available. Enable a free provider or choose an existing provider manually."
             )
