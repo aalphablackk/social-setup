@@ -213,7 +213,10 @@ def execute_carousel_visual_job(job_id):
         new_image_name = ""
         new_background_name = ""
         try:
-            background, rendered, prompt_hash = generate_composed_slide(
+            (
+                background, rendered, prompt_hash,
+                actual_provider_name, actual_model_name,
+            ) = generate_composed_slide(
                 draft=draft,
                 slide=slide,
                 slide_number=slide_number,
@@ -229,8 +232,8 @@ def execute_carousel_visual_job(job_id):
                 },
             )
             asset.job = job
-            asset.provider_name = provider_name
-            asset.model_name = model_name
+            asset.provider_name = actual_provider_name
+            asset.model_name = actual_model_name
             asset.art_direction = art_direction
             asset.prompt_version = "carousel-visual-v2"
             asset.prompt_hash = prompt_hash
