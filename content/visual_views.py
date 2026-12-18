@@ -303,7 +303,10 @@ def content_visual_studio(request, pk):
     draft = get_object_or_404(ContentDraft.objects.prefetch_related("carousel_assets", "visual_jobs"), pk=pk, owner=request.user)
     asset_map = {asset.slide_number: asset for asset in draft.carousel_assets.all()}
     slides = [{**slide, "slide_number": number, "asset": asset_map.get(number)} for number, slide in enumerate(draft.package.get("carousel", []), start=1)]
-    return render(request, "content/visual_studio.html", {"draft": draft, "slides": slides, "visual_jobs": draft.visual_jobs.all()[:5], "art_direction_choices": CarouselVisualJob.ArtDirection.choices, "provider_choices": list(get_available_image_providers().items()), "has_visual_assets": draft.carousel_assets.filter(is_stale=False).exclude(image="").exists()})
+    return render(request, "content/visual_studio.html", {"draft": draft, "slides": slides, "visual_jobs": draft.visual_jobs.all()[:5], "art_direction_choices": CarouselVisualJob.ArtDirection.choices, "provider_choices": [
+        ("auto_free", "Automatic (free providers only)"),
+        *list(get_available_image_providers().items()),
+    ], "has_visual_assets": draft.carousel_assets.filter(is_stale=False).exclude(image="").exists()})
 
 
 @login_required
