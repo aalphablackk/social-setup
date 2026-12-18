@@ -4,6 +4,9 @@ from ai_providers.models import AIProviderPreference, AIProviderSettings
 from ai_providers.services import (
     GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
 )
+from ai_providers.image_services import (
+    CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider,
+)
 
 
 PROVIDERS = {
@@ -14,6 +17,9 @@ PROVIDERS = {
 IMAGE_PROVIDERS = {
     "gemini": GeminiImageProvider,
     "openai": OpenAIImageProvider,
+    "cloudflare": CloudflareImageProvider,
+    "pollinations": PollinationsImageProvider,
+    "stable_horde": StableHordeImageProvider,
 }
 
 
@@ -50,6 +56,31 @@ def get_available_providers():
         if getattr(settings, f"{key.upper()}_API_KEY", "")
     }
 
+
+
+def get_available_image_providers():
+    """Return only enabled image providers with their required free-route configuration."""
+    provider_settings = get_provider_settings()
+    available = {}
+    if provider_settings.gemini_enabled and getattr(settings, "GEMINI_API_KEY", ""):
+        available["gemini"] = "Google Gemini"
+    if provider_settings.openai_enabled and getattr(settings, "OPENAI_API_KEY", ""):
+        available["openai"] = "OpenAI"
+    if (
+        provider_settings.cloudflare_image_enabled
+        and getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "")
+        and getattr(settings, "CLOUDFLARE_API_TOKEN", "")
+        and getattr(settings, "CLOUDFLARE_WORKERS_FREE_ONLY", False)
+    ):
+        available["cloudflare"] = "Cloudflare Workers AI"
+    if (
+        provider_settings.pollinations_image_enabled
+        and getattr(settings, "POLLINATIONS_CLASSIC_FREE_ENABLED", False)
+    ):
+        available["pollinations"] = "Pollinations (classic free API)"
+    if provider_settings.stable_horde_image_enabled:
+        available["stable_horde"] = "Stable Horde"
+    return available
 
 
 def get_provider_model_name(provider_name):
@@ -122,21 +153,29 @@ def get_image_model_name(provider_name):
     defaults = {
         "gemini": "gemini-3.1-flash-image",
         "openai": "gpt-image-2.6-flare",
+        "cloudflare": "@cf/black-forest-labs/flux-1-schnell",
+        "pollinations": "sana",
+        "stable_horde": "stable_diffusion",
     }
-    return getattr(
-        settings,
-        f"{provider_name.upper()}_IMAGE_MODEL",
-        defaults[provider_name],
-    )
+    return getattr(settings, f"{provider_name.upper()}_IMAGE_MODEL", defaults[provider_name])
 
 
 def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_visuals"):
-    """Resolve an enabled provider without silently switching modalities/providers."""
-    selected = resolve_ai_provider_name(
-        user=user,
-        operation=operation,
-        provider_name=provider_name,
-    )
+    """Resolve image preferences independently from text-provider preferences."""
+    if provider_name:
+        selected = provider_name
+    elif user is not None:
+        preference = get_user_provider_preference(user)
+        selected = preference.image_operation_overrides.get(
+            operation, preference.default_image_provider
+        )
+    else:
+        selected = get_provider_settings().default_image_provider
+
+    if selected not in get_available_image_providers():
+        raise ValueError(
+            "The selected image provider is disabled or unavailable. Check its configuration and free-tier eligibility."
+        )
     provider_class = IMAGE_PROVIDERS.get(selected)
     if provider_class is None:
         raise ValueError("The selected provider does not support image generation.")
