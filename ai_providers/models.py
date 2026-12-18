@@ -8,6 +8,8 @@ class AIProviderSettings(models.Model):
     class Provider(models.TextChoices):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
 
     class ImageProvider(models.TextChoices):
         AUTO_FREE = "auto_free", "Automatic (free providers only)"
@@ -25,6 +27,8 @@ class AIProviderSettings(models.Model):
         default=False,
         help_text="Allow users to select OpenAI.",
     )
+    groq_enabled = models.BooleanField(default=False, help_text="Allow users to select Groq.")
+    openrouter_enabled = models.BooleanField(default=False, help_text="Allow users to select OpenRouter.")
     default_provider = models.CharField(
         max_length=20,
         choices=Provider.choices,
@@ -61,7 +65,7 @@ class AIProviderSettings(models.Model):
     def clean(self):
         super().clean()
 
-        if not self.gemini_enabled and not self.openai_enabled:
+        if not any((self.gemini_enabled, self.openai_enabled, self.groq_enabled, self.openrouter_enabled)):
             raise ValidationError(
                 "At least one text AI provider must be enabled."
             )
@@ -92,13 +96,14 @@ class AIProviderSettings(models.Model):
                 "Gemini must be enabled to use it as the default."
             )
 
-        if (
-            self.default_provider == self.Provider.OPENAI
-            and not self.openai_enabled
-        ):
-            raise ValidationError(
-                "OpenAI must be enabled to use it as the default."
-            )
+        provider_enabled = {
+            self.Provider.GEMINI: self.gemini_enabled,
+            self.Provider.OPENAI: self.openai_enabled,
+            self.Provider.GROQ: self.groq_enabled,
+            self.Provider.OPENROUTER: self.openrouter_enabled,
+        }
+        if not provider_enabled.get(self.default_provider, False):
+            raise ValidationError("The selected text provider must be enabled to use it as the default.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
