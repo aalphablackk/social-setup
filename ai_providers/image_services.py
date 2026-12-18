@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from ai_providers.models import AIProviderSettings
 from io import BytesIO
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlparse
 
 import requests
 from PIL import Image, UnidentifiedImageError
@@ -141,6 +141,32 @@ class StableHordeImageProvider:
     model_name = "worker-selected"
     api_base = "https://stablehorde.net/api/v2"
 
+    @staticmethod
+    def _download_result_image(image_url):
+        allowed_suffixes = ("stablehorde.net", "r2.dev", "cloudflarestorage.com")
+        current_url = image_url
+        for _attempt in range(4):
+            parsed = urlparse(current_url)
+            hostname = (parsed.hostname or "").lower()
+            allowed_host = any(
+                hostname == suffix or hostname.endswith("." + suffix)
+                for suffix in allowed_suffixes
+            )
+            if parsed.scheme != "https" or not allowed_host or parsed.port not in (None, 443):
+                raise ValueError("Stable Horde returned an image URL outside the approved HTTPS hosts.")
+            response = requests.get(
+                current_url, timeout=REQUEST_TIMEOUT, allow_redirects=False
+            )
+            if response.is_redirect:
+                location = response.headers.get("Location")
+                if not location:
+                    raise ValueError("Stable Horde returned an invalid image redirect.")
+                current_url = urljoin(current_url, location)
+                continue
+            response.raise_for_status()
+            return response.content
+        raise ValueError("Stable Horde returned too many image redirects.")
+
     def generate_image(self, prompt, *, model=None, usage_context=None):
         selected_model = model or self.model_name
         if selected_model != self.model_name:
@@ -200,9 +226,8 @@ class StableHordeImageProvider:
         image_url = generations[0].get("img") if generations else None
         if not image_url:
             raise ValueError("Stable Horde completed without returning an image.")
-        image_response = requests.get(image_url, timeout=REQUEST_TIMEOUT)
-        image_response.raise_for_status()
-        image = _validate_image(image_response.content)
+        image_bytes = self._download_result_image(image_url)
+        image = _validate_image(image_bytes)
         _record_image_usage("stable_horde", selected_model, "carousel_visuals", usage_context)
         return image
 
@@ -223,7 +248,10 @@ class AutoFreeImageProvider:
 
         available = get_available_image_providers()
         failures = []
-        for provider_name in ("cloudflare", "pollinations", "stable_horde"):
+        free_chain = ["cloudflare", "pollinations"]
+        if getattr(settings, "STABLE_HORDE_AUTO_FALLBACK_ENABLED", False):
+            free_chain.append("stable_horde")
+        for provider_name in free_chain:
             if provider_name not in available:
                 continue
             selected_model = get_image_model_name(provider_name)
