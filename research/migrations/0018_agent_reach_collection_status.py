@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
             field=models.CharField(
                 max_length=20,
                 default="gemini",
-                help_text="Text provider used for this research run.",
+                help_text="AI provider used for this research run.",
                 choices=[
                     ("auto_free", "Automatic (free providers only)"),
                     ("gemini", "Google Gemini"),
