@@ -210,7 +210,7 @@ class HostedImageProviderTests(TestCase):
         status.json.return_value = {
             "generations": [{"img": "https://stablehorde.net/result.png"}]
         }
-        image = Mock(content=b"image-data")
+        image = Mock(content=b"image-data", is_redirect=False)
         get.side_effect = [check, status, image]
 
         result = StableHordeImageProvider().generate_image("A test image")
