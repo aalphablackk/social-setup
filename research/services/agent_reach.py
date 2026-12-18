@@ -4,7 +4,7 @@ The worker wraps the Agent Reach CLI and returns normalized JSON. Workbeam
 never executes shell commands, imports browser sessions, or accepts cookies.
 """
 import logging
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
 from django.conf import settings
@@ -25,6 +25,11 @@ class AgentReachService:
         self.timeout = max(5, min(int(getattr(settings, "AGENT_REACH_TIMEOUT_SECONDS", 45)), 120))
         if not self.base_url:
             raise AgentReachUnavailable("Agent Reach worker URL is not configured.")
+        parsed = urlparse(self.base_url)
+        if parsed.scheme != "https" and parsed.hostname not in ("localhost", "127.0.0.1"):
+            raise AgentReachUnavailable("Agent Reach worker must use HTTPS.")
+        if not self.token:
+            raise AgentReachUnavailable("Agent Reach worker authentication token is not configured.")
 
     def search(self, query, max_results=5, include_domains=None):
         channels = getattr(settings, "AGENT_REACH_ENABLED_CHANNELS", self.DEFAULT_CHANNELS)
