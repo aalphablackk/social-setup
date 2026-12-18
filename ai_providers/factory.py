@@ -160,8 +160,8 @@ def get_image_model_name(provider_name):
     return getattr(settings, f"{provider_name.upper()}_IMAGE_MODEL", defaults[provider_name])
 
 
-def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_visuals"):
-    """Resolve image preferences independently from text-provider preferences."""
+def resolve_image_provider_name(*, user=None, operation="carousel_visuals", provider_name=None):
+    """Resolve an image provider without consulting text-provider preferences."""
     if provider_name:
         selected = provider_name
     elif user is not None:
@@ -171,12 +171,18 @@ def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_
         )
     else:
         selected = get_provider_settings().default_image_provider
-
     if selected not in get_available_image_providers():
         raise ValueError(
             "The selected image provider is disabled or unavailable. Check its configuration and free-tier eligibility."
         )
-    provider_class = IMAGE_PROVIDERS.get(selected)
-    if provider_class is None:
+    if selected not in IMAGE_PROVIDERS:
         raise ValueError("The selected provider does not support image generation.")
-    return provider_class()
+    return selected
+
+
+def get_ai_image_provider(provider_name=None, *, user=None, operation="carousel_visuals"):
+    """Instantiate the image provider selected by the independent image preferences."""
+    selected = resolve_image_provider_name(
+        user=user, operation=operation, provider_name=provider_name
+    )
+    return IMAGE_PROVIDERS[selected]()
