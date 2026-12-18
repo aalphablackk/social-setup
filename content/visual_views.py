@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from PIL import Image
 
 from ai_providers.factory import (
-    get_available_image_providers, get_image_model_name,
+    get_available_image_providers, get_automatic_free_image_providers, get_image_model_name,
     get_user_provider_preference, resolve_image_provider_name,
 )
 from .models import CarouselSlideAsset, CarouselVisualJob, ContentDraft
@@ -311,7 +311,7 @@ def content_visual_studio(request, pk):
     )
     provider_choices = list(available_image_providers.items())
     if (
-        any(name in available_image_providers for name in ("cloudflare", "pollinations", "stable_horde"))
+        bool(get_automatic_free_image_providers())
         or selected_image_provider == "auto_free"
     ):
         provider_choices.insert(0, ("auto_free", "Automatic (free providers only)"))
