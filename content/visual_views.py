@@ -321,6 +321,7 @@ def content_visual_studio(request, pk):
         "visual_jobs": draft.visual_jobs.all()[:5],
         "art_direction_choices": CarouselVisualJob.ArtDirection.choices,
         "provider_choices": provider_choices,
+        "selected_image_provider": selected_image_provider,
         "has_visual_assets": draft.carousel_assets.filter(is_stale=False).exclude(image="").exists(),
     })
 
