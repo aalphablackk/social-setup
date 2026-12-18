@@ -66,3 +66,30 @@ class ProviderModelResolutionTests(SimpleTestCase):
         from ai_providers.factory import get_provider_model_name
 
         self.assertEqual(get_provider_model_name("freellmapi"), "free-router")
+
+
+
+class CompatibleProviderAvailabilityTests(TestCase):
+    def setUp(self):
+        from ai_providers.models import AIProviderSettings
+        AIProviderSettings.objects.create(groq_enabled=True)
+
+    @override_settings(
+        GROQ_API_KEY="test-key",
+        GROQ_BASE_URL="https://api.groq.com/openai/v1",
+        GROQ_MODEL="",
+    )
+    def test_compatible_provider_is_hidden_when_model_is_missing(self):
+        from ai_providers.factory import get_available_providers
+
+        self.assertNotIn("groq", get_available_providers())
+
+    @override_settings(
+        GROQ_API_KEY="test-key",
+        GROQ_BASE_URL="https://api.groq.com/openai/v1",
+        GROQ_MODEL="test-model",
+    )
+    def test_compatible_provider_is_available_when_endpoint_key_and_model_exist(self):
+        from ai_providers.factory import get_available_providers
+
+        self.assertIn("groq", get_available_providers())
