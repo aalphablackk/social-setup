@@ -904,6 +904,65 @@ class WebResearchServiceTests(TestCase):
 
 
 
+    @patch("research.services.web.AgentReachService")
+    @patch("research.services.web.ResearchPlanner")
+    def test_agent_reach_is_primary_collector_and_persists_provenance(
+        self, planner_class, agent_reach_class
+    ):
+        planner_class.return_value.plan.return_value = ["audience research"]
+        agent_reach_class.return_value.search.return_value = [{
+            "title": "Agent Reach evidence",
+            "url": "https://example.com/agent-reach",
+            "raw_content": "Evidence collected by Agent Reach.",
+            "published_at": "2026-12-18T10:00:00Z",
+            "metadata": {
+                "collector": "agent_reach",
+                "source_platform": "web",
+                "provenance": "agent-reach:web",
+            },
+        }]
+        service = WebResearchService()
+        service.search = patch("research.services.web.WebResearchService.search").start()
+        service.search.side_effect = AssertionError("Tavily must not run when Agent Reach returns evidence.")
+        try:
+            items = service.collect_for_session(session=self.session, run=self.run)
+        finally:
+            patch.stopall()
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].metadata["collector"], "agent_reach")
+        self.assertEqual(items[0].metadata["provenance"], "agent-reach:web")
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.collection_status["primary_source"], "agent_reach")
+        self.assertEqual(self.run.collection_status["agent_reach"], "available")
+        self.assertEqual(self.run.tavily_request_count, 0)
+
+    @patch("research.services.web.AgentReachService")
+    @patch("research.services.web.ResearchPlanner")
+    def test_tavily_is_used_when_agent_reach_returns_no_usable_evidence(
+        self, planner_class, agent_reach_class
+    ):
+        planner_class.return_value.plan.return_value = ["audience research"]
+        agent_reach_class.return_value.search.return_value = []
+        service = WebResearchService()
+        service.search = lambda query, max_results=5, include_domains=None: [{
+            "title": "Tavily fallback evidence",
+            "url": "https://example.com/tavily-fallback",
+            "raw_content": "Fallback evidence.",
+            "published_at": None,
+            "metadata": {"collector": "tavily"},
+        }]
+
+        items = service.collect_for_session(session=self.session, run=self.run)
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].metadata["collector"], "tavily")
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.collection_status["agent_reach"], "no_results")
+        self.assertEqual(self.run.collection_status["tavily"], "used_as_fallback")
+        self.assertEqual(self.run.tavily_request_count, 1)
+
+
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class ResearchRunServiceTests(TestCase):
     """Test run orchestration with collection and analysis mocked."""
