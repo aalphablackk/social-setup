@@ -68,7 +68,7 @@ class AIProviderPreferenceForm(forms.Form):
     def save(self):
         if not self.is_valid():
             raise ValueError("Cannot save an invalid AI provider preference form.")
-        if not self.available_providers:
+        if not self.available_providers and not self.available_image_providers:
             raise ValidationError(
                 "No AI provider is currently enabled and configured. Contact the administrator."
             )
