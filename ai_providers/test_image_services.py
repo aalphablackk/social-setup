@@ -105,6 +105,7 @@ class ImageProviderFactoryTests(TestCase):
             gemini_enabled=False,
             openai_enabled=True,
             default_provider=AIProviderSettings.Provider.OPENAI,
+            default_image_provider=AIProviderSettings.ImageProvider.OPENAI,
         )
         with self.assertRaises(ValueError):
             get_ai_image_provider(
