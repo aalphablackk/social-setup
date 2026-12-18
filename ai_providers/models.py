@@ -10,6 +10,7 @@ class AIProviderSettings(models.Model):
         OPENAI = "openai", "OpenAI"
 
     class ImageProvider(models.TextChoices):
+        AUTO_FREE = "auto_free", "Automatic (free providers only)"
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
         CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
@@ -35,7 +36,7 @@ class AIProviderSettings(models.Model):
     default_image_provider = models.CharField(
         max_length=20,
         choices=ImageProvider.choices,
-        default=ImageProvider.GEMINI,
+        default=ImageProvider.AUTO_FREE,
     )
     cloudflare_usage_date = models.DateField(null=True, blank=True)
     cloudflare_neurons_used = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -52,6 +53,7 @@ class AIProviderSettings(models.Model):
                 "At least one text AI provider must be enabled."
             )
         image_enabled = {
+            self.ImageProvider.AUTO_FREE: True,
             self.ImageProvider.GEMINI: self.gemini_enabled,
             self.ImageProvider.OPENAI: self.openai_enabled,
             self.ImageProvider.CLOUDFLARE: self.cloudflare_image_enabled,
@@ -168,7 +170,7 @@ class AIProviderPreference(models.Model):
     default_image_provider = models.CharField(
         max_length=20,
         choices=AIProviderSettings.ImageProvider.choices,
-        default=AIProviderSettings.ImageProvider.GEMINI,
+        default=AIProviderSettings.ImageProvider.AUTO_FREE,
     )
     image_operation_overrides = models.JSONField(
         default=dict,
