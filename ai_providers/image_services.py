@@ -138,7 +138,7 @@ class PollinationsImageProvider:
         endpoint = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}"
         response = requests.get(
             endpoint,
-            params={"width": 768, "height": 960},
+            params={"width": 614, "height": 768},
             headers={"Accept": "image/*", "User-Agent": "Workbeam/1.0"},
             timeout=REQUEST_TIMEOUT,
         )
