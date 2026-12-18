@@ -46,7 +46,7 @@
                 <hr class="my-4">
                 <div class="mb-3">
                     <h2 class="h5 mb-1">Image generation</h2>
-                    <p class="small text-secondary mb-2">Image generation has its own provider preference. It does not change the provider used for writing, captions or other text tasks.</p>
+                    <p class="small text-secondary mb-2">Image generation has its own provider preference. It does not change the provider used for writing, captions or other text tasks. Automatic free mode sends prompts to eligible external providers; avoid confidential prompts and unreleased assets.</p>
                     {% if not has_available_image_providers %}
                         <div class="alert alert-warning" role="alert">No image provider is currently available. Enable and configure an image provider in Django Admin and deployment settings.</div>
                     {% endif %}
