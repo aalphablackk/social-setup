@@ -1150,3 +1150,14 @@ No new application-code behavior or migration is introduced by this documentatio
 - Corrected the provider-scope record: Groq and OpenRouter adapters are implemented; FreeLLMAPI, Ollama, free-model allowlisting and automatic free-first text routing are not.
 - Recorded the cost-safety limitation: OpenRouter currently defaults to `openai/gpt-oss-120b` and does not enforce a free-only route. Neither Groq nor OpenRouter is guaranteed free by this implementation.
 - Next gate: decide and implement the OpenRouter free-route policy, add paid-model rejection/no-paid-fallback tests, verify Groq's account-specific model eligibility, then run credentialed live smoke tests only after the owner configures secrets. PR #5 remains draft and unmerged pending the agreed scope.
+
+
+## 18 December 2026 — OpenRouter free-only enforcement
+
+- Set the default OpenRouter model to `openrouter/free` and enabled `OPENROUTER_FREE_ONLY=True` by default.
+- Enforced the policy inside the OpenRouter adapter, not only in admin/configuration. This also rejects a paid model supplied by a queued job's pinned model before the provider API is called.
+- Allowed only the `openrouter/free` router or explicit model IDs ending in `:free` while free-only mode is active. No paid-model fallback is configured by this adapter.
+- Paid usage requires an explicit server-side opt-out (`OPENROUTER_FREE_ONLY=False`) and an intentional model selection. This is not the default and must be treated as potentially billable.
+- Added regression tests for the free router, paid configured-model rejection, paid pinned-model rejection, explicit free variants and deliberate paid-mode opt-out.
+- OpenRouter documents `openrouter/free` as a router that selects from available free models. Free variants are subject to rate limits and availability; this policy prevents paid model IDs from being sent by this adapter but does not guarantee uptime, model quality or unlimited usage. See https://openrouter.ai/openrouter/free and https://openrouter.ai/collections/free-models.
+- Local test execution, Django checks and CI on the new commit remain pending. No live API call is claimed.
