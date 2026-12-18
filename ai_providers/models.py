@@ -7,8 +7,13 @@ from django.db import models
 class AIProviderSettings(models.Model):
     class Provider(models.TextChoices):
         AUTO_FREE = "auto_free", "Automatic (free providers only)"
+        AUTO_FREE = "auto_free", "Automatic (free providers only)"
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
+        FREELLMAPI = "freellmapi", "FreeLLMAPI"
+        OLLAMA = "ollama", "Ollama (local endpoint)"
         GROQ = "groq", "Groq"
         OPENROUTER = "openrouter", "OpenRouter"
         FREELLMAPI = "freellmapi", "FreeLLMAPI"
@@ -34,6 +39,10 @@ class AIProviderSettings(models.Model):
         default=False,
         help_text="Allow users to select OpenAI.",
     )
+    groq_enabled = models.BooleanField(default=False)
+    openrouter_enabled = models.BooleanField(default=False)
+    freellmapi_enabled = models.BooleanField(default=False)
+    ollama_enabled = models.BooleanField(default=False)
     groq_enabled = models.BooleanField(default=False)
     openrouter_enabled = models.BooleanField(default=False)
     freellmapi_enabled = models.BooleanField(default=False)
@@ -129,6 +138,10 @@ class AIUsageRecord(models.Model):
     class Provider(models.TextChoices):
         GEMINI = "gemini", "Google Gemini"
         OPENAI = "openai", "OpenAI"
+        GROQ = "groq", "Groq"
+        OPENROUTER = "openrouter", "OpenRouter"
+        FREELLMAPI = "freellmapi", "FreeLLMAPI"
+        OLLAMA = "ollama", "Ollama"
         CLOUDFLARE = "cloudflare", "Cloudflare Workers AI"
         POLLINATIONS = "pollinations", "Pollinations"
         STABLE_HORDE = "stable_horde", "Stable Horde"
