@@ -205,3 +205,45 @@ class StableHordeImageProvider:
         image = _validate_image(image_response.content)
         _record_image_usage("stable_horde", selected_model, "carousel_visuals", usage_context)
         return image
+
+
+
+class AutoFreeImageProvider:
+    """Try eligible hosted free image providers in priority order; never use paid APIs."""
+
+    def __init__(self):
+        self.last_provider_name = ""
+        self.last_model_name = ""
+
+    def generate_image(self, prompt, *, model=None, usage_context=None):
+        # Import lazily to avoid a module cycle with the provider factory.
+        from ai_providers.factory import (
+            IMAGE_PROVIDERS, get_available_image_providers, get_image_model_name,
+        )
+
+        available = get_available_image_providers()
+        failures = []
+        for provider_name in ("cloudflare", "pollinations", "stable_horde"):
+            if provider_name not in available:
+                continue
+            selected_model = get_image_model_name(provider_name)
+            provider = IMAGE_PROVIDERS[provider_name]()
+            try:
+                image = provider.generate_image(
+                    prompt, model=selected_model, usage_context=usage_context
+                )
+                self.last_provider_name = provider_name
+                self.last_model_name = selected_model
+                return image
+            except Exception as exc:
+                failures.append(f"{provider_name}:{type(exc).__name__}")
+                logger.warning(
+                    "Free image provider %s failed; trying the next eligible free provider (%s).",
+                    provider_name,
+                    type(exc).__name__,
+                )
+        if not failures:
+            raise RuntimeError("No verified free image provider is currently enabled.")
+        raise RuntimeError(
+            "All eligible free image providers failed: " + ", ".join(failures)
+        )
