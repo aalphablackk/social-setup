@@ -6,6 +6,7 @@ Only explicitly allowlisted model IDs can enter automatic free routing.
 import logging
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 from ai_providers.services import _record_usage
 
@@ -158,20 +159,35 @@ class FreeFirstProvider:
         for provider, candidate_model in candidates:
             if model and model not in (candidate_model, "automatic-free"):
                 continue
+            cooldown_key = f"workbeam:free-ai-cooldown:{provider}:{candidate_model}"
+            if cache.get(cooldown_key):
+                failures.append(f"{provider}(cooldown)")
+                continue
             try:
                 if provider == "gemini":
                     from ai_providers.services import GeminiProvider
                     adapter = GeminiProvider()
                 else:
                     adapter = OpenAICompatibleProvider(provider)
-                return adapter.generate_text(
+                result = adapter.generate_text(
                     prompt,
                     task_type=task_type,
                     research_run=research_run,
                     model=candidate_model,
                     usage_context=usage_context,
                 )
+                cache.delete(cooldown_key)
+                return result
             except Exception as exc:
+                # Provider quota and transient errors temporarily cool down the
+                # exact provider/model pair across requests where cache is shared.
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status == 429:
+                    cache.set(cooldown_key, True, timeout=300)
+                elif status in (402, 403):
+                    cache.set(cooldown_key, True, timeout=3600)
+                elif status in (500, 502, 503, 504):
+                    cache.set(cooldown_key, True, timeout=60)
                 # Do not log prompt contents or credentials.
                 logger.warning("Free text provider %s failed: %s", provider, type(exc).__name__)
                 failures.append(provider)
