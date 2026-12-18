@@ -13,6 +13,8 @@ from ai_providers.image_services import (
 PROVIDERS = {
     "gemini": GeminiProvider,
     "openai": OpenAIProvider,
+    "groq": GroqProvider,
+    "openrouter": OpenRouterProvider,
 }
 
 IMAGE_PROVIDERS = {
