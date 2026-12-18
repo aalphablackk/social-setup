@@ -343,7 +343,7 @@ def content_detail(request, pk):
                 "exact per-image cost depends on usage and resolution."
             )
         else:
-            cost_note = "Provider pricing and quota are not verified."
+            cost_note = "No reliable estimate is configured for this model."
         image_provider_choices.append({
             "key": provider_key,
             "label": provider_label,
