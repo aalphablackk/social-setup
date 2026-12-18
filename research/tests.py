@@ -910,6 +910,7 @@ class WebResearchServiceTests(TestCase):
         self, planner_class, agent_reach_class
     ):
         planner_class.return_value.plan.return_value = ["audience research"]
+        agent_reach_class.return_value.channel_status = {}
         agent_reach_class.return_value.search.return_value = [{
             "title": "Agent Reach evidence",
             "url": "https://example.com/agent-reach",
@@ -943,6 +944,7 @@ class WebResearchServiceTests(TestCase):
         self, planner_class, agent_reach_class
     ):
         planner_class.return_value.plan.return_value = ["audience research"]
+        agent_reach_class.return_value.channel_status = {}
         agent_reach_class.return_value.search.return_value = []
         service = WebResearchService()
         service.search = lambda query, max_results=5, include_domains=None: [{
