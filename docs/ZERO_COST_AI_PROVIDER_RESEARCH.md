@@ -93,7 +93,7 @@ Image generation is a separate modality and must be costed separately from text.
 - Add Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` as the first hosted free candidate, gated by explicit Workers Free account confirmation, credentials, and a conservative daily Neuron cap.
 - Add Pollinations only through its classic no-key image endpoint. Do not use the newer key/credit-based API for the free route.
 - Add Stable Horde as a community-powered last hosted fallback, with bounded queue polling and a privacy warning.
-- Keep ComfyUI as the planned local image engine, but do not point a Vercel backend at `localhost` or expose an unauthenticated PC tunnel. A secure bridge is a separate implementation requirement.
+- Local ComfyUI and local image generation are out of scope. Workbeam will use hosted image providers so generation remains available from desktop and mobile while the user's PC is offline.
 - Never enable automatic paid upgrade, prepaid credits, or pay-as-you-go fallback.
 - Record actual provider/model, output dimensions, image count, and known quota consumption. Keep monetary cost unknown where it is not reliably available.
 
@@ -106,14 +106,10 @@ The local and hosted options must be evaluated separately. A local model has no 
 
 | Candidate | Type | Why evaluate it | Constraints / decision |
 |---|---|---|---|
-| **ComfyUI + FLUX.1 schnell** | Local | Strong open-weight image-generation candidate; FLUX.1 schnell is Apache 2.0 and designed for 1–4 inference steps. ComfyUI supports local workflows and API execution. | The model is 12B parameters; full precision is demanding. Evaluate quantized variants and actual GPU VRAM before selecting. Best quality candidate to benchmark, not an assumed fit for every PC. |
-| **ComfyUI + SDXL / SDXL Turbo** | Local | More established, flexible workflows; SDXL Turbo is explicitly included in Stability AI's Community License. Potentially more practical on modest GPUs than full FLUX. | Quality may be below the existing Gemini/OpenAI baseline for some photorealistic/brand-art tasks. Benchmark at the exact 4:5 output size. Check the model-specific license and derivative restrictions. |
-| **ComfyUI + Stable Diffusion 3.5** | Local | Stability AI's current Community License lists the SD3.5 suite and allows individuals/small organisations under the stated USD $1M annual-revenue threshold to self-host. | Higher hardware demand varies by model/variant; verify the exact checkpoint, license and VRAM needs before choosing. |
 | **Pollinations classic image API** | Hosted no-key fallback | Classic `image.pollinations.ai/prompt/{prompt}` endpoint is available without an account or API key and uses the `sana` model. | Shared per-IP rate limit is approximately one image every 45 seconds; output is scaled within a 768×768 area. Do not confuse it with the newer credit-based API. |
 | **Stable Horde** | Hosted community fallback | Free volunteer GPU network with asynchronous API access. | Queue time and worker/model availability vary. Anonymous access is low priority; avoid confidential prompts and assets. |
 | **Cloudflare Workers AI FLUX.1 schnell** | Hosted primary free candidate | Official pricing lists 10,000 Neurons/day on Workers Free; current model pricing is 4.80 Neurons per 512×512 tile plus 9.60 Neurons per step. | The model accepts prompt and steps, not caller-selected width/height. Its free allocation is shared with other Workers AI usage. Keep a conservative app cap and ensure the account remains on Workers Free.
 
-**Local installation approach:** Use the official ComfyUI Desktop application on Windows as the preferred first evaluation path. ComfyUI also documents portable and CPU-only options, but CPU-only generation should be treated as a compatibility fallback, not a practical high-volume workflow. Current ComfyUI documentation supports multiple GPU vendors and describes low-VRAM/offloading techniques; actual speed and usable resolution still depend on the specific hardware and workflow.
 
 **Model/licensing notes:**
 - FLUX.1 schnell is published under Apache 2.0, including commercial use, subject to the license terms and model card.
@@ -121,7 +117,7 @@ The local and hosted options must be evaluated separately. A local model has no 
 - Stable Horde is community/volunteer compute, not local inference; requests are assigned to volunteer workers and queue times vary with capacity and priority.
 - NVIDIA's free NIM developer access is for prototyping, research, development and experimentation; do not assume it is a production free tier.
 
-**Recommendation:** Use Cloudflare as the first automatic hosted free candidate and Pollinations as the slower fallback. Stable Horde is available for manual selection, and joins automatic fallback only after an explicit privacy opt-in. Keep Gemini/OpenAI manually selectable. Benchmark all new providers against the current accepted output before enabling them by default. ComfyUI remains the local path, pending a secure bridge and hardware verification.
+**Recommendation:** Use Cloudflare as the first hosted free candidate, subject to account and quality gates. Pollinations classic is a slow, rate-limited fallback; Stable Horde is available for manual selection and joins automatic fallback only after an explicit privacy opt-in. Keep Gemini/OpenAI manually selectable. Benchmark all new providers against the current accepted output before enabling them by default. Local ComfyUI is excluded.
 
 ## Research and social discovery
 
@@ -179,7 +175,7 @@ These tools improve the engineering workflow. They should not be added as produc
 - [ ] Establish a reference benchmark from the current Gemini/OpenAI image outputs, then measure Neuron usage, visual quality, composition, brand consistency, text-safe space, output dimensions and latency for Workbeam's 1080x1350 carousel artwork.
 - [ ] Do not expose a new image provider unless blind/side-by-side evaluation shows it meets or exceeds the current accepted output quality across a representative test set. If it does not, keep it hidden; never downgrade existing output quality just to claim a free option.
 - [x] Add the Cloudflare adapter behind a Workers Free confirmation, daily quota guard and per-provider quality-approval gate. It remains hidden until the quality benchmark passes.
-- [ ] Evaluate ComfyUI as the local image-generation runtime, with FLUX.1 schnell, SDXL Turbo and SD3.5 as candidate models; select only after detecting the actual GPU/VRAM and benchmarking quality, speed and memory use.
+- [x] Exclude local ComfyUI/image generation after hardware assessment; use hosted providers so Workbeam remains available when the user's PC is offline.
 - [x] Add Pollinations classic and Stable Horde hosted adapters behind explicit opt-in and quality-approval gates.
 - [x] Add Cloudflare Neuron accounting, a conservative daily cap and focused adapter tests; CI and live quota verification remain pending.
 - [x] Keep existing Gemini/OpenAI image providers selectable.
@@ -213,7 +209,7 @@ These tools improve the engineering workflow. They should not be added as produc
 - Agent Reach is attempted for every research run, with transparent per-channel availability and provenance.
 - No mandatory local-only inference.
 - No image-quality regression compared with the existing accepted Gemini/OpenAI output; free image alternatives stay hidden until they pass the benchmark.
-- Local image generation must use a supported, detected hardware profile; CPU-only mode is compatibility-only unless performance tests prove it is usable.
+- Local ComfyUI and local image generation are not part of this Workbeam implementation.
 - No payment card, billing activation, paid plan, paid model, prepaid credits, or pay-as-you-go requirement for a provider labelled free.
 - No silent paid fallback.
 - Work only on feature branches; do not modify `main` or `master`.
