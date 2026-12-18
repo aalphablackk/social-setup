@@ -52,6 +52,7 @@ def configured_free_candidates():
     candidates = []
     for provider in order:
         if not admin_enabled.get(provider, False):
+            continue
         if provider not in PROVIDER_CONFIG and provider != "gemini":
             continue
         if provider == "gemini":
