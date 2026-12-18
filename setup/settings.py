@@ -378,7 +378,8 @@ GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 
 OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
 OPENROUTER_BASE_URL = config("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
-OPENROUTER_MODEL = config("OPENROUTER_MODEL", default="openai/gpt-oss-120b")
+OPENROUTER_FREE_ONLY = config("OPENROUTER_FREE_ONLY", default=True, cast=bool)
+OPENROUTER_MODEL = config("OPENROUTER_MODEL", default="openrouter/free")
 
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
