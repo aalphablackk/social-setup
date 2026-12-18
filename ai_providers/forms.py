@@ -102,9 +102,10 @@ class AIProviderPreferenceForm(forms.Form):
             if provider:
                 overrides[operation] = provider
         self.preference.operation_overrides = overrides
-        image_override = self.cleaned_data["provider_carousel_visuals"]
-        self.preference.image_operation_overrides = (
-            {"carousel_visuals": image_override} if image_override else {}
-        )
+        if "provider_carousel_visuals" in self.data:
+            image_override = self.cleaned_data["provider_carousel_visuals"]
+            self.preference.image_operation_overrides = (
+                {"carousel_visuals": image_override} if image_override else {}
+            )
         self.preference.save()
         return self.preference
