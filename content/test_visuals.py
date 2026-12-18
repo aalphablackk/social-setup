@@ -538,7 +538,9 @@ class CarouselVisualTaskTests(TestCase):
 
     @patch("content.tasks.generate_composed_slide")
     def test_worker_persists_independent_slide_assets_and_completes_job(self, generate):
-        generate.return_value = (sample_png(), sample_png(), "a" * 64)
+        generate.return_value = (
+            sample_png(), sample_png(), "a" * 64, "gemini", "test-image-model"
+        )
         execute_carousel_visual_job.call_local(self.job.pk)
         self.job.refresh_from_db()
         self.assertEqual(self.job.status, CarouselVisualJob.Status.COMPLETED)
