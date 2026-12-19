@@ -1140,3 +1140,15 @@ No new application-code behavior or migration is introduced by this documentatio
 - Inspected the latest push and PR workflow logs for `9179b84`: both Django test jobs failed (249 tests: 1 failure, 2 errors); PostgreSQL queue smoke passed in both.
 - Recorded the exact blockers: undefined `usage_context` in both image adapter methods and a strategy-detail assertion/rendered-ampersand mismatch.
 - Phase 3 is explicitly not signed off. PR #4 remains open/draft/unmerged. The checklist distinguishes code changes already present from runtime and owner acceptance still required.
+
+
+## 19 December 2026 — Integrated research/content workflow candidate
+
+**Branch:** `integration/workbeam-full-workflow`
+
+- Created an integration candidate from `feature/text-agentreach-comfyui-expansion`, which already descends from the Phase 3 Content Engine branch and contains the Agent Reach primary collector with Tavily fallback.
+- Added a narrowly scoped Groq compatibility retry: only an HTTP error whose response code is `json_validate_failed` triggers one retry without the JSON-mode request parameter. No model or provider switch is performed. Downstream Workbeam JSON parsing and package validation remain mandatory.
+- Added regression tests for the Groq retry and for ensuring the Groq-specific retry does not apply to OpenRouter.
+- Added `docs/INTEGRATED_WORKFLOW_ACCEPTANCE.md` covering research collection, provider selection, content generation, configuration, automated tests, live acceptance and merge gates.
+- **Validation pending:** no local Windows test run, exact-head CI run, live Agent Reach/Tavily smoke test, Groq live generation, or browser acceptance is claimed by this commit.
+- The separate provider-configuration PR remains unmerged. Its OpenRouter free-only policy, admin/configuration improvements and migrations must be reconciled and tested on this integration candidate before final merge.
