@@ -48,6 +48,14 @@ class AgentReachAdapterTests(SimpleTestCase):
         post.return_value = response
         self.assertEqual(AgentReachService().search("query"), [])
 
+    @patch("research.services.agent_reach.requests.post")
+    def test_link_without_usable_text_allows_fallback(self, post):
+        post.return_value.json.return_value = {"results": [
+            {"url": "https://example.com/blank", "content": "   "},
+            {"url": "https://example.com/missing"},
+        ]}
+        self.assertEqual(AgentReachService().search("query"), [])
+
     @override_settings(AGENT_REACH_API_URL="")
     def test_worker_url_is_required(self):
         with self.assertRaises(AgentReachUnavailable):
