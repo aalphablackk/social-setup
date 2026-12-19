@@ -1,7 +1,7 @@
 # Zero-Cost AI Provider and Research Alternatives
 
 **Status:** Implementation in progress; CI and quality benchmark pending  
-**Branch:** `feature/image-provider-expansion`  
+**Branch:** `fix/ai-provider-admin-configuration`  
 **Base branch:** `feature/zero-cost-ai-provider-research`
 
 ## Objective
@@ -163,8 +163,8 @@ These tools improve the engineering workflow. They should not be added as produc
 
 ### Phase 2 — text alternatives
 
-- [ ] Add Groq adapter using the existing provider interface.
-- [ ] Add OpenRouter adapter using an explicit free-model allowlist and usage metadata.
+- [x] Add Groq adapter using the existing provider interface; live free-tier eligibility and model access still require account verification.
+- [x] Add OpenRouter adapter using the existing provider interface and usage metadata. A free-model allowlist and automatic free-first routing remain separate, unfinished work.
 - [ ] Add Ollama adapter with runtime discovery; display it only when a local endpoint and usable model are reachable, otherwise omit it from provider choices.
 - [ ] Implement FreeLLMAPI as a selectable first-class text provider through its OpenAI-compatible endpoint; support account default and per-operation overrides, configurable endpoint/credentials, connection validation, model discovery or explicit model configuration, usage/error reporting, and no paid fallback.
 - [ ] Extend provider settings/preferences without removing Gemini or OpenAI.
@@ -242,3 +242,63 @@ The user-facing image preference is now independent of the text provider prefere
 The existing local ComfyUI path remains a separate follow-up: a Vercel-hosted backend cannot reach the user's PC through `localhost`. It must not be enabled until a secure, authenticated bridge or a same-machine deployment path is available. No unauthenticated tunnel or implicit remote PC access is introduced.
 
 **Verification status:** provider adapters and focused tests have been added, but the branch still requires CI execution, Django migration checks, and real image-quality benchmarking against the existing Gemini/OpenAI baselines before any new provider is enabled in production. No image-quality equivalence is claimed yet.
+
+
+
+## Text-provider adapter implementation status — December 2026
+
+The branch `fix/ai-provider-admin-configuration` now adds Groq and OpenRouter as optional text-generation adapters through the existing `generate_text()` contract.
+
+- Groq uses its OpenAI-compatible endpoint and a configurable model ID. Its default model is `openai/gpt-oss-120b`; the previously used Llama 3.3 70B model has been deprecated for developer/free-tier use.
+- OpenRouter uses its OpenAI-compatible endpoint and configurable model ID, defaulting to `openai/gpt-oss-120b`.
+- Both providers require an administrator enablement switch and a server-side API key. Their keys are not stored in database records or exposed to the browser.
+- User defaults and per-operation overrides resolve through the existing provider preference model. The selected model is available through the existing model-snapshot function.
+- Provider-reported prompt, completion and total tokens are recorded in the existing usage ledger. Monetary cost remains unknown unless verified rates are explicitly configured.
+- The adapters retain Workbeam's existing prompt, JSON parsing, content-package validation, generation job persistence and UI status lifecycle. No alternate content-generation pipeline was introduced.
+
+**Not yet implemented:** FreeLLMAPI, Ollama runtime discovery, a free-model allowlist, quota-aware automatic free-first routing, cross-provider fallback policy, and live account/model eligibility checks. Groq or OpenRouter must not be described as guaranteed free; eligibility and limits depend on the actual account, selected model and current provider terms.
+
+**Validation status:** adapter and preference-resolution tests have been added, but the complete GitHub Actions suite and live API generation have not yet been verified. Keep the PR in draft until CI and the final integration checks pass.
+
+
+## Branch verification and next steps — 2026-12-18
+
+### Verified on `fix/ai-provider-admin-configuration` at `1e033168f7640d00d94e4fe6cf0a8a3dc98b48de`
+- Local working tree was clean; local HEAD and `origin/fix/ai-provider-admin-configuration` pointed to the same commit.
+- The owner ran the full Django suite against that checkout: **269 tests passed, 0 failures**, in 313.452 seconds.
+- The test database applied `ai_providers.0009_add_groq_openrouter` successfully; Django reported no system-check issues.
+- GitHub Actions workflow run #1014 for the PR commit completed successfully.
+- PR #5 remains open, unmerged and draft. These checks do not constitute live Groq/OpenRouter API verification or production deployment verification.
+
+### Implemented text-provider scope
+- Groq and OpenRouter adapters are implemented through the existing OpenAI-compatible `generate_text()` contract.
+- Both require administrator enablement and server-side credentials; user defaults and operation overrides are supported.
+- Provider-reported token usage is recorded. Cost remains unknown unless verified pricing is explicitly configured.
+- The current implementation does **not** implement a free-model allowlist, runtime free-tier eligibility checks, automatic free-first text routing, quota-aware fallback, Ollama discovery, or FreeLLMAPI.
+- No guarantee of zero-cost use is made for Groq or OpenRouter. Provider pricing, model availability and account limits must be checked for the actual account and selected model.
+
+### Cost-safety finding
+- The current OpenRouter default is `openai/gpt-oss-120b`, not a free-only model route. The code accepts a configured model ID and does not enforce a free-only allowlist.
+- Therefore, enabling OpenRouter is not equivalent to enabling a guaranteed-free provider.
+- The current code has no automatic cross-provider fallback in these new adapters. Keep them disabled until the operator deliberately configures the account, model and cost policy.
+- If a future free-only mode is implemented, it must reject paid model identifiers, use an explicit free-route allowlist, handle free-tier rate limits, and stop clearly when no eligible free route remains. It must never silently fall back to a paid model.
+
+### Remaining work, in recommended order
+1. Decide and implement the OpenRouter free-route policy (for example, whether to use the provider's free-model router or a maintained explicit model allowlist). Verify current provider semantics before changing defaults.
+2. Add tests proving free-only mode rejects paid model IDs and never falls back to paid routes.
+3. Add Groq account/model eligibility checks and document its free-tier limits separately from paid pricing.
+4. Implement runtime quota/rate-limit handling and transparent provider/model/fallback telemetry for a future free-first router.
+5. Implement and test Ollama runtime discovery and FreeLLMAPI only after their connection, security, upstream-cost and no-paid-fallback requirements are defined.
+6. Run live, credentialed smoke tests only after the owner configures provider secrets; record the exact provider/model and usage response. Do not commit secrets.
+7. Keep PR #5 in draft until the agreed cost-safety scope and any required live smoke tests are complete. Do not merge without explicit owner approval.
+
+
+## 18 December 2026 — OpenRouter free-only enforcement
+
+- Set the default OpenRouter model to `openrouter/free` and enabled `OPENROUTER_FREE_ONLY=True` by default.
+- Enforced the policy inside the OpenRouter adapter, not only in admin/configuration. This also rejects a paid model supplied by a queued job's pinned model before the provider API is called.
+- Allowed only the `openrouter/free` router or explicit model IDs ending in `:free` while free-only mode is active. No paid-model fallback is configured by this adapter.
+- Paid usage requires an explicit server-side opt-out (`OPENROUTER_FREE_ONLY=False`) and an intentional model selection. This is not the default and must be treated as potentially billable.
+- Added regression tests for the free router, paid configured-model rejection, paid pinned-model rejection, explicit free variants and deliberate paid-mode opt-out.
+- OpenRouter documents `openrouter/free` as a router that selects from available free models. Free variants are subject to rate limits and availability; this policy prevents paid model IDs from being sent by this adapter but does not guarantee uptime, model quality or unlimited usage. See https://openrouter.ai/openrouter/free and https://openrouter.ai/collections/free-models.
+- Local test execution, Django checks and CI on the new commit remain pending. No live API call is claimed.

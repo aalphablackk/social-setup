@@ -2,7 +2,8 @@ from django.conf import settings
 
 from ai_providers.models import AIProviderPreference, AIProviderSettings
 from ai_providers.services import (
-    GeminiProvider, OpenAIProvider, GeminiImageProvider, OpenAIImageProvider,
+    GeminiProvider, OpenAIProvider, GroqProvider, OpenRouterProvider,
+    GeminiImageProvider, OpenAIImageProvider,
 )
 from ai_providers.image_services import (
     CloudflareImageProvider, PollinationsImageProvider, StableHordeImageProvider, AutoFreeImageProvider,
@@ -12,6 +13,8 @@ from ai_providers.image_services import (
 PROVIDERS = {
     "gemini": GeminiProvider,
     "openai": OpenAIProvider,
+    "groq": GroqProvider,
+    "openrouter": OpenRouterProvider,
 }
 
 IMAGE_PROVIDERS = {
@@ -43,6 +46,10 @@ def get_enabled_providers():
 
     if provider_settings.openai_enabled:
         enabled["openai"] = "OpenAI"
+    if provider_settings.groq_enabled:
+        enabled["groq"] = "Groq"
+    if provider_settings.openrouter_enabled:
+        enabled["openrouter"] = "OpenRouter"
 
     return enabled
 
@@ -102,6 +109,8 @@ def get_provider_model_name(provider_name):
     defaults = {
         "gemini": "gemini-3.8-flash",
         "openai": "gpt-5.6",
+        "groq": "openai/gpt-oss-120b",
+        "openrouter": "openrouter/free",
     }
     return getattr(
         settings,

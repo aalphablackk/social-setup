@@ -219,3 +219,178 @@ class OpenAIProviderTests(TestCase):
         self.assertEqual(usage.output_tokens, 50)
         self.assertEqual(usage.total_tokens, 175)
         self.assertEqual(str(usage.estimated_cost_usd), "0.00177500")
+
+
+
+@override_settings(
+    GROQ_API_KEY="test-groq-key",
+    GROQ_BASE_URL="https://api.groq.com/openai/v1",
+    GROQ_MODEL="llama-test",
+    OPENROUTER_API_KEY="test-openrouter-key",
+    OPENROUTER_BASE_URL="https://openrouter.ai/api/v1",
+    OPENROUTER_MODEL="openrouter/free",
+    OPENROUTER_FREE_ONLY=True,
+)
+class OpenAICompatibleProviderTests(TestCase):
+    @patch("ai_providers.services.OpenAI")
+    def test_groq_uses_chat_completions_and_records_usage(self, openai_class):
+        from ai_providers.services import GroqProvider
+
+        client = openai_class.return_value
+        client.chat.completions.create.return_value = Mock(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+            usage=SimpleNamespace(prompt_tokens=120, completion_tokens=40, total_tokens=160),
+        )
+        result = GroqProvider().generate_text("Return JSON", task_type="content_package")
+        self.assertEqual(result, '{"ok": true}')
+        request = client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["model"], "llama-test")
+        self.assertEqual(request["response_format"], {"type": "json_object"})
+        usage = AIUsageRecord.objects.get()
+        self.assertEqual(usage.provider, "groq")
+        self.assertEqual(usage.model_name, "llama-test")
+        self.assertEqual(usage.input_tokens, 120)
+        self.assertEqual(usage.output_tokens, 40)
+        self.assertEqual(usage.total_tokens, 160)
+
+    @patch("ai_providers.services.OpenAI")
+    def test_groq_retries_without_json_mode_after_json_validation_failure(self, openai_class):
+        from ai_providers.services import GroqProvider
+
+        class JsonValidationError(Exception):
+            code = "json_validate_failed"
+
+        client = openai_class.return_value
+        client.chat.completions.create.side_effect = [
+            JsonValidationError("Constrained JSON validation failed"),
+            Mock(
+                choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+                usage=SimpleNamespace(prompt_tokens=12, completion_tokens=8, total_tokens=20),
+            ),
+        ]
+
+        result = GroqProvider().generate_text(
+            "Return one valid JSON object.",
+            task_type="content_package",
+        )
+
+        self.assertEqual(result, '{"ok": true}')
+        self.assertEqual(client.chat.completions.create.call_count, 2)
+        first_request, retry_request = [
+            call.kwargs for call in client.chat.completions.create.call_args_list
+        ]
+        self.assertEqual(first_request["response_format"], {"type": "json_object"})
+        self.assertNotIn("response_format", retry_request)
+        self.assertEqual(retry_request["model"], "llama-test")
+        self.assertEqual(AIUsageRecord.objects.get().provider, "groq")
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_does_not_retry_groq_specific_json_validation_failure(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        class JsonValidationError(Exception):
+            code = "json_validate_failed"
+
+        client = openai_class.return_value
+        client.chat.completions.create.side_effect = JsonValidationError("Invalid JSON")
+        with self.assertRaises(JsonValidationError):
+            OpenRouterProvider().generate_text("Return JSON")
+        client.chat.completions.create.assert_called_once()
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_uses_free_router_and_its_configured_endpoint(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        client = openai_class.return_value
+        client.chat.completions.create.return_value = Mock(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"ideas": []}'))],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=20, total_tokens=30),
+        )
+        result = OpenRouterProvider().generate_text("Return JSON")
+        self.assertEqual(result, '{"ideas": []}')
+        openai_class.assert_called_once_with(
+            api_key="test-openrouter-key",
+            base_url="https://openrouter.ai/api/v1",
+            max_retries=0,
+        )
+        self.assertEqual(client.chat.completions.create.call_args.kwargs["model"], "openrouter/free")
+        self.assertEqual(AIUsageRecord.objects.get().provider, "openrouter")
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_rejects_paid_configured_model_before_api_call(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with override_settings(OPENROUTER_MODEL="openai/gpt-oss-120b"):
+            with self.assertRaisesMessage(ValueError, "configured for free-only usage"):
+                OpenRouterProvider().generate_text("Return JSON")
+
+        openai_class.return_value.chat.completions.create.assert_not_called()
+        self.assertFalse(AIUsageRecord.objects.exists())
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_rejects_paid_pinned_model_before_api_call(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with self.assertRaisesMessage(ValueError, "configured for free-only usage"):
+            OpenRouterProvider().generate_text(
+                "Return JSON",
+                model="openai/gpt-oss-120b",
+            )
+
+        openai_class.return_value.chat.completions.create.assert_not_called()
+        self.assertFalse(AIUsageRecord.objects.exists())
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_accepts_explicit_free_variant(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        client = openai_class.return_value
+        client.chat.completions.create.return_value = Mock(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"free": true}'))],
+            usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1, total_tokens=2),
+        )
+        OpenRouterProvider().generate_text(
+            "Return JSON",
+            model="meta-llama/llama-3.2-3b-instruct:free",
+        )
+        self.assertEqual(
+            client.chat.completions.create.call_args.kwargs["model"],
+            "meta-llama/llama-3.2-3b-instruct:free",
+        )
+
+    @patch("ai_providers.services.OpenAI")
+    def test_paid_model_is_allowed_only_when_free_only_is_explicitly_disabled(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        with override_settings(OPENROUTER_FREE_ONLY=False):
+            client = openai_class.return_value
+            client.chat.completions.create.return_value = Mock(
+                choices=[SimpleNamespace(message=SimpleNamespace(content='{"paid": true}'))],
+                usage=None,
+            )
+            OpenRouterProvider().generate_text(
+                "Return JSON",
+                model="openai/gpt-oss-120b",
+            )
+
+        self.assertEqual(
+            client.chat.completions.create.call_args.kwargs["model"],
+            "openai/gpt-oss-120b",
+        )
+
+    @override_settings(GROQ_API_KEY="")
+    def test_missing_provider_key_fails_clearly(self):
+        from ai_providers.services import GroqProvider
+        with self.assertRaisesMessage(ValueError, "GROQ_API_KEY is not configured"):
+            GroqProvider()
+
+    @patch("ai_providers.services.OpenAI")
+    def test_empty_compatible_provider_response_is_rejected(self, openai_class):
+        from ai_providers.services import GroqProvider
+        openai_class.return_value.chat.completions.create.return_value = Mock(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="  "))],
+            usage=None,
+        )
+        with self.assertRaisesMessage(ValueError, "groq returned an empty response"):
+            GroqProvider().generate_text("Return JSON")
+        self.assertFalse(AIUsageRecord.objects.exists())

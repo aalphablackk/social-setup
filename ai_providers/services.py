@@ -47,13 +47,15 @@ def _record_usage(
     """Persist provider-reported token usage without failing the AI request."""
     input_tokens = _usage_value(
         usage,
-        "prompt_token_count" if provider == "gemini" else "input_tokens",
+        "prompt_token_count" if provider == "gemini" else ("prompt_tokens" if provider in {"groq", "openrouter"} else "input_tokens"),
     )
     output_tokens = _usage_value(
         usage,
-        "candidates_token_count" if provider == "gemini" else "output_tokens",
+        "candidates_token_count" if provider == "gemini" else ("completion_tokens" if provider in {"groq", "openrouter"} else "output_tokens"),
     )
     total_tokens = _usage_value(usage, "total_token_count")
+    if total_tokens is None and provider in {"groq", "openrouter"}:
+        total_tokens = _usage_value(usage, "total_tokens")
     if total_tokens is None:
         total_tokens = _usage_value(usage, "total_tokens")
 
@@ -316,6 +318,88 @@ class OpenAIProvider:
             usage_context=usage_context,
         )
         return text.strip()
+
+
+class OpenAICompatibleProvider:
+    """Adapter for OpenAI-compatible hosted text APIs (Groq and OpenRouter)."""
+
+    def __init__(self, provider_name):
+        self.provider_name = provider_name
+        prefix = provider_name.upper()
+        api_key = getattr(settings, f"{prefix}_API_KEY", "")
+        base_url = getattr(settings, f"{prefix}_BASE_URL", "")
+        if not api_key:
+            raise ValueError(f"{prefix}_API_KEY is not configured.")
+        if not base_url:
+            raise ValueError(f"{prefix}_BASE_URL is not configured.")
+        self.client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0)
+
+    def generate_text(
+        self, prompt, *, task_type="general", research_run=None,
+        model=None, usage_context=None,
+    ):
+        prefix = self.provider_name.upper()
+        selected_model = model or getattr(settings, f"{prefix}_MODEL", "")
+        if not selected_model:
+            raise ValueError(f"{prefix}_MODEL is not configured.")
+        selected_model = selected_model.strip()
+        if self.provider_name == "openrouter" and getattr(
+            settings, "OPENROUTER_FREE_ONLY", True
+        ):
+            normalized_model = selected_model.strip()
+            if normalized_model != "openrouter/free" and not normalized_model.endswith(":free"):
+                raise ValueError(
+                    "OpenRouter is configured for free-only usage. Select "
+                    "'openrouter/free' or a model ID ending in ':free'. "
+                    "Set OPENROUTER_FREE_ONLY=False only when paid usage is intentional."
+                )
+        request = {
+            "model": selected_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            response = self.client.chat.completions.create(**request)
+        except Exception as exc:
+            # Some Groq model/route combinations reject constrained JSON
+            # generation with json_validate_failed. Retry once without the
+            # provider-side constraint; Workbeam still validates the JSON
+            # contract before persisting a content package.
+            if (
+                self.provider_name != "groq"
+                or getattr(exc, "code", None) != "json_validate_failed"
+            ):
+                raise
+            logger.warning(
+                "Groq rejected constrained JSON generation; retrying once "
+                "without response_format for model=%s.",
+                selected_model,
+            )
+            request.pop("response_format")
+            response = self.client.chat.completions.create(**request)
+        message = response.choices[0].message if response.choices else None
+        text = getattr(message, "content", None) if message else None
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"{self.provider_name} returned an empty response.")
+        _record_usage(
+            provider=self.provider_name,
+            model=selected_model,
+            task_type=task_type,
+            research_run=research_run,
+            usage=getattr(response, "usage", None),
+            usage_context=usage_context,
+        )
+        return text.strip()
+
+
+class GroqProvider(OpenAICompatibleProvider):
+    def __init__(self):
+        super().__init__("groq")
+
+
+class OpenRouterProvider(OpenAICompatibleProvider):
+    def __init__(self):
+        super().__init__("openrouter")
 
 
 
