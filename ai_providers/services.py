@@ -353,11 +353,30 @@ class OpenAICompatibleProvider:
                     "'openrouter/free' or a model ID ending in ':free'. "
                     "Set OPENROUTER_FREE_ONLY=False only when paid usage is intentional."
                 )
-        response = self.client.chat.completions.create(
-            model=selected_model,
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"},
-        )
+        request = {
+            "model": selected_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            response = self.client.chat.completions.create(**request)
+        except Exception as exc:
+            # Some Groq model/route combinations reject constrained JSON
+            # generation with json_validate_failed. Retry once without the
+            # provider-side constraint; Workbeam still validates the JSON
+            # contract before persisting a content package.
+            if (
+                self.provider_name != "groq"
+                or getattr(exc, "code", None) != "json_validate_failed"
+            ):
+                raise
+            logger.warning(
+                "Groq rejected constrained JSON generation; retrying once "
+                "without response_format for model=%s.",
+                selected_model,
+            )
+            request.pop("response_format")
+            response = self.client.chat.completions.create(**request)
         message = response.choices[0].message if response.choices else None
         text = getattr(message, "content", None) if message else None
         if not isinstance(text, str) or not text.strip():
