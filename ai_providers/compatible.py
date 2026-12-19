@@ -158,11 +158,12 @@ class OpenAICompatibleProvider:
                 "without response_format for model=%s.",
                 selected_model,
             )
-            request_payload.pop("response_format", None)
+            retry_payload = request_payload.copy()
+            retry_payload.pop("response_format", None)
             response = requests.post(
                 url,
                 headers=headers,
-                json=request_payload,
+                json=retry_payload,
                 timeout=(8, 90),
             )
             response.raise_for_status()

@@ -26,6 +26,8 @@ def _retryable(exc):
     current = exc
     while current:
         status = getattr(current, "status_code", None) or getattr(current, "code", None)
+        if status is None:
+            status = getattr(getattr(current, "response", None), "status_code", None)
         try:
             if int(status) in (408, 425, 429, 500, 502, 503, 504):
                 return True

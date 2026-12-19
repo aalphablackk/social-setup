@@ -9,6 +9,7 @@ on:
       - feature/research-engine-phase-2
       - feature/content-engine-phase-3
       - feature/**
+      - fix/workbeam-brand-to-images
 
 permissions:
   contents: read
