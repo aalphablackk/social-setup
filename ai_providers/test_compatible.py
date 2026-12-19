@@ -120,6 +120,36 @@ class OpenAICompatibleProviderTests(TestCase):
         self.assertEqual(usage.output_tokens, 8)
         self.assertEqual(usage.total_tokens, 20)
 
+    @override_settings(
+        OPENROUTER_API_KEY="test-openrouter-key",
+        OPENROUTER_BASE_URL="https://openrouter.ai/api/v1",
+        OPENROUTER_MODEL="openai/gpt-oss-120b",
+        OPENROUTER_FREE_ONLY=True,
+    )
+    @patch("ai_providers.compatible.requests.post")
+    def test_openrouter_rejects_paid_model_before_network_request(self, post):
+        with self.assertRaisesMessage(ValueError, "configured for free-only usage"):
+            OpenAICompatibleProvider("openrouter").generate_text("Return JSON")
+        post.assert_not_called()
+
+    @override_settings(
+        OPENROUTER_API_KEY="test-openrouter-key",
+        OPENROUTER_BASE_URL="https://openrouter.ai/api/v1",
+        OPENROUTER_MODEL="openrouter/free",
+        OPENROUTER_FREE_ONLY=True,
+    )
+    @patch("ai_providers.compatible.requests.post")
+    def test_openrouter_allows_free_router_model(self, post):
+        response = Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": '{"ok": true}'}}],
+            "usage": {},
+        }
+        post.return_value = response
+        result = OpenAICompatibleProvider("openrouter").generate_text("Return JSON")
+        self.assertEqual(result, '{"ok": true}')
+        post.assert_called_once()
+
 class ProviderModelResolutionTests(SimpleTestCase):
     @override_settings(FREELLMAPI_MODEL="free-router")
     def test_freellmapi_model_uses_double_l_environment_setting(self):
