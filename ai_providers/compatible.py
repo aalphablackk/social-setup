@@ -106,6 +106,15 @@ class OpenAICompatibleProvider:
         selected_model = model or self.model
         if not selected_model:
             raise ValueError(f"{self.provider} model is not configured.")
+        if self.provider == "openrouter" and getattr(
+            settings, "OPENROUTER_FREE_ONLY", True
+        ):
+            if selected_model != "openrouter/free" and not selected_model.endswith(":free"):
+                raise ValueError(
+                    "OpenRouter is configured for free-only usage. Select "
+                    "'openrouter/free' or a model ID ending in ':free'. "
+                    "Set OPENROUTER_FREE_ONLY=False only when paid usage is intentional."
+                )
         url = self.base_url.rstrip("/") + "/chat/completions"
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -113,17 +122,50 @@ class OpenAICompatibleProvider:
         if self.provider == "openrouter":
             headers["HTTP-Referer"] = _setting("OPENROUTER_SITE_URL", "https://workbeam.app")
             headers["X-Title"] = "Workbeam"
+        request_payload = {
+            "model": selected_model,
+            "messages": [{"role": "user", "content": prompt}],
+            **({"response_format": {"type": "json_object"}} if self.provider != "freellmapi" else {}),
+        }
         response = requests.post(
             url,
             headers=headers,
-            json={
-                "model": selected_model,
-                "messages": [{"role": "user", "content": prompt}],
-                **({"response_format": {"type": "json_object"}} if self.provider != "freellmapi" else {}),
-            },
+            json=request_payload,
             timeout=(8, 90),
         )
-        response.raise_for_status()
+        try:
+            response.raise_for_status()
+        except requests.HTTPError as exc:
+            # Some Groq model/route combinations reject constrained JSON
+            # generation with json_validate_failed. Retry once without the
+            # provider-side constraint; Workbeam's consumers still validate
+            # the returned JSON before saving research or content.
+            error_code = None
+            try:
+                error_payload = response.json()
+                error_code = (
+                    error_payload.get("error", {}).get("code")
+                    if isinstance(error_payload, dict)
+                    and isinstance(error_payload.get("error"), dict)
+                    else None
+                )
+            except (ValueError, TypeError):
+                pass
+            if self.provider != "groq" or error_code != "json_validate_failed":
+                raise
+            logger.warning(
+                "Groq rejected constrained JSON generation; retrying once "
+                "without response_format for model=%s.",
+                selected_model,
+            )
+            request_payload.pop("response_format", None)
+            response = requests.post(
+                url,
+                headers=headers,
+                json=request_payload,
+                timeout=(8, 90),
+            )
+            response.raise_for_status()
         payload = response.json()
         choices = payload.get("choices") or []
         text = (choices[0].get("message") or {}).get("content") if choices else None

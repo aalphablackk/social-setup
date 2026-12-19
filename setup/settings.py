@@ -415,6 +415,7 @@ OPENROUTER_BASE_URL = config("OPENROUTER_BASE_URL", default="https://openrouter.
 OPENROUTER_MODEL = config("OPENROUTER_MODEL", default="")
 OPENROUTER_FREE_MODELS = config("OPENROUTER_FREE_MODELS", default="", cast=lambda value: [x.strip() for x in value.split(",") if x.strip()])
 OPENROUTER_FREE_TIER_CONFIRMED = config("OPENROUTER_FREE_TIER_CONFIRMED", default=False, cast=bool)
+OPENROUTER_FREE_ONLY = config("OPENROUTER_FREE_ONLY", default=True, cast=bool)
 OPENROUTER_SITE_URL = config("OPENROUTER_SITE_URL", default="https://workbeam.app")
 
 FREELLMAPI_API_KEY = config("FREELLMAPI_API_KEY", default="")
