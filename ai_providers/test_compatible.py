@@ -74,6 +74,11 @@ class OpenAICompatibleProviderTests(TestCase):
         self.assertEqual(retry_payload["model"], "test-model")
         self.assertEqual(AIUsageRecord.objects.get().provider, "groq")
 
+    @override_settings(
+        OPENROUTER_API_KEY="test-openrouter-key",
+        OPENROUTER_BASE_URL="https://openrouter.ai/api/v1",
+        OPENROUTER_MODEL="openrouter/free",
+    )
     @patch("ai_providers.compatible.requests.post")
     def test_openrouter_does_not_use_groq_json_mode_retry(self, post):
         import requests
