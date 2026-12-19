@@ -37,6 +37,61 @@ class FreeFirstRoutingTests(SimpleTestCase):
 )
 class OpenAICompatibleProviderTests(TestCase):
     @patch("ai_providers.compatible.requests.post")
+    def test_groq_retries_without_json_mode_after_json_validate_failed(self, post):
+        import requests
+
+        from ai_providers.models import AIUsageRecord
+
+        failed_response = Mock()
+        failed_response.json.return_value = {
+            "error": {
+                "message": "Failed to validate JSON.",
+                "code": "json_validate_failed",
+            }
+        }
+        failed_response.raise_for_status.side_effect = requests.HTTPError(
+            "Groq JSON validation failed",
+            response=failed_response,
+        )
+
+        successful_response = Mock()
+        successful_response.json.return_value = {
+            "choices": [{"message": {"content": '{"answer": "ok"}'}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        }
+        post.side_effect = [failed_response, successful_response]
+
+        result = OpenAICompatibleProvider("groq").generate_text(
+            "Return one JSON object", task_type="content_package"
+        )
+
+        self.assertEqual(result, '{"answer": "ok"}')
+        self.assertEqual(post.call_count, 2)
+        first_payload = post.call_args_list[0].kwargs["json"]
+        retry_payload = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(first_payload["response_format"], {"type": "json_object"})
+        self.assertNotIn("response_format", retry_payload)
+        self.assertEqual(retry_payload["model"], "test-model")
+        self.assertEqual(AIUsageRecord.objects.get().provider, "groq")
+
+    @patch("ai_providers.compatible.requests.post")
+    def test_openrouter_does_not_use_groq_json_mode_retry(self, post):
+        import requests
+
+        failed_response = Mock()
+        failed_response.json.return_value = {
+            "error": {"code": "json_validate_failed"}
+        }
+        failed_response.raise_for_status.side_effect = requests.HTTPError(
+            "Invalid JSON", response=failed_response
+        )
+        post.return_value = failed_response
+
+        with self.assertRaises(requests.HTTPError):
+            OpenAICompatibleProvider("openrouter").generate_text("Return JSON")
+        post.assert_called_once()
+
+    @patch("ai_providers.compatible.requests.post")
     def test_openai_compatible_response_and_usage_are_recorded(self, post):
         from ai_providers.models import AIUsageRecord
 
