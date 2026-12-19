@@ -106,6 +106,15 @@ class OpenAICompatibleProvider:
         selected_model = model or self.model
         if not selected_model:
             raise ValueError(f"{self.provider} model is not configured.")
+        if self.provider == "openrouter" and getattr(
+            settings, "OPENROUTER_FREE_ONLY", True
+        ):
+            if selected_model != "openrouter/free" and not selected_model.endswith(":free"):
+                raise ValueError(
+                    "OpenRouter is configured for free-only usage. Select "
+                    "'openrouter/free' or a model ID ending in ':free'. "
+                    "Set OPENROUTER_FREE_ONLY=False only when paid usage is intentional."
+                )
         url = self.base_url.rstrip("/") + "/chat/completions"
         headers = {"Content-Type": "application/json"}
         if self.api_key:
