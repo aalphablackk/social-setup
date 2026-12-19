@@ -254,6 +254,50 @@ class OpenAICompatibleProviderTests(TestCase):
         self.assertEqual(usage.total_tokens, 160)
 
     @patch("ai_providers.services.OpenAI")
+    def test_groq_retries_without_json_mode_after_json_validation_failure(self, openai_class):
+        from ai_providers.services import GroqProvider
+
+        class JsonValidationError(Exception):
+            code = "json_validate_failed"
+
+        client = openai_class.return_value
+        client.chat.completions.create.side_effect = [
+            JsonValidationError("Constrained JSON validation failed"),
+            Mock(
+                choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+                usage=SimpleNamespace(prompt_tokens=12, completion_tokens=8, total_tokens=20),
+            ),
+        ]
+
+        result = GroqProvider().generate_text(
+            "Return one valid JSON object.",
+            task_type="content_package",
+        )
+
+        self.assertEqual(result, '{"ok": true}')
+        self.assertEqual(client.chat.completions.create.call_count, 2)
+        first_request, retry_request = [
+            call.kwargs for call in client.chat.completions.create.call_args_list
+        ]
+        self.assertEqual(first_request["response_format"], {"type": "json_object"})
+        self.assertNotIn("response_format", retry_request)
+        self.assertEqual(retry_request["model"], "llama-test")
+        self.assertEqual(AIUsageRecord.objects.get().provider, "groq")
+
+    @patch("ai_providers.services.OpenAI")
+    def test_openrouter_does_not_retry_groq_specific_json_validation_failure(self, openai_class):
+        from ai_providers.services import OpenRouterProvider
+
+        class JsonValidationError(Exception):
+            code = "json_validate_failed"
+
+        client = openai_class.return_value
+        client.chat.completions.create.side_effect = JsonValidationError("Invalid JSON")
+        with self.assertRaises(JsonValidationError):
+            OpenRouterProvider().generate_text("Return JSON")
+        client.chat.completions.create.assert_called_once()
+
+    @patch("ai_providers.services.OpenAI")
     def test_openrouter_uses_free_router_and_its_configured_endpoint(self, openai_class):
         from ai_providers.services import OpenRouterProvider
 
