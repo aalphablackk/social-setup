@@ -7,7 +7,7 @@ Workbeam is a Django application for brand setup, AI-assisted content workflows,
 - Python 3.12
 - MySQL 8.4 or later
 - Git
-- A Tavily API key and credentials for at least one AI provider (Gemini or OpenAI)
+- For live use, configure the text, research and image services in the [brand-to-images walkthrough](docs/BRAND_TO_IMAGES.md). The automated walkthrough uses simulated provider responses.
 
 The project is pinned to Django 6.1.1. Install the exact dependencies from `requirements.txt`.
 
@@ -77,7 +77,7 @@ See [`.env.example`](.env.example) for the supported variable names and safe dev
 - `DEFAULT_FROM_EMAIL`: default sender address.
 - `RESEARCH_WORKER_COUNT`: number of background worker threads; defaults to 2.
 
-Successful AI requests record provider, model, task, token counts and an estimated cost when verified pricing rates are configured. Review these records in Django Admin under AI usage records. Provider-level retries are disabled so the research queue owns the bounded retry policy. Research plans and completed search angles are saved and reused after transient failures to avoid repeating paid work. Each research run also records the actual number of Tavily search requests attempted, separately from its planned query count.
+Successful AI requests record provider, model, task, token counts and an estimated cost when verified pricing rates are configured. Review these records in Django Admin under AI usage records. Groq can retry once without the JSON constraint after `json_validate_failed`. Background jobs separately apply bounded retries to transient failures. Research plans and completed search angles are saved and reused after transient failures to avoid repeating paid work. Each research run also records the actual number of Tavily search requests attempted, separately from its planned query count.
 
 ## Useful commands
 
@@ -94,6 +94,8 @@ python manage.py collectstatic
 The full test suite may take a few minutes. Some tests intentionally simulate provider/network failures and log those exceptions while asserting the expected error handling.
 
 ## Engineering documentation
+
+- [Brand creation through carousel export](docs/BRAND_TO_IMAGES.md) — provider setup, walkthrough, automated coverage and troubleshooting.
 
 - [Phase 2 implementation plan](docs/phase-2-research-engine-plan.md) — product decisions, architecture, workflow and acceptance criteria.
 - [Phase 2 status tracker](docs/phase-2-status.md) — workstream status, verification evidence and open gates.
