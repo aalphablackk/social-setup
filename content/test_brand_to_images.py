@@ -172,6 +172,13 @@ class BrandToImagesTests(TestCase):
             content_generation_job_id_snapshot=str(job.pk), provider="groq",
         ).count(), 1)
         self.generate_and_export(draft)
+        from docx import Document
+        response = self.client.get(reverse("content:download_document", args=[draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        text = "\n".join(p.text for p in Document(io.BytesIO(response.content)).paragraphs)
+        self.assertIn(self.brand.name, text)
+        self.assertIn("https://example.org/notes", text)
+        self.assertIn("Name the responsible person.", text)
 
     def generate_and_export(self, draft):
         with patch("content.tasks.enqueue_carousel_visual_job") as enqueue:

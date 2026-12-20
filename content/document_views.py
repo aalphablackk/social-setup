@@ -1,0 +1,81 @@
+from io import BytesIO
+
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
+from django.views.decorators.http import require_GET
+from docx import Document
+
+from .models import ContentDraft
+
+
+def build_content_document(draft):
+    """Export saved copy only; no provider calls or storage writes."""
+    document = Document()
+    document.add_heading(draft.title, 0)
+    document.add_paragraph(f"{draft.get_status_display()} | {draft.platform} | {draft.topic}")
+    if draft.brand_id:
+        document.add_paragraph(f"Brand: {draft.brand.name}")
+    document.add_paragraph("Review copy and verify claims before publishing.")
+    package = draft.package if isinstance(draft.package, dict) else {}
+
+    def paragraph(label, value):
+        if isinstance(value, str) and value.strip():
+            # XML 1.0 excludes control characters sometimes present in AI output.
+            value = "".join(c for c in value if c in "\t\n\r" or 32 <= ord(c) <= 0xD7FF or 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF)
+            document.add_heading(label, level=2)
+            document.add_paragraph(value)
+
+    paragraph("Opening hook", package.get("hook"))
+    paragraph("Caption", package.get("caption"))
+    paragraph("Call to action", package.get("cta"))
+    slides = package.get("carousel")
+    if isinstance(slides, list) and slides:
+        document.add_heading("Carousel copy", level=1)
+        for number, slide in enumerate(slides, 1):
+            if isinstance(slide, dict):
+                paragraph(f"Slide {number}", slide.get("heading"))
+                paragraph("Supporting copy", slide.get("body"))
+                paragraph("Visual direction", slide.get("visual_direction"))
+    script = package.get("talking_head")
+    if isinstance(script, dict):
+        document.add_heading("Face-to-camera script", level=1)
+        for field in ("spoken_hook", "script", "closing", "delivery_notes"):
+            paragraph(field.replace("_", " ").title(), script.get(field))
+        for field in ("beats", "on_screen_text"):
+            if isinstance(script.get(field), list):
+                paragraph(field.replace("_", " ").title(), "\n".join(x for x in script[field] if isinstance(x, str)))
+    groups = package.get("hashtags")
+    if isinstance(groups, list):
+        for group in groups:
+            if isinstance(group, dict) and isinstance(group.get("tags"), list):
+                paragraph("Suggested hashtags (not verified trends)", " ".join(x for x in group["tags"] if isinstance(x, str)))
+    paragraph("Presentation guidance", package.get("presentation"))
+    paragraph("Evidence notes", package.get("claim_notes"))
+    sources = draft.research_sources.filter(
+        finding__session__created_by_id=draft.owner_id,
+        finding__session__brand_id=draft.brand_id,
+    ).select_related("finding").prefetch_related("finding__supporting_items")
+    if sources:
+        document.add_heading("Research references", level=1)
+        for source in sources:
+            paragraph("Finding", source.finding.finding)
+            for item in source.finding.supporting_items.all():
+                paragraph("Source", item.url)
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
+@login_required
+@require_GET
+def content_download_document(request, pk):
+    draft = get_object_or_404(ContentDraft.objects.select_related("brand"), pk=pk, owner=request.user)
+    response = HttpResponse(
+        build_content_document(draft),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{slugify(draft.title)[:80] or "content"}-{draft.pk}.docx"'
+    response["Cache-Control"] = "private, no-store"
+    return response

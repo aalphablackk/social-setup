@@ -1152,3 +1152,7 @@ No new application-code behavior or migration is introduced by this documentatio
 - Added `docs/INTEGRATED_WORKFLOW_ACCEPTANCE.md` covering research collection, provider selection, content generation, configuration, automated tests, live acceptance and merge gates.
 - **Validation pending:** no local Windows test run, exact-head CI run, live Agent Reach/Tavily smoke test, Groq live generation, or browser acceptance is claimed by this commit.
 - The separate provider-configuration PR remains unmerged. Its OpenRouter free-only policy, admin/configuration improvements and migrations must be reconciled and tested on this integration candidate before final merge.
+
+## 2026-12-20 — Release readiness follow-up
+
+Baseline fdc804bf: recorded CI success, 291 tests and PostgreSQL queue smoke. Added an owner-scoped, read-only Word content export and regression tests. New CI result pending. Document contains saved copy, not embedded images (existing PNG/ZIP export remains separate). No live providers contacted; no production deployment authorized.
