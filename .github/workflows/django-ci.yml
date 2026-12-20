@@ -10,6 +10,7 @@ on:
       - feature/content-engine-phase-3
       - feature/**
       - fix/workbeam-brand-to-images
+      - staging/workbeam
 
 permissions:
   contents: read
