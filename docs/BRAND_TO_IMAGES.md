@@ -54,3 +54,7 @@ For a release check, record the tested commit, CI run, research run ID, content 
 On 20 December 2026, [GitHub Actions run 50556689190](https://github.com/aalphablackk/social-setup/actions/runs/50556689190) passed on [228b1c7](https://github.com/aalphablackk/social-setup/commit/228b1c7cbc0c27de84b5c1001c4cadfbbb59d5d3). Django checks and migrations passed, all 291 tests passed, and the PostgreSQL queue smoke test passed under the runtime role. The automated workflow opened three 1080 × 1350 PNGs and compared the ZIP entries with the individual downloads.
 
 Live provider output, browser interactions, deployed worker delivery and Cloudinary persistence remain unverified. Use the walkthrough above to record those checks in the target environment.
+
+## Editable document export
+
+On the draft detail page select **Download Word document (.docx)**. It exports the saved hook, caption, CTA, carousel copy, script (if present), hashtags, presentation guidance and attached research evidence. Images remain in the PNG/ZIP downloads. No AI provider call is required. Verify Word opens the file and the text matches the saved draft; a different signed-in account must receive 404. The new integration test checks the brand, slide copy and research URL. Check the latest CI for the new result.

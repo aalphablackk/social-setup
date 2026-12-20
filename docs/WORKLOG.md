@@ -1156,3 +1156,5 @@ No new application-code behavior or migration is introduced by this documentatio
 ## 2026-12-20 — Release readiness follow-up
 
 Baseline fdc804bf: recorded CI success, 291 tests and PostgreSQL queue smoke. Added an owner-scoped, read-only Word content export and regression tests. New CI result pending. Document contains saved copy, not embedded images (existing PNG/ZIP export remains separate). No live providers contacted; no production deployment authorized.
+
+- Follow-up: bounded retry exception traversal, session polling stop on denied/missing/redirected responses, restricted localStorage handling, sanitized document XML text and private download cache headers. Added retry regression tests. Source audit identified Cloudinary privacy and live worker verification as release gates. See RELEASE_READINESS.md; no visual browser or live provider test claimed.

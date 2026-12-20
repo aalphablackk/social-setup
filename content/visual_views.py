@@ -398,6 +398,7 @@ def content_download_visual(request, pk, slide_number):
         content_type = "image/jpeg" if extension in {"jpg", "jpeg"} else "image/png"
         response = HttpResponse(payload, content_type=content_type)
         response["Content-Disposition"] = f'attachment; filename="{slugify(draft.title) or "carousel"}-slide-{slide_number:02d}.{extension}"'
+        response["Cache-Control"] = "private, no-store"
         response["Content-Length"] = len(payload)
         return response
     finally:
@@ -447,5 +448,6 @@ def content_export_visuals(request, pk):
                 asset.image.close()
     filename = slugify(draft.title) or f"content-{draft.pk}"
     response = HttpResponse(output.getvalue(), content_type="application/zip")
+    response["Cache-Control"] = "private, no-store"
     response["Content-Disposition"] = f'attachment; filename="{filename}-carousel.zip"'
     return response

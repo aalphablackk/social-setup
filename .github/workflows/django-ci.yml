@@ -2,7 +2,7 @@ name: Workbeam Django CI
 
 on:
   pull_request:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "integration/**"]
   push:
     branches:
       - main
