@@ -12,18 +12,21 @@ from .models import ContentDraft
 
 def build_content_document(draft):
     """Export saved copy only; no provider calls or storage writes."""
+    def clean(value):
+        return "".join(c for c in value if c in "\t\n\r" or 32 <= ord(c) <= 0xD7FF or 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF)
+
     document = Document()
-    document.add_heading(draft.title, 0)
-    document.add_paragraph(f"{draft.get_status_display()} | {draft.platform} | {draft.topic}")
+    document.add_heading(clean(draft.title), 0)
+    document.add_paragraph(clean(f"{draft.get_status_display()} | {draft.platform} | {draft.topic}"))
     if draft.brand_id:
-        document.add_paragraph(f"Brand: {draft.brand.name}")
+        document.add_paragraph(clean(f"Brand: {draft.brand.name}"))
     document.add_paragraph("Review copy and verify claims before publishing.")
     package = draft.package if isinstance(draft.package, dict) else {}
 
     def paragraph(label, value):
         if isinstance(value, str) and value.strip():
             # XML 1.0 excludes control characters sometimes present in AI output.
-            value = "".join(c for c in value if c in "\t\n\r" or 32 <= ord(c) <= 0xD7FF or 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF)
+            value = clean(value)
             document.add_heading(label, level=2)
             document.add_paragraph(value)
 

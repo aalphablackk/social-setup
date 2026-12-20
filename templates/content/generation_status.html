@@ -52,6 +52,14 @@
                 credentials: "same-origin",
                 cache: "no-store"
             });
+            if (response.redirected || [401, 403, 404].includes(response.status)) {
+                stopped = true;
+                heading.textContent = "Status unavailable";
+                message.textContent = "Sign in again or return to Content Studio to reopen your saved request.";
+                spinner.classList.add("d-none");
+                progress.classList.remove("progress-bar-animated", "progress-bar-striped");
+                return;
+            }
             if (!response.ok) throw new Error("Status request failed");
             const data = await response.json();
             failures = 0;

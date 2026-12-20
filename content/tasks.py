@@ -24,7 +24,9 @@ STALE_AFTER = timedelta(minutes=45)
 
 def _retryable(exc):
     current = exc
-    while current:
+    seen = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
         status = getattr(current, "status_code", None) or getattr(current, "code", None)
         if status is None:
             status = getattr(getattr(current, "response", None), "status_code", None)
@@ -38,7 +40,7 @@ def _retryable(exc):
         name = type(current).__name__.lower()
         if any(word in name for word in ("timeout", "connection", "ratelimit", "servererror")):
             return True
-        current = current.__cause__
+        current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
     return False
 
 
