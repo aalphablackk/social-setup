@@ -19,8 +19,10 @@ Run these commands from the repository root (the directory containing `manage.py
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
+
+After switching branches or pulling updates, re-run `python -m pip install -r requirements.txt` in the active virtual environment before starting Workbeam. This installs new dependencies such as `python-docx` (imported as `docx`). If Word export reports `content.W001`, refresh the dependencies and restart both local processes. The rest of the application remains available, but Word downloads require the package.
 
 Create a MySQL database using utf8mb4. For example, in the MySQL client:
 

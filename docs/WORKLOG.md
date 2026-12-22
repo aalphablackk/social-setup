@@ -1162,3 +1162,11 @@ Baseline fdc804bf: recorded CI success, 291 tests and PostgreSQL queue smoke. Ad
 ## Staging preparation — 20 December 2026
 
 Created staging/workbeam from 95cbe79 after both push and pull-request CI passed. Added staging CI trigger and isolated Vercel preview setup guide (STAGING_VERCEL.md). No production merge, manual deployment, credentials changes or paid provider calls performed. Automatic preview behavior depends on existing Vercel Git integration.
+
+
+## 22 December 2026 — Local startup and Word-export dependency resilience
+
+- Investigated Windows `ModuleNotFoundError: No module named 'docx'` during URL checks. Both fix and staging already pin python-docx 1.2.0; an existing virtual environment must install refreshed requirements following a pull.
+- Moved dependency loading into the export operation. Missing or broken imports now produce a Django system-check warning (`content.W001`) and an owner-only, uncached 503 for Word export instead of crashing the application. Other workflows are not gated on this optional-at-runtime feature.
+- Added regression tests for warning, accessible content, preserved draft, successful export after dependency restoration and ownership. CI explicitly verifies installed Word support and checks startup URL resolution with docx deliberately unavailable.
+- Prior staging CI run 50562553230 passed 298 tests and PostgreSQL queue smoke. New commits require fresh CI. Live provider, Vercel and browser acceptance remain separate gates.

@@ -7,4 +7,4 @@ class ContentConfig(AppConfig):
     verbose_name = "Content Studio"
 
     def ready(self):
-        from . import tasks  # noqa: F401
+        from . import checks, tasks  # noqa: F401
