@@ -391,7 +391,10 @@ def content_download_visual(request, pk, slide_number):
     asset = get_object_or_404(CarouselSlideAsset, draft=draft, slide_number=slide_number, is_stale=False)
     if not asset.image:
         raise Http404("No downloadable artwork exists for this slide.")
-    asset.image.open("rb")
+    try:
+        asset.image.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404("This slide file is missing. Regenerate or replace its artwork.") from exc
     try:
         payload = asset.image.read()
         extension = asset.image.name.rsplit(".", 1)[-1].lower()
@@ -434,18 +437,31 @@ def content_export_visuals(request, pk):
         messages.error(request, "Generate or upload at least one slide visual before exporting.")
         return redirect("content:detail", pk=pk)
     output = io.BytesIO()
+    skipped = []
+    exported = 0
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for asset in assets:
-            if not asset.image:
-                continue
-            asset.image.open("rb")
             try:
-                archive.writestr(
-                    f"slide-{asset.slide_number:02d}.{asset.image.name.rsplit(chr(46), 1)[-1]}",
-                    asset.image.read(),
-                )
-            finally:
-                asset.image.close()
+                asset.image.open("rb")
+                try:
+                    payload = asset.image.read()
+                finally:
+                    asset.image.close()
+            except FileNotFoundError:
+                skipped.append(asset.slide_number)
+                continue
+            extension = asset.image.name.rsplit(".", 1)[-1]
+            archive.writestr(f"slide-{asset.slide_number:02d}.{extension}", payload)
+            exported += 1
+        if exported and skipped:
+            archive.writestr(
+                "missing-slides.txt",
+                "These slide files were missing from storage. Regenerate or replace them: "
+                + ", ".join(map(str, skipped)) + "\n",
+            )
+    if not exported:
+        messages.error(request, "The slide files are missing. Regenerate or replace artwork before exporting.")
+        return redirect("content:detail", pk=pk)
     filename = slugify(draft.title) or f"content-{draft.pk}"
     response = HttpResponse(output.getvalue(), content_type="application/zip")
     response["Cache-Control"] = "private, no-store"

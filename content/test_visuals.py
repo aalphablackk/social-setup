@@ -429,6 +429,29 @@ class CarouselVisualViewTests(TestCase):
         with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
             self.assertEqual(archive.namelist(), ["slide-01.png"])
 
+    def test_export_reports_missing_files_without_losing_available_slides(self):
+        missing = CarouselSlideAsset.objects.create(
+            draft=self.draft, slide_number=1, image="missing-slide.png",
+        )
+        available = CarouselSlideAsset.objects.create(draft=self.draft, slide_number=2)
+        available.image.save("slide.png", ContentFile(sample_png()), save=True)
+        response = self.client.get(reverse("content:export_visuals", args=[self.draft.pk]))
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            self.assertEqual(archive.namelist(), ["slide-02.png", "missing-slides.txt"])
+            self.assertIn(b"missing from storage", archive.read("missing-slides.txt"))
+            self.assertIn(b": 1", archive.read("missing-slides.txt"))
+        response = self.client.get(reverse("content:download_visual", args=[self.draft.pk, missing.slide_number]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_export_redirects_when_all_saved_files_are_missing(self):
+        CarouselSlideAsset.objects.create(
+            draft=self.draft, slide_number=1, image="missing-slide.png",
+        )
+        response = self.client.get(reverse("content:export_visuals", args=[self.draft.pk]), follow=True)
+        self.assertRedirects(response, reverse("content:detail", args=[self.draft.pk]))
+        self.assertContains(response, "The slide files are missing.")
+
 
 class CarouselVisualTaskTests(TestCase):
     def setUp(self):

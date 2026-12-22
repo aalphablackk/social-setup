@@ -1162,3 +1162,9 @@ Baseline fdc804bf: recorded CI success, 291 tests and PostgreSQL queue smoke. Ad
 ## Staging preparation — 20 December 2026
 
 Created staging/workbeam from 95cbe79 after both push and pull-request CI passed. Added staging CI trigger and isolated Vercel preview setup guide (STAGING_VERCEL.md). No production merge, manual deployment, credentials changes or paid provider calls performed. Automatic preview behavior depends on existing Vercel Git integration.
+
+### 22 December 2026 — Isolated workflow verification
+
+- Review branch from staging/workbeam at 87258b7. Existing staging CI run 50562553230 and PR #7 CI run 50561380798 were successful.
+- Fixed shared research/visual status polling, missing slide downloads/ZIP handling and optional Tavily startup; tests and follow-up instructions in [workflow verification](WORKFLOW_VERIFICATION_2026-12-22.md).
+- No production merge, deployment or paid requests. Live staging/provider/storage acceptance remains separate.
