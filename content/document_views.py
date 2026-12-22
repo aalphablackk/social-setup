@@ -1,3 +1,5 @@
+import logging
+from importlib import import_module
 from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
@@ -5,9 +7,22 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
-from docx import Document
 
 from .models import ContentDraft
+
+logger = logging.getLogger(__name__)
+
+
+class DocumentExportUnavailable(Exception):
+    """The Word export dependency could not be loaded."""
+
+
+def load_document_class():
+    """Keep Word export dependencies out of Django's URL imports."""
+    try:
+        return import_module("docx").Document
+    except (ImportError, AttributeError) as exc:
+        raise DocumentExportUnavailable from exc
 
 
 def build_content_document(draft):
@@ -15,7 +30,8 @@ def build_content_document(draft):
     def clean(value):
         return "".join(c for c in value if c in "\t\n\r" or 32 <= ord(c) <= 0xD7FF or 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF)
 
-    document = Document()
+    document_class = load_document_class()
+    document = document_class()
     document.add_heading(clean(draft.title), 0)
     document.add_paragraph(clean(f"{draft.get_status_display()} | {draft.platform} | {draft.topic}"))
     if draft.brand_id:
@@ -75,8 +91,20 @@ def build_content_document(draft):
 @require_GET
 def content_download_document(request, pk):
     draft = get_object_or_404(ContentDraft.objects.select_related("brand"), pk=pk, owner=request.user)
+    try:
+        document_bytes = build_content_document(draft)
+    except DocumentExportUnavailable:
+        logger.warning("Word export unavailable: install the pinned python-docx dependency.")
+        response = HttpResponse(
+            "Word export is temporarily unavailable. Your saved content is unchanged. "
+            "Please contact the administrator and try again later.",
+            status=503,
+            content_type="text/plain; charset=utf-8",
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
     response = HttpResponse(
-        build_content_document(draft),
+        document_bytes,
         content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     )
     response["Content-Disposition"] = f'attachment; filename="{slugify(draft.title)[:80] or "content"}-{draft.pk}.docx"'

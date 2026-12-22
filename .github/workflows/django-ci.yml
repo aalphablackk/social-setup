@@ -64,10 +64,15 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
+          python -c "from docx import Document; Document()"
 
       - name: Django system check
         run: python manage.py check
+
+      - name: Verify URL checks without Word dependency
+        run: |
+          python -c "import os, sys; sys.modules['docx'] = None; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'setup.settings'); import django; django.setup(); from django.core.checks import run_checks, Tags; assert not run_checks(tags=[Tags.urls])"
 
       - name: Check migration consistency
         run: python manage.py makemigrations --check --dry-run
@@ -126,7 +131,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
+          python -c "from docx import Document; Document()"
 
       - name: Django system check
         run: python manage.py check

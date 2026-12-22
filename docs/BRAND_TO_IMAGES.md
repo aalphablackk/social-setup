@@ -27,6 +27,7 @@ Research is optional for ordinary briefs. For a shorter run, omit step 3 and lea
 
 | Symptom | Expected behaviour and next check |
 | --- | --- |
+| `content.W001` / Word export returns 503 | Activate the same virtual environment used for Workbeam and run `python -m pip install -r requirements.txt` from the repository root, then restart both processes. Existing content and PNG/ZIP export remain available. |
 | No provider in a selector | Confirm the provider is enabled and the model, server credentials and endpoint are configured. Text and image selections are independent. |
 | No research evidence | Check the collector and fallback settings. Empty or unusable Agent Reach results permit fallback. A missing Tavily key adds zero requests. A search that times out counts as an attempt. Completed queries are reused. |
 | Groq rejects constrained JSON | Only `json_validate_failed` triggers one immediate retry without `response_format`. Model and messages stay unchanged. Invalid content still fails validation and must leave no draft. |

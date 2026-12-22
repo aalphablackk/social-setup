@@ -1,10 +1,12 @@
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from docx import Document
 
+from .checks import check_word_export_dependency
 from .models import ContentDraft
 
 
@@ -41,3 +43,26 @@ class DocumentExportTests(TestCase):
     def test_post_not_supported(self):
         self.client.force_login(self.owner)
         self.assertEqual(self.client.post(self.url).status_code, 405)
+
+    def test_missing_word_dependency_does_not_break_content(self):
+        self.client.force_login(self.owner)
+        with patch("content.document_views.import_module", side_effect=ModuleNotFoundError("docx")):
+            warnings = check_word_export_dependency(None)
+            self.assertEqual([warning.id for warning in warnings], ["content.W001"])
+            self.assertIn("python -m pip install -r requirements.txt", warnings[0].hint)
+            self.assertEqual(self.client.get(reverse("content:home")).status_code, 200)
+            response = self.client.get(self.url)
+        self.assertContains(response, "Your saved content is unchanged", status_code=503)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.package["caption"], "Saved caption")
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_missing_dependency_does_not_bypass_ownership(self):
+        self.client.force_login(self.other)
+        with patch("content.document_views.import_module", side_effect=ImportError) as loader:
+            self.assertEqual(self.client.get(self.url).status_code, 404)
+        loader.assert_not_called()
+
+    def test_installed_word_dependency_has_no_warning(self):
+        self.assertEqual(check_word_export_dependency(None), [])
