@@ -2,7 +2,7 @@ name: Workbeam Django CI
 
 on:
   pull_request:
-    branches: [main, "feature/**", "integration/**"]
+    branches: [main, "feature/**", "integration/**", "staging/**"]
   push:
     branches:
       - main
@@ -11,6 +11,7 @@ on:
       - feature/**
       - fix/workbeam-brand-to-images
       - staging/workbeam
+      - fix/workbeam-workflow-verification
 
 permissions:
   contents: read
@@ -67,8 +68,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Django system check
-        run: python manage.py check
+      - name: Browser status logic regressions
+        run: node --test tests/status_polling.test.cjs
+
+      - name: Django system check with optional research credentials omitted
+        run: env -u TAVILY_API_KEY python manage.py check
 
       - name: Check migration consistency
         run: python manage.py makemigrations --check --dry-run

@@ -115,22 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     jumps.forEach(button => button.addEventListener("click", () => show(Number(button.dataset.visualJump))));
     show(0);
   }
-  document.querySelectorAll("[data-visual-job]").forEach(job => {
-    let stopped = false;
-    const poll = async () => {
-      if (stopped) return;
-      try {
-        const response = await fetch(job.dataset.statusUrl, {credentials:"same-origin",headers:{"Accept":"application/json"},cache:"no-store"});
-        if (!response.ok) throw new Error("Status request failed");
-        const data = await response.json();
-        job.querySelector("[data-visual-job-status]").textContent = data.message || data.status;
-        job.querySelector("[data-visual-job-label]").textContent = (data.status || "queued").replaceAll("_"," ");
-        if (data.terminal) { stopped = true; window.location.reload(); return; }
-      } catch (_) {}
-      if (!stopped) window.setTimeout(poll, 4000);
-    };
-    poll();
-  });
+
 });
 </script>
 {% endblock %}

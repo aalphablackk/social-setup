@@ -361,7 +361,8 @@ DEFAULT_FROM_EMAIL = config(
     default="Workbeam <noreply@localhost>",
 )
 
-TAVILY_API_KEY = config("TAVILY_API_KEY")
+# Research is optional. A preview without provider credentials must still boot.
+TAVILY_API_KEY = config("TAVILY_API_KEY", default="")
 
 OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
 
