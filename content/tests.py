@@ -287,6 +287,11 @@ class ContentOutputValidationTests(TestCase):
         prompt = provider.generate_text.call_args.args[0]
         self.assertIn("simple, everyday English", prompt)
         self.assertIn("CAPTION HUMAN-PERSPECTIVE RULE", prompt)
+        self.assertIn("PLATFORM-NATIVE COPY", prompt)
+        self.assertIn("often 5–18 words per slide", prompt)
+        self.assertIn("Never turn an unsupported generalization into a percentage", prompt)
+        self.assertIn("General hypothetical examples are allowed if clearly hypothetical", prompt)
+        self.assertIn("Never instruct an image model to draw text", prompt)
         self.assertIn("HUMAN-ANGLE EDITORIAL FRAMEWORK", prompt)
         self.assertIn("RELATABILITY WITHOUT FABRICATION", prompt)
         self.assertIn("EDITORIAL SELF-REVIEW", prompt)

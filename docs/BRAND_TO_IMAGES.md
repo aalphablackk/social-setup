@@ -59,3 +59,11 @@ Live provider output, browser interactions, deployed worker delivery and Cloudin
 ## Editable document export
 
 On the draft detail page select **Download Word document (.docx)**. It exports the saved hook, caption, CTA, carousel copy, script (if present), hashtags, presentation guidance and attached research evidence. Images remain in the PNG/ZIP downloads. No AI provider call is required. Verify Word opens the file and the text matches the saved draft; a different signed-in account must receive 404. The new integration test checks the brand, slide copy and research URL. Check the latest CI for the new result.
+
+## Creator copy and image troubleshooting (23 December 2026)
+
+- For TikTok/Instagram, generation now targets shorter natural copy, one recognizable situation, one concrete example and a satisfying payoff. Unsupported percentages, invented anecdotes and generic article-like language are explicitly discouraged. The model can still produce weak copy: review each draft and use the editor or regenerate after refining the brief. Existing stored drafts are not automatically rewritten.
+- Visual prompts describe artwork only; Workbeam overlays the saved copy. Prompt excerpts are bounded to stay within Cloudflare's configured request limit.
+- Each failed slide now shows a safe, actionable category: credentials/model access, quota/rate limit, provider outage, invalid image, layout or storage. Check the job and worker log for the underlying cause. Never paste credentials or raw request details into support messages.
+- Explicit Pollinations jobs defer at the local cooldown without contacting the provider, preserve completed slides, and resume the next unfinished slide. With no progress, cooldown retries are bounded. Other providers retain existing retry/fallback rules. No paid fallback was added.
+- Live provider and editorial quality acceptance still require the owner's configured environment. Test one image first, then a multi-slide job, and verify completed slides remain downloadable.

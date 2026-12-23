@@ -5,6 +5,7 @@ import logging
 import json
 import time
 from datetime import timedelta
+from math import ceil
 from decimal import Decimal
 
 from django.db import transaction
@@ -140,6 +141,14 @@ class CloudflareImageProvider:
         return image
 
 
+class ImageProviderCooldown(RuntimeError):
+    """A local quota slot is temporarily unavailable; no request was sent."""
+
+    def __init__(self, retry_after):
+        self.retry_after = max(1, ceil(retry_after))
+        super().__init__("The image provider is waiting for its next available request slot.")
+
+
 class PollinationsImageProvider:
     """Pollinations classic public image endpoint, not its credit-based API."""
 
@@ -152,7 +161,7 @@ class PollinationsImageProvider:
             now = timezone.now()
             last_request = provider_settings.pollinations_last_request_at
             if last_request and now < last_request + timedelta(seconds=45):
-                raise RuntimeError("Pollinations classic is limited to one image every 45 seconds per shared IP.")
+                raise ImageProviderCooldown((last_request + timedelta(seconds=45) - now).total_seconds())
             provider_settings.pollinations_last_request_at = now
             provider_settings.save(update_fields=["pollinations_last_request_at"])
 
