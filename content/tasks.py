@@ -15,7 +15,9 @@ from .models import (
     CarouselVisualJob, CarouselSlideAsset,
 )
 from .services.generation import ContentGenerationError, generate_content_package
-from .services.visuals import generate_composed_slide
+from .services.visuals import PROMPT_VERSION, generate_composed_slide
+from .services.visual_errors import visual_failure_message
+from ai_providers.image_services import ImageProviderCooldown
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
@@ -24,8 +26,12 @@ STALE_AFTER = timedelta(minutes=45)
 
 def _retryable(exc):
     current = exc
-    while current:
+    seen = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
         status = getattr(current, "status_code", None) or getattr(current, "code", None)
+        if status is None:
+            status = getattr(getattr(current, "response", None), "status_code", None)
         try:
             if int(status) in (408, 425, 429, 500, 502, 503, 504):
                 return True
@@ -36,7 +42,7 @@ def _retryable(exc):
         name = type(current).__name__.lower()
         if any(word in name for word in ("timeout", "connection", "ratelimit", "servererror")):
             return True
-        current = current.__cause__
+        current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
     return False
 
 
@@ -191,6 +197,7 @@ def execute_carousel_visual_job(job_id):
 
     slides = draft.package.get("carousel", [])
     transient_failure = False
+    ready_this_attempt = False
     for slide_number in slide_numbers:
         slide = slides[slide_number - 1]
         asset, _created = CarouselSlideAsset.objects.get_or_create(
@@ -212,6 +219,7 @@ def execute_carousel_visual_job(job_id):
         old_background_name = asset.background_image.name if asset.background_image else ""
         new_image_name = ""
         new_background_name = ""
+        saving_image = False
         try:
             (
                 background, rendered, prompt_hash,
@@ -231,11 +239,12 @@ def execute_carousel_visual_job(job_id):
                     "carousel_visual_job_id": job.pk,
                 },
             )
+            saving_image = True
             asset.job = job
             asset.provider_name = actual_provider_name
             asset.model_name = actual_model_name
             asset.art_direction = art_direction
-            asset.prompt_version = "carousel-visual-v2"
+            asset.prompt_version = PROMPT_VERSION
             asset.prompt_hash = prompt_hash
             asset.width = 1080
             asset.height = 1350
@@ -256,10 +265,14 @@ def execute_carousel_visual_job(job_id):
             new_image_name = asset.image.name
             asset.save()
         except Exception as exc:
-            if new_image_name and new_image_name != old_image_name:
-                default_storage.delete(new_image_name)
-            if new_background_name and new_background_name != old_background_name:
-                default_storage.delete(new_background_name)
+            for new_name, old_name in (
+                (new_image_name, old_image_name), (new_background_name, old_background_name),
+            ):
+                if new_name and new_name != old_name:
+                    try:
+                        default_storage.delete(new_name)
+                    except Exception:
+                        logger.exception("Could not clean up failed visual write for job=%s.", job.pk)
             logger.exception(
                 "Carousel visual generation failed for job=%s slide=%s.",
                 job.pk,
@@ -270,13 +283,27 @@ def execute_carousel_visual_job(job_id):
             asset.model_name = model_name
             asset.art_direction = art_direction
             asset.status = CarouselSlideAsset.Status.FAILED
-            asset.error_message = "This slide could not be generated. You can retry it."
+            asset.error_message = visual_failure_message(exc, storage=saving_image)
             asset.save(update_fields=[
                 "job", "provider_name", "model_name", "art_direction", "status",
                 "is_stale", "error_message", "updated_at",
             ])
+            if isinstance(exc, ImageProviderCooldown) and provider_name == "pollinations":
+                # No provider call was made. Resume unfinished slides after the cooldown.
+                if ready_this_attempt or attempt_count < MAX_ATTEMPTS:
+                    CarouselVisualJob.objects.filter(pk=job_id).update(
+                        status=CarouselVisualJob.Status.QUEUED,
+                        attempt_count=0 if ready_this_attempt else attempt_count,
+                        last_activity_at=timezone.now(),
+                        error_message="Waiting for the next free image request slot. Completed slides are saved.",
+                    )
+                    raise RetryTask(delay=exc.retry_after + 1)
+                asset.error_message = "The free request slot remained busy. Retry later or select another enabled provider."
+                asset.save(update_fields=["error_message", "updated_at"])
+                break
             transient_failure = transient_failure or _retryable(exc)
         else:
+            ready_this_attempt = True
             for old_name in (old_image_name, old_background_name):
                 if not old_name:
                     continue
@@ -305,19 +332,21 @@ def execute_carousel_visual_job(job_id):
         is_stale=False,
         image__gt="",
     ).count()
-    failed_count = CarouselSlideAsset.objects.filter(
-        job=job,
-        status=CarouselSlideAsset.Status.FAILED,
-    ).count()
     if ready_count == len(slide_numbers):
         final_status = CarouselVisualJob.Status.COMPLETED
         error_message = ""
     elif ready_count:
         final_status = CarouselVisualJob.Status.PARTIAL
-        error_message = f"{failed_count} slide visual(s) need another attempt."
+        error_message = f"{len(slide_numbers) - ready_count} slide visual(s) need another attempt."
     else:
         final_status = CarouselVisualJob.Status.FAILED
-        error_message = "No slide visuals were generated. You can retry the failed slides."
+        reasons = list(CarouselSlideAsset.objects.filter(
+            job=job, status=CarouselSlideAsset.Status.FAILED,
+        ).order_by().values_list("error_message", flat=True).distinct()[:2])
+        error_message = (
+            reasons[0] if len(reasons) == 1 and reasons[0]
+            else "No slide visuals were generated. Review the individual slide errors and retry."
+        )
     CarouselVisualJob.objects.filter(pk=job_id).update(
         status=final_status,
         error_message=error_message,

@@ -43,7 +43,7 @@ class WebResearchService:
             self.client = TavilyClient(api_key=api_key)
         return self.client
 
-    def search(self, query, max_results=5, include_domains=None):
+    def search(self, query, max_results=5, include_domains=None, *, run=None):
         """Search the web and return results in Workbeam's evidence format."""
         search_options = {
             "query": query,
@@ -56,7 +56,12 @@ class WebResearchService:
             search_options["include_domains"] = include_domains
             search_options["include_domains_mode"] = "restrict"
 
-        response = self._tavily_client().search(**search_options)
+        client = self._tavily_client()
+        # Count SDK attempts, including timeouts, only after client setup succeeds.
+        if run is not None:
+            run.tavily_request_count += 1
+            run.save(update_fields=["tavily_request_count"])
+        response = client.search(**search_options)
         results = []
 
         for result in response.get("results", []):
@@ -229,19 +234,12 @@ class WebResearchService:
                 self.collection_status["primary_source"] = "agent_reach"
             else:
                 self.collection_status["tavily"] = "used_as_fallback"
-                run.tavily_request_count += 1
-                run.save(update_fields=["tavily_request_count"])
-                if include_domains and not general_source:
-                    results = self.search(
-                        query,
-                        max_results=results_per_query,
-                        include_domains=include_domains,
-                    )
-                else:
-                    results = self.search(
-                        query,
-                        max_results=results_per_query,
-                    )
+                results = self.search(
+                    query,
+                    max_results=results_per_query,
+                    include_domains=include_domains if include_domains and not general_source else None,
+                    run=run,
+                )
 
             for result in results:
                 url = result.get("url")

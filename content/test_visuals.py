@@ -145,6 +145,17 @@ class CarouselVisualPromptAndCompositionTests(TestCase):
             )
 
 
+    def test_prompt_keeps_artwork_rules_when_context_is_long(self):
+        self.draft.topic = "T" * 1000
+        slide = {"heading": "H" * 1000, "body": "B" * 1000, "visual_direction": "V" * 1000}
+        prompt = build_slide_prompt(
+            draft=self.draft, slide=slide, slide_number=1, art_direction="bold",
+        )
+        self.assertLessEqual(len(prompt), 2048)
+        self.assertIn("Even if the suggested scene requests text", prompt)
+        self.assertIn("ARTWORK ONLY", prompt)
+
+
 class CarouselVisualModelTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username="visual-owner", password="pass12345")
@@ -586,6 +597,44 @@ class CarouselVisualTaskTests(TestCase):
         self.assertEqual(asset.image.name, previous_name)
         self.assertEqual(asset.status, CarouselSlideAsset.Status.FAILED)
         self.assertEqual(job.status, CarouselVisualJob.Status.FAILED)
+
+
+    @patch("content.tasks.generate_composed_slide")
+    def test_pollinations_cooldown_resumes_remaining_slides_without_duplicate_calls(self, generate):
+        from ai_providers.image_services import ImageProviderCooldown
+        from huey import RetryTask
+
+        self.job.provider_name = "pollinations"
+        self.job.model_name = "sana"
+        self.job.save(update_fields=["provider_name", "model_name"])
+        success = (sample_png(), sample_png(), "a" * 64, "pollinations", "sana")
+        generate.side_effect = [success, ImageProviderCooldown(45), success]
+        with self.assertRaises(RetryTask):
+            execute_carousel_visual_job.call_local(self.job.pk)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, CarouselVisualJob.Status.QUEUED)
+        self.assertEqual(self.job.attempt_count, 0)
+        self.assertEqual(self.draft.carousel_assets.get(slide_number=1).status, CarouselSlideAsset.Status.READY)
+        execute_carousel_visual_job.call_local(self.job.pk)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, CarouselVisualJob.Status.COMPLETED)
+        self.assertEqual([call.kwargs["slide_number"] for call in generate.call_args_list], [1, 2, 2])
+
+    @patch("content.tasks.generate_composed_slide")
+    def test_provider_access_error_is_actionable_and_does_not_expose_raw_error(self, generate):
+        import requests
+
+        response = requests.Response()
+        response.status_code = 403
+        generate.side_effect = requests.HTTPError("secret-example-token", response=response)
+        execute_carousel_visual_job.call_local(self.job.pk)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, CarouselVisualJob.Status.FAILED)
+        self.assertIn("rejected access", self.job.error_message)
+        for asset in self.draft.carousel_assets.all():
+            self.assertIn("rejected access", asset.error_message)
+            self.assertNotIn("secret-example-token", asset.error_message)
+        self.assertNotIn("secret-example-token", self.job.error_message)
 
 
 class CarouselVisualStudioTests(TestCase):

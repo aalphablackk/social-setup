@@ -1,6 +1,11 @@
 const themeToggle = document.getElementById("themeToggle");
 const html = document.documentElement;
-const savedTheme = localStorage.getItem("workbeam-theme");
+let savedTheme;
+try {
+    savedTheme = localStorage.getItem("workbeam-theme");
+} catch (_error) {
+    // Restricted browser storage must not disable the rest of the UI.
+}
 const initialTheme = ["light", "dark"].includes(savedTheme)
     ? savedTheme
     : html.getAttribute("data-bs-theme") || "light";
@@ -26,7 +31,11 @@ themeToggle?.addEventListener("click", () => {
     const newTheme = currentTheme === "dark" ? "light" : "dark";
 
     html.setAttribute("data-bs-theme", newTheme);
-    localStorage.setItem("workbeam-theme", newTheme);
+    try {
+        localStorage.setItem("workbeam-theme", newTheme);
+    } catch (_error) {
+        // Theme still works for this page.
+    }
     updateThemeControl(newTheme);
 });
 
@@ -36,6 +45,7 @@ themeToggle?.addEventListener("click", () => {
 document.addEventListener("submit", (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
+    if (event.defaultPrevented) return;
     if (form.dataset.loadingHandled === "true") return;
 
     const submitter = event.submitter || form.querySelector(

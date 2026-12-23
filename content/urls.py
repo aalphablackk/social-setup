@@ -3,6 +3,7 @@ from django.urls import path
 from . import views
 from . import job_views
 from . import visual_views
+from . import document_views
 
 app_name = "content"
 
@@ -20,6 +21,7 @@ urlpatterns = [
     path("<int:pk>/visuals/recompose/", visual_views.content_recompose_visuals, name="recompose_visuals"),
     path("<int:pk>/visuals/export/", visual_views.content_export_visuals, name="export_visuals"),
     path("visual-jobs/<int:pk>/status/", visual_views.content_visual_job_poll, name="visual_job_poll"),
+    path("<int:pk>/document/", document_views.content_download_document, name="download_document"),
     path("<int:pk>/", views.content_detail, name="detail"),
     path("<int:pk>/edit/", views.content_edit, name="edit"),
     path("<int:pk>/save/", views.content_update, name="update"),

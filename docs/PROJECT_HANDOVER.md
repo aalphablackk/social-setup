@@ -66,3 +66,7 @@ Read docs/phase-2-status.md, docs/phase-2-research-engine-plan.md, docs/TECHNICA
 - Optimized collected-item membership tracking using a maintained set and added a regression test for linking a pre-existing shared source item without duplicating it.
 - This new code change is pending its own CI run. Do not use the previous 127-test result as evidence for this new commit.
 - Manual Quick/Standard/Deep output review and real Vercel/Prisma Daemon smoke test remain blocked on access to actual run outputs and deployment configuration.
+
+## 20 December 2026 — Workbeam integrated release follow-up
+
+Active branch: fix/workbeam-brand-to-images. Baseline fdc804bf passed 291 tests. Word export and provider/UI hardening committed after baseline; verify latest CI before quoting test totals. See [RELEASE_READINESS.md](RELEASE_READINESS.md) for six-stage gates, blockers and acceptance procedure. Previous Phase 2 notes above are historical. No paid requests, merge or deployment authorized.

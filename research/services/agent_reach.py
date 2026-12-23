@@ -65,6 +65,9 @@ class AgentReachService:
             url = entry.get("url")
             title = entry.get("title") or ""
             content = entry.get("content") or entry.get("excerpt") or ""
+            if not isinstance(content, str) or not content.strip():
+                # A link alone cannot support analysis. Allow the query to fall back.
+                continue
             parsed_url = urlparse(url) if isinstance(url, str) else None
             if not parsed_url or parsed_url.scheme not in ("https", "http") or not parsed_url.hostname:
                 continue

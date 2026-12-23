@@ -71,6 +71,8 @@ class OpenAICompatibleProviderTests(TestCase):
         retry_payload = post.call_args_list[1].kwargs["json"]
         self.assertEqual(first_payload["response_format"], {"type": "json_object"})
         self.assertNotIn("response_format", retry_payload)
+        self.assertEqual(first_payload["messages"], retry_payload["messages"])
+        self.assertEqual(first_payload["model"], retry_payload["model"])
         self.assertEqual(retry_payload["model"], "test-model")
         self.assertEqual(AIUsageRecord.objects.get().provider, "groq")
 

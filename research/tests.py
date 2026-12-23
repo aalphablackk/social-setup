@@ -1,5 +1,5 @@
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -712,7 +712,7 @@ class WebResearchServiceTests(TestCase):
         ]
 
         service = WebResearchService()
-        service.search = lambda query, max_results=5: [
+        service.search = lambda query, max_results=5, **kwargs: [
             {
                 "title": f"Result {query}-{i}",
                 "url": f"https://example.com/{query}/{i}",
@@ -767,7 +767,7 @@ class WebResearchServiceTests(TestCase):
         ]
 
         service = WebResearchService()
-        service.search = lambda query, max_results=5: [
+        service.search = lambda query, max_results=5, **kwargs: [
             {
                 "title": "Same result",
                 "url": "https://example.com/shared",
@@ -797,7 +797,7 @@ class WebResearchServiceTests(TestCase):
         planner_class.return_value.plan.return_value = ["audience research"]
 
         service = WebResearchService()
-        service.search = lambda query, max_results=5, include_domains=None: [
+        service.search = lambda query, max_results=5, **kwargs: [
             {
                 "title": "General web result",
                 "url": "https://news.example.com/article",
@@ -832,7 +832,7 @@ class WebResearchServiceTests(TestCase):
     ):
         planner_class.return_value.plan.return_value = ["audience research"]
         service = WebResearchService()
-        service.search = lambda query, max_results=5, include_domains=None: [
+        service.search = lambda query, max_results=5, **kwargs: [
             {
                 "title": "Dated source",
                 "url": "https://example.com/dated",
@@ -938,6 +938,33 @@ class WebResearchServiceTests(TestCase):
         self.assertEqual(self.run.collection_status["agent_reach"], "available")
         self.assertEqual(self.run.tavily_request_count, 0)
 
+    @override_settings(TAVILY_API_KEY="")
+    @patch("research.services.web.TavilyClient")
+    @patch("research.services.web.AgentReachService")
+    def test_missing_tavily_credentials_do_not_count_a_request(self, agent, client):
+        self.run.queries = ["fallback"]
+        agent.return_value.search.return_value = []
+        with self.assertRaisesMessage(ValueError, "TAVILY_API_KEY"):
+            WebResearchService().collect_for_session(self.session, self.run)
+        self.run.refresh_from_db()
+        client.assert_not_called()
+        self.assertEqual(self.run.tavily_request_count, 0)
+        self.assertFalse(self.run.completed_queries)
+
+    @patch("research.services.web.AgentReachService")
+    def test_tavily_timeout_counts_one_attempt_and_keeps_query_pending(self, agent):
+        self.run.queries = ["fallback"]
+        agent.return_value.search.return_value = []
+        service = WebResearchService()
+        service.client = Mock()
+        service.client.search.side_effect = TimeoutError("timeout")
+        with self.assertRaises(TimeoutError):
+            service.collect_for_session(self.session, self.run)
+        self.run.refresh_from_db()
+        service.client.search.assert_called_once()
+        self.assertEqual(self.run.tavily_request_count, 1)
+        self.assertFalse(self.run.completed_queries)
+
     @patch("research.services.web.AgentReachService")
     @patch("research.services.web.ResearchPlanner")
     def test_tavily_is_used_when_agent_reach_returns_no_usable_evidence(
@@ -947,13 +974,14 @@ class WebResearchServiceTests(TestCase):
         agent_reach_class.return_value.channel_status = {}
         agent_reach_class.return_value.search.return_value = []
         service = WebResearchService()
-        service.search = lambda query, max_results=5, include_domains=None: [{
+        service.client = Mock()
+        service.client.search.return_value = {"results": [{
             "title": "Tavily fallback evidence",
             "url": "https://example.com/tavily-fallback",
             "raw_content": "Fallback evidence.",
             "published_at": None,
-            "metadata": {"collector": "tavily"},
-        }]
+            "score": 0.9,
+        }]}
 
         items = service.collect_for_session(session=self.session, run=self.run)
 
@@ -1492,6 +1520,7 @@ class ResearchAnalyzerValidationTests(TestCase):
         provider.generate_text.assert_called_once()
 
 
+@override_settings(TAVILY_API_KEY="test-key", AGENT_REACH_API_URL="")
 class ResearchRetryReuseTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -1572,30 +1601,22 @@ class ResearchRetryReuseTests(TestCase):
         self.assertEqual(self.run.result_count, 2)
 
     def test_retry_reuses_saved_plan_and_only_searches_incomplete_angles(self):
-        service = WebResearchService.__new__(WebResearchService)
-
-        with patch.object(
-            service,
-            "search",
-            return_value=[
-                {
-                    "title": "New evidence",
-                    "url": "https://example.com/second",
-                    "raw_content": "New evidence content.",
-                    "published_at": None,
-                    "metadata": {"score": 0.9},
-                }
-            ],
-        ) as search_mock, patch(
-            "research.services.web.ResearchPlanner"
-        ) as planner_mock:
+        service = WebResearchService()
+        service.client = Mock()
+        service.client.search.return_value = {"results": [{
+            "title": "New evidence",
+            "url": "https://example.com/second",
+            "raw_content": "New evidence content.",
+            "score": 0.9,
+        }]}
+        with patch("research.services.web.ResearchPlanner") as planner_mock:
             items = service.collect_for_session(self.session, self.run)
 
         planner_mock.assert_not_called()
-        search_mock.assert_called_once_with(
-            "second research angle",
-            max_results=3,
-        )
+        service.client.search.assert_called_once()
+        options = service.client.search.call_args.kwargs
+        self.assertEqual(options["query"], "second research angle")
+        self.assertEqual(options["max_results"], 3)
         self.run.refresh_from_db()
         self.assertEqual(
             self.run.completed_queries,
