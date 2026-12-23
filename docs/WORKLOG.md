@@ -1166,3 +1166,11 @@ Baseline fdc804bf: recorded CI success, 291 tests and PostgreSQL queue smoke. Ad
 - Moved dependency loading into the export operation. Missing or broken imports now produce a Django system-check warning (`content.W001`) and an owner-only, uncached 503 for Word export instead of crashing the application. Other workflows are not gated on this optional-at-runtime feature.
 - Added regression tests for warning, accessible content, preserved draft, successful export after dependency restoration and ownership. CI explicitly verifies installed Word support and checks startup URL resolution with docx deliberately unavailable.
 - Prior staging CI run 50562553230 passed 298 tests and PostgreSQL queue smoke. New commits require fresh CI. Live provider, Vercel and browser acceptance remain separate gates.
+
+
+## 23 December 2026 — Creator-native content and image job diagnostics
+
+- Owner reported stiff TikTok copy and failed images. Reworked repetitive editorial instructions into platform-native social copy guidelines, with concrete hypothetical examples, no unsupported statistics and no invented first-person stories. Existing drafts are unaffected until edited or regenerated.
+- Shortened and bounded artwork prompts; aligned the text-free rule with the content prompt; fixed saved visual prompt version.
+- Added safe, actionable slide/job errors and protected failure cleanup. Identified Pollinations local cooldown as a reproducible batch failure path; explicitly selected Pollinations now defers and resumes remaining slides without duplicating completed artwork. No paid fallback added.
+- Added tests for editorial prompt contract, bounded artwork prompt, cooldown resume, and non-leaking access errors. Exact reported provider/error and live acceptance are pending. Previous 301-test baseline passed on 20802d4 and 2a9081c; new CI required.
