@@ -342,7 +342,7 @@ def execute_carousel_visual_job(job_id):
         final_status = CarouselVisualJob.Status.FAILED
         reasons = list(CarouselSlideAsset.objects.filter(
             job=job, status=CarouselSlideAsset.Status.FAILED,
-        ).values_list("error_message", flat=True).distinct()[:2])
+        ).order_by().values_list("error_message", flat=True).distinct()[:2])
         error_message = (
             reasons[0] if len(reasons) == 1 and reasons[0]
             else "No slide visuals were generated. Review the individual slide errors and retry."
