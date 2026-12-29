@@ -103,15 +103,15 @@
                         <p class="wb-muted small mb-3">{{ step.description }}</p>
                         <a href="{{ step.url }}" class="btn btn-sm {% if step.complete %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">
                             {{ step.cta }}
-                            <i class="bi bi-arrow-right ms-1"></i>
+                            <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                         </a>
                     </div>
                 </article>
             {% endfor %}
 
-            <article class="wb-onboarding-step {% if content_step.complete %}is-complete{% else %}is-current{% endif %}">
+            <article class="wb-onboarding-step {% if content_step.complete and not resumable_job %}is-complete{% else %}is-current{% endif %}">
                 <div class="wb-onboarding-marker" aria-hidden="true">
-                    {% if content_step.complete %}<i class="bi bi-check-lg"></i>{% else %}4{% endif %}
+                    {% if content_step.complete and not resumable_job %}<i class="bi bi-check-lg"></i>{% else %}4{% endif %}
                 </div>
                 <div class="wb-onboarding-step-content">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -128,7 +128,7 @@
                     {% if latest_draft %}<p class="small mb-2"><strong>{{ latest_draft.title }}</strong> · {{ latest_draft.get_status_display }}</p>{% endif %}
                     <a href="{{ content_step.url }}" class="btn btn-sm btn-primary">
                         {{ content_step.cta }}
-                        <i class="bi bi-arrow-right ms-1"></i>
+                        <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                     </a>
                 </div>
             </article>
@@ -150,7 +150,7 @@
                     </div>
                     {% if visual_summary.slide_count %}
                         <p class="wb-muted small mb-3">{{ visual_summary.recorded_ready }} of {{ visual_summary.slide_count }} slides have current saved image records. Open Visual Studio to check the files, preview and finish them.</p>
-                        <a href="{{ visual_summary.visual_url }}" class="btn btn-sm btn-outline-primary">Open Visual Studio <i class="bi bi-arrow-right ms-1"></i></a>
+                        <a href="{{ visual_summary.visual_url }}" class="btn btn-sm btn-outline-primary">Open Visual Studio <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
                     {% elif visual_summary %}
                         <p class="wb-muted small mb-0">This draft has no carousel. You can move to the document export.</p>
                     {% else %}
@@ -193,7 +193,7 @@
                         <div class="brand-avatar mb-3"><i class="bi bi-briefcase"></i></div>
                         <h3 class="h5 fw-semibold mb-2">Manage your brands</h3>
                         <p class="wb-muted mb-3">Update your brand profile and add details to your Brand Brain.</p>
-                        <span class="small fw-semibold text-primary">View your brands <i class="bi bi-arrow-right ms-1"></i></span>
+                        <span class="small fw-semibold text-primary">View your brands <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></span>
                     </article>
                 </a>
             </div>
@@ -203,7 +203,7 @@
                         <div class="brand-avatar mb-3"><i class="bi bi-search"></i></div>
                         <h3 class="h5 fw-semibold mb-2">Explore research</h3>
                         <p class="wb-muted mb-3">Start a research session and review the findings linked to your questions.</p>
-                        <span class="small fw-semibold text-primary">Open research <i class="bi bi-arrow-right ms-1"></i></span>
+                        <span class="small fw-semibold text-primary">Open research <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></span>
                     </article>
                 </a>
             </div>
@@ -213,7 +213,7 @@
                         <div class="brand-avatar mb-3"><i class="bi bi-pencil-square"></i></div>
                         <h3 class="h5 fw-semibold mb-2">Create content</h3>
                         <p class="wb-muted mb-3">Develop distinctive ideas and turn them into ready-to-edit hooks, carousels, captions and calls to action.</p>
-                        <span class="small fw-semibold text-primary">Open Content Studio <i class="bi bi-arrow-right ms-1"></i></span>
+                        <span class="small fw-semibold text-primary">Open Content Studio <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></span>
                     </article>
                 </a>
             </div>

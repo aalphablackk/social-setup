@@ -66,9 +66,32 @@ with a fictional test brand. Specifically confirm:
 
 ## Acceptance limits
 
+### Local browser verification
+
+The candidate was also exercised in a real local headless Chromium browser
+with a disposable SQLite database, synthetic content, ready local PNGs and
+the exact Bootstrap 5.3.8 / Bootstrap Icons 1.13.1 assets served from local
+test files. No external provider requests or real credentials were used.
+
+| Check | Result |
+| --- | --- |
+| Dashboard at 320, 390, 768 and 1280 px, reduced motion at 390 px | All six cards visible; no horizontal document overflow or clipped controls/text. Responsive one-column mobile and two-column tablet/desktop grids. |
+| Synthetic sign-in, brand selection and independent scope | Passed; another account's draft and brand were not listed. |
+| Queued generation request | Resumed its existing status page and polled the actual Django status endpoint; no replacement request created. |
+| Brand-scoped forms | Preselected correct brand on research/content forms, correctly switched evidence options on changing brands, created a new fictional research session through the actual form. |
+| Saved draft, Visual Studio, documents | Opened a ready 1080×1350 PNG, downloaded actual ZIP containing exactly two non-stale PNGs, and opened the Word file with matching caption, brand, slide text and evidence. |
+| Independent script | Image stage was skipped; script remained available for export. |
+| Browser errors | No uncaught JavaScript errors or HTTP 500 responses during the journey. |
+
+The browser review identified and corrected a misleading complete marker while
+a new generation job was pending; decorative link/button icons are now hidden
+from accessibility names. This browser smoke test demonstrates the user-facing
+navigation and artifacts with local fixtures. It did not run the actual research
+or image providers.
+
 Automated tests exercise Django request routes, provider/worker logic with mocked
-service responses, saved drafts, dashboard continuation and artifacts; they do
-not establish visual quality, external provider credentials, real provider
-quotas, deployed worker delivery or durable Cloudinary storage/privacy. These
-remain separate live acceptance gates. Do not merge or deploy this branch
-until the owner has checked it and those release gates have been met.
+service responses, saved drafts, dashboard continuation and artifacts. External
+provider credentials and output quality, real provider quotas, deployed worker
+delivery and durable Cloudinary storage/privacy remain separate live acceptance
+gates. Do not merge or deploy this branch until the owner has checked it and
+those release gates have been met.

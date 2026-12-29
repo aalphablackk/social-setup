@@ -239,6 +239,11 @@ class DashboardAccessTests(TestCase):
         self.assertEqual(response.context["content_step"]["url"], reverse("content:generation_status", args=[job.pk]))
         self.assertTrue(response.context["visual_summary"]["job_running"])
         self.assertContains(response, "Resume generation")
+        self.assertRegex(
+            response.content.decode(),
+            r'<article class="wb-onboarding-step is-current">\s*'
+            r'<div class="wb-onboarding-marker" aria-hidden="true">\s*4\s*</div>',
+        )
         self.assertEqual(ContentGenerationJob.objects.count(), 1)
         self.assertEqual(CarouselVisualJob.objects.count(), 1)
 
