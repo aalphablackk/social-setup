@@ -97,6 +97,8 @@ The full test suite may take a few minutes. Some tests intentionally simulate pr
 
 ## Engineering documentation
 
+- [Integrated journey review (29 December)](docs/WORKFLOW_REVIEW_2026-12-29.md) — brand-specific dashboard, generation continuation, visuals and export review.
+
 - [Brand creation through carousel export](docs/BRAND_TO_IMAGES.md) — provider setup, walkthrough, automated coverage and troubleshooting.
 
 - [Phase 2 implementation plan](docs/phase-2-research-engine-plan.md) — product decisions, architecture, workflow and acceptance criteria.

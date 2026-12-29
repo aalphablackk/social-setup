@@ -125,12 +125,20 @@ def research_create(request):
         )
         return redirect("research:detail", pk=session.pk)
 
+    # Follow dashboard links without automatically creating or running anything.
+    requested_brand = request.GET.get("brand")
+    chosen_brand = next(
+        (brand for brand in brands if str(brand.pk) == requested_brand), None,
+    )
     return render(
         request,
         "research/research_create.html",
         {
             "brands": brands,
-            "form_data": {},
+            "form_data": (
+                {"mode": ResearchSession.Mode.CONNECTED, "brand": str(chosen_brand.pk)}
+                if chosen_brand else {}
+            ),
         },
     )
 

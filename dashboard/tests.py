@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from brands.models import Brand, BrandKnowledge
 from research.models import ResearchSession
+from content.models import ContentDraft, ContentGenerationJob, CarouselSlideAsset, CarouselVisualJob
 
 
 User = get_user_model()
@@ -166,6 +167,108 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, "Open Content Studio")
         self.assertNotContains(response, "Not available yet")
         # Other roadmap items in the shared sidebar legitimately remain "Coming soon".
+
+    def test_workspace_scope_and_direct_new_work_links(self):
+        first = self.create_brand(name="First brand")
+        second = self.create_brand(name="Second brand")
+        response = self.client.get(reverse("home"), {"brand": str(first.pk)})
+        self.assertEqual(response.context["active_brand"], first)
+        self.assertEqual(response.context["new_content_url"], reverse("content:create") + f"?brand={first.pk}")
+        self.assertEqual(response.context["new_research_url"], reverse("research:create") + f"?brand={first.pk}")
+        self.assertContains(response, second.name)
+        content = self.client.get(response.context["new_content_url"])
+        self.assertEqual(content.context["form"].initial["brand"], str(first.pk))
+        research = self.client.get(response.context["new_research_url"])
+        self.assertEqual(research.context["form_data"]["brand"], str(first.pk))
+        self.assertEqual(research.context["form_data"]["mode"], "connected")
+        self.assertFalse(ResearchSession.objects.exists())
+        self.assertFalse(ContentGenerationJob.objects.exists())
+
+    def test_dashboard_never_selects_another_users_brand(self):
+        other = User.objects.create_user(username="other-owner")
+        private = self.create_brand(name="Other owner's brand", created_by=other)
+        own = self.create_brand(name="Owned brand")
+        response = self.client.get(reverse("home"), {"brand": str(private.pk)})
+        self.assertEqual(response.context["active_brand"], own)
+        self.assertNotContains(response, private.name)
+        content = self.client.get(reverse("content:create"), {"brand": str(private.pk)})
+        self.assertNotIn("brand", content.context["form"].initial)
+        research = self.client.get(reverse("research:create"), {"brand": str(private.pk)})
+        self.assertEqual(research.context["form_data"], {})
+
+    def create_draft(self, brand=None, **kwargs):
+        fields = {
+            "owner": self.user, "brand": brand, "title": "Saved draft",
+            "topic": "Workflow", "package": {"carousel": [{"heading": "A"}, {"heading": "B"}]},
+        }
+        fields.update(kwargs)
+        return ContentDraft.objects.create(**fields)
+
+    def test_saved_carousel_has_honest_visual_progress_and_export_links(self):
+        brand = self.create_brand()
+        draft = self.create_draft(brand=brand)
+        CarouselSlideAsset.objects.create(draft=draft, slide_number=1, image="one.png")
+        stale = CarouselSlideAsset.objects.create(
+            draft=draft, slide_number=2, image="two.png", is_stale=True,
+        )
+        response = self.client.get(reverse("home"))
+        self.assertTrue(response.context["content_step"]["complete"])
+        self.assertEqual(response.context["content_step"]["url"], reverse("content:detail", args=[draft.pk]))
+        self.assertEqual(response.context["visual_summary"]["recorded_ready"], 1)
+        self.assertFalse(response.context["visual_summary"]["current_visuals"])
+        self.assertContains(response, "1 of 2 slides have current saved image records")
+        self.assertContains(response, reverse("content:visual_studio", args=[draft.pk]))
+        self.assertContains(response, reverse("content:download_document", args=[draft.pk]))
+        stale.is_stale = False
+        stale.save(update_fields=["is_stale"])
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Visual records ready")
+        self.assertTrue(response.context["visual_summary"]["current_visuals"])
+
+    def test_queued_content_and_visual_jobs_are_resumable_not_restarted(self):
+        brand = self.create_brand()
+        draft = self.create_draft(brand=brand)
+        job = ContentGenerationJob.objects.create(
+            owner=self.user, payload={"brand_id": brand.pk}, status="running",
+        )
+        CarouselVisualJob.objects.create(
+            owner=self.user, draft=draft, provider_name="gemini",
+            model_name="test-model", slide_numbers=[1], status="queued",
+        )
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.context["content_step"]["url"], reverse("content:generation_status", args=[job.pk]))
+        self.assertTrue(response.context["visual_summary"]["job_running"])
+        self.assertContains(response, "Resume generation")
+        self.assertRegex(
+            response.content.decode(),
+            r'<article class="wb-onboarding-step is-current">\s*'
+            r'<div class="wb-onboarding-marker" aria-hidden="true">\s*4\s*</div>',
+        )
+        self.assertEqual(ContentGenerationJob.objects.count(), 1)
+        self.assertEqual(CarouselVisualJob.objects.count(), 1)
+
+    def test_independent_script_draft_and_archived_or_unowned_drafts(self):
+        brand = self.create_brand()
+        other = User.objects.create_user(username="external")
+        script = self.create_draft(
+            title="Independent script", package={"script": {"hook": "A"}},
+            content_format=ContentDraft.Format.TALKING_HEAD,
+        )
+        self.create_draft(brand=brand, title="Brand draft")
+        self.create_draft(title="Archived hidden", status=ContentDraft.Status.ARCHIVED)
+        self.create_draft(owner=other, title="Not mine")
+        job = ContentGenerationJob.objects.create(
+            owner=self.user, payload={"brand_id": None}, status="failed",
+        )
+        response = self.client.get(reverse("home"), {"brand": "independent"})
+        self.assertEqual(response.context["latest_draft"], script)
+        self.assertEqual(response.context["resumable_job"], job)
+        self.assertEqual(response.context["visual_summary"]["slide_count"], 0)
+        self.assertContains(response, "This draft has no carousel")
+        self.assertNotContains(response, "Brand draft")
+        self.assertNotContains(response, "Archived hidden")
+        self.assertNotContains(response, "Not mine")
+
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])

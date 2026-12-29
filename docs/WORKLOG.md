@@ -1178,3 +1178,14 @@ Created staging/workbeam from 95cbe79 after both push and pull-request CI passed
 - Shortened and bounded artwork prompts; aligned the text-free rule with the content prompt; fixed saved visual prompt version.
 - Added safe, actionable slide/job errors and protected failure cleanup. Identified Pollinations local cooldown as a reproducible batch failure path; explicitly selected Pollinations now defers and resumes remaining slides without duplicating completed artwork. No paid fallback added.
 - Added tests for editorial prompt contract, bounded artwork prompt, cooldown resume, and non-leaking access errors. Exact reported provider/error and live acceptance are pending. Previous 301-test baseline passed on 20802d4 and 2a9081c; new CI required.
+### 22 December 2026 — Isolated workflow verification
+
+- Review branch from staging/workbeam at 87258b7. Existing staging CI run 50562553230 and PR #7 CI run 50561380798 were successful.
+- Fixed shared research/visual status polling, missing slide downloads/ZIP handling and optional Tavily startup; tests and follow-up instructions in [workflow verification](WORKFLOW_VERIFICATION_2026-12-22.md).
+- No production merge, deployment or paid requests. Live staging/provider/storage acceptance remains separate.
+
+## 29 December 2026 — Complete-workflow dashboard review
+
+Reconciled PR #8 with current staging (preserving later Word, creator copy and image-recovery fixes). Added owner-scoped workspace selection, truthful six-stage continuation, resumable generation status, visual record counts and export links. Added ownership, queued/failed job and stale/partial image tests and extended the brand-to-images automated journey. See [29 December walkthrough](WORKFLOW_REVIEW_2026-12-29.md) for local review and unresolved live acceptance gates.
+
+- Follow-up real local Chromium review at 320/390/768/1280 px passed the brand selection, queued-job resume, prefilled research submission, independent script and actual local ZIP/Word download journey with synthetic fixtures. Corrected pending-work marker and decorative icon accessibility. Live provider and deployed storage/worker checks remain outstanding.

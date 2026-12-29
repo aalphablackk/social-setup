@@ -123,9 +123,18 @@ class ContentBriefForm(forms.Form):
             session__status="completed",
         ).select_related("session", "session__brand")
 
-        selected_brand_id = (self.data.get("brand") if self.is_bound else self.initial.get("brand"))
-        if selected_brand_id:
-            findings = findings.filter(session__brand_id=selected_brand_id)
+        selected_brand_id = self.data.get("brand") if self.is_bound else None
+        if self.is_bound and selected_brand_id:
+            # Accept only a matching active owned brand; malformed ids must not
+            # crash queryset construction before normal form validation.
+            selected_brand = next(
+                (brand for brand in self.fields["brand"].queryset
+                 if str(brand.pk) == str(selected_brand_id)), None,
+            )
+            findings = (
+                findings.filter(session__brand=selected_brand)
+                if selected_brand else findings.none()
+            )
         elif self.is_bound:
             # An explicitly independent draft may only use independent research.
             # Unbound forms still show grouped options so the user can choose a profile first.
