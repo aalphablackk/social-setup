@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", function () {
             ? brandSelect.options[brandSelect.selectedIndex].text.trim()
             : "";
         researchSelect.querySelectorAll("optgroup").forEach(function (group) {
-            group.hidden = Boolean(selectedBrand) && group.label.trim() !== selectedBrand;
+            group.hidden = group.label.trim() !== (selectedBrand || "Independent research");
         });
         if (researchSelect.selectedOptions.length) {
             const selectedOption = researchSelect.selectedOptions[0];

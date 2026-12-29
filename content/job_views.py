@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from ai_providers.factory import get_provider_model_name
+from brands.models import Brand
 
 from .forms import ContentBriefForm
 from .models import ContentGenerationJob
@@ -14,7 +15,18 @@ from .models import ContentGenerationJob
 
 @login_required
 def content_create(request):
-    form = ContentBriefForm(request.POST or None, user=request.user)
+    initial = {}
+    if request.method == "GET":
+        requested_brand = request.GET.get("brand")
+        if requested_brand:
+            brands = Brand.objects.filter(created_by=request.user, is_active=True)
+            chosen_brand = next(
+                (brand for brand in brands if str(brand.pk) == requested_brand), None,
+            )
+            if chosen_brand:
+                initial["brand"] = str(chosen_brand.pk)
+    form = ContentBriefForm(request.POST if request.method == "POST" else None,
+                            initial=initial, user=request.user)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         brand = data["brand"]

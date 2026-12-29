@@ -150,6 +150,9 @@ class BrandToImagesTests(TestCase):
         self.assertEqual(response.status_code, 302)
         finding = self.run_research()
         job = self.queue_content(finding)
+        dashboard = self.client.get(reverse("home"), {"brand": self.brand.pk})
+        self.assertEqual(dashboard.context["content_step"]["url"],
+                         reverse("content:generation_status", args=[job.pk]))
         rejected = http_json({"error": {"code": "json_validate_failed"}}, 400)
         with patch("requests.post", side_effect=[rejected, completion(package())]) as post:
             execute_content_generation.call_local(job.pk)
@@ -171,9 +174,15 @@ class BrandToImagesTests(TestCase):
         self.assertEqual(AIUsageRecord.objects.filter(
             content_generation_job_id_snapshot=str(job.pk), provider="groq",
         ).count(), 1)
+        dashboard = self.client.get(reverse("home"), {"brand": self.brand.pk})
+        self.assertFalse(dashboard.context["visual_summary"]["current_visuals"])
+        self.assertEqual(dashboard.context["latest_draft"], draft)
         self.generate_and_export(draft)
+        dashboard = self.client.get(reverse("home"), {"brand": self.brand.pk})
+        self.assertTrue(dashboard.context["visual_summary"]["current_visuals"])
+        self.assertEqual(dashboard.context["visual_summary"]["recorded_ready"], 3)
         from docx import Document
-        response = self.client.get(reverse("content:download_document", args=[draft.pk]))
+        response = self.client.get(dashboard.context["visual_summary"]["document_url"])
         self.assertEqual(response.status_code, 200)
         text = "\n".join(p.text for p in Document(io.BytesIO(response.content)).paragraphs)
         self.assertIn(self.brand.name, text)

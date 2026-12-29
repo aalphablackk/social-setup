@@ -49,7 +49,7 @@
                     Get started with Workbeam
                 </h2>
                 <p class="wb-muted mb-0">
-                    Complete a few simple steps to help Workbeam understand your brand.
+                    Prepare your brand if you like, then continue to content, images and exports.
                 </p>
             </div>
             <div class="wb-onboarding-progress">
@@ -57,6 +57,21 @@
                 <span>setup steps done</span>
             </div>
         </div>
+
+        {% if brands %}
+            <form method="get" action="{% url 'home' %}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                <div class="flex-grow-1" style="min-width: 0; max-width: 24rem">
+                    <label for="journey-brand" class="form-label small fw-semibold">Workspace</label>
+                    <select id="journey-brand" name="brand" class="form-select">
+                        {% for brand in brands %}
+                            <option value="{{ brand.pk }}"{% if scope_id == brand.pk|stringformat:"s" %} selected{% endif %}>{{ brand.name }}</option>
+                        {% endfor %}
+                        <option value="independent"{% if scope_id == "independent" %} selected{% endif %}>Independent content</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-outline-secondary">View workspace</button>
+            </form>
+        {% endif %}
 
         <div class="progress wb-onboarding-progress-bar" role="progressbar"
              aria-label="Getting started progress"
@@ -94,20 +109,70 @@
                 </article>
             {% endfor %}
 
-            <article class="wb-onboarding-step is-current">
+            <article class="wb-onboarding-step {% if content_step.complete %}is-complete{% else %}is-current{% endif %}">
                 <div class="wb-onboarding-marker" aria-hidden="true">
-                    <i class="bi bi-pencil-square"></i>
+                    {% if content_step.complete %}<i class="bi bi-check-lg"></i>{% else %}4{% endif %}
                 </div>
                 <div class="wb-onboarding-step-content">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <h3 class="h6 fw-semibold mb-0">{{ content_step.title }}</h3>
-                        <span class="wb-onboarding-state is-current">Available now</span>
+                        {% if resumable_job %}
+                            <span class="wb-onboarding-state is-current">{{ resumable_job.get_status_display }}</span>
+                        {% elif content_step.complete %}
+                            <span class="wb-onboarding-state is-complete">Draft saved</span>
+                        {% else %}
+                            <span class="wb-onboarding-state is-current">Available now</span>
+                        {% endif %}
                     </div>
                     <p class="wb-muted small mb-3">{{ content_step.description }}</p>
+                    {% if latest_draft %}<p class="small mb-2"><strong>{{ latest_draft.title }}</strong> · {{ latest_draft.get_status_display }}</p>{% endif %}
                     <a href="{{ content_step.url }}" class="btn btn-sm btn-primary">
                         {{ content_step.cta }}
                         <i class="bi bi-arrow-right ms-1"></i>
                     </a>
+                </div>
+            </article>
+
+            <article class="wb-onboarding-step {% if visual_summary.current_visuals %}is-complete{% endif %}">
+                <div class="wb-onboarding-marker" aria-hidden="true">{% if visual_summary.current_visuals %}<i class="bi bi-check-lg"></i>{% else %}5{% endif %}</div>
+                <div class="wb-onboarding-step-content">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h6 fw-semibold mb-0">Create carousel visuals</h3>
+                        {% if visual_summary.job_running %}
+                            <span class="wb-onboarding-state is-current">{{ visual_summary.job_status }}</span>
+                        {% elif visual_summary.current_visuals %}
+                            <span class="wb-onboarding-state is-complete">Visual records ready</span>
+                        {% elif visual_summary and not visual_summary.slide_count %}
+                            <span class="wb-onboarding-state">Not needed</span>
+                        {% else %}
+                            <span class="wb-onboarding-state">To do</span>
+                        {% endif %}
+                    </div>
+                    {% if visual_summary.slide_count %}
+                        <p class="wb-muted small mb-3">{{ visual_summary.recorded_ready }} of {{ visual_summary.slide_count }} slides have current saved image records. Open Visual Studio to check the files, preview and finish them.</p>
+                        <a href="{{ visual_summary.visual_url }}" class="btn btn-sm btn-outline-primary">Open Visual Studio <i class="bi bi-arrow-right ms-1"></i></a>
+                    {% elif visual_summary %}
+                        <p class="wb-muted small mb-0">This draft has no carousel. You can move to the document export.</p>
+                    {% else %}
+                        <p class="wb-muted small mb-0">Generate or upload visuals after your carousel draft is saved.</p>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="wb-onboarding-step">
+                <div class="wb-onboarding-marker" aria-hidden="true">6</div>
+                <div class="wb-onboarding-step-content">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h6 fw-semibold mb-0">Review and export</h3>
+                        <span class="wb-onboarding-state{% if latest_draft %} is-current{% endif %}">{% if latest_draft %}Available now{% else %}To do{% endif %}</span>
+                    </div>
+                    <p class="wb-muted small mb-3">Review your saved copy, evidence and any carousel images. Export the editable Word document and download available slides in Visual Studio. Nothing is published automatically.</p>
+                    {% if latest_draft %}
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ visual_summary.draft_url }}" class="btn btn-sm btn-outline-primary">Review draft</a>
+                            <a href="{{ visual_summary.document_url }}" class="btn btn-sm btn-outline-secondary">Download Word document</a>
+                        </div>
+                    {% endif %}
                 </div>
             </article>
         </div>
@@ -133,7 +198,7 @@
                 </a>
             </div>
             <div class="col-md-4">
-                <a href="{% url 'research:home' %}" class="text-decoration-none text-body">
+                <a href="{{ new_research_url }}" class="text-decoration-none text-body">
                     <article class="brand-card h-100 p-4">
                         <div class="brand-avatar mb-3"><i class="bi bi-search"></i></div>
                         <h3 class="h5 fw-semibold mb-2">Explore research</h3>
@@ -143,7 +208,7 @@
                 </a>
             </div>
             <div class="col-md-4">
-                <a href="{% url 'content:create' %}" class="text-decoration-none text-body">
+                <a href="{{ new_content_url }}" class="text-decoration-none text-body">
                     <article class="brand-card h-100 p-4">
                         <div class="brand-avatar mb-3"><i class="bi bi-pencil-square"></i></div>
                         <h3 class="h5 fw-semibold mb-2">Create content</h3>

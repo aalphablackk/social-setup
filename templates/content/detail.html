@@ -74,52 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
         updateVisualProviderDetails(select, modelTarget, costTarget);
     });
 
-    document.querySelectorAll("[data-visual-job]").forEach(function (job) {
-        const statusUrl = job.dataset.statusUrl;
-        let stopped = false;
-        async function refreshVisualJob() {
-            if (stopped) return;
-            try {
-                const response = await fetch(statusUrl, {
-                    headers: { "Accept": "application/json" },
-                    credentials: "same-origin",
-                    cache: "no-store"
-                });
-                if (!response.ok) return;
-                const data = await response.json();
-                const status = job.querySelector("[data-visual-job-status]");
-                const label = job.querySelector("[data-visual-job-label]");
-                const spinner = job.querySelector("[data-visual-job-spinner]");
-                const progress = job.querySelector("[data-visual-job-progress]");
-                if (status) status.textContent = data.message || data.status;
-                if (label) label.textContent = (data.status || "queued").replaceAll("_", " ");
-                job.dataset.state = data.status || "queued";
-                if (data.status === "running" && status && !data.message) {
-                    status.textContent = "Generating slide artwork and composing your exact text…";
-                }
-                if (data.terminal) {
-                    stopped = true;
-                    if (spinner) spinner.classList.add("d-none");
-                    if (progress) {
-                        progress.classList.remove("progress-bar-animated", "progress-bar-striped");
-                        progress.classList.add(data.status === "completed" ? "bg-success" : "bg-warning");
-                        progress.style.width = "100%";
-                    }
-                    window.location.reload();
-                }
-            } catch (error) {
-                // Keep the persisted job visible; a later page refresh can retry polling.
-            }
-        }
-        refreshVisualJob();
-        const timer = window.setInterval(function () {
-            if (stopped) {
-                window.clearInterval(timer);
-                return;
-            }
-            refreshVisualJob();
-        }, 4000);
-    });
+
 });
 </script>
 {% endblock %}

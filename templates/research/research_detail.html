@@ -2018,82 +2018,34 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    let polling = null;
-
-
-    function checkStatus() {
-
-        fetch(statusUrl, {
-            method: "GET",
-            headers: {
-                "X-Requested-With": "XMLHttpRequest"
-            }
-        })
-
-        .then(function (response) {
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Unable to check research status."
-                );
-
-            }
-
-            return response.json();
-
-        })
-
-        .then(function (data) {
-
-            updateProgress(data);
-
-
-            if (
-                data.status === "completed" ||
-                data.status === "failed"
-            ) {
-
-                clearInterval(polling);
-
-            }
-
-        })
-
-        .catch(function (error) {
-
-            console.error(
-                "Research status error:",
-                error
-            );
-
-        });
-
-    }
-
-
-    /*
-     * If a research run is already active when
-     * the page loads, immediately start polling.
-     */
-
+    // Poll the persisted run after the submit redirect, without launching
+    // a new job if a status request fails or the session expires.
     {% if session.status == "researching" %}
-
-        progressCard.classList.remove(
-            "d-none"
-        );
-
-
-        polling = setInterval(
-            checkStatus,
-            1000
-        );
-
-
-        checkStatus();
-
+        progressCard.classList.remove("d-none");
+        pollJobStatus({
+            url: statusUrl,
+            interval: 1000,
+            onStatus(data) {
+                updateProgress(data);
+                const finished = ["completed", "failed", "idle"].includes(data.status);
+                if (finished) document.getElementById("researchProgressSpinner").classList.add("d-none");
+                if (data.status === "idle") {
+                    document.getElementById("researchProgressTitle").textContent = "No research run has started.";
+                }
+                return finished;
+            },
+            onUnavailable() {
+                progressCard.classList.add("research-progress-error");
+                document.getElementById("researchProgressSpinner").classList.add("d-none");
+                document.getElementById("researchProgressTitle").textContent =
+                    "Status unavailable. Sign in again or reopen this research session.";
+            },
+            onReconnect() {
+                document.getElementById("researchProgressTitle").textContent =
+                    "Connection interrupted. Reconnecting to your saved research run…";
+            },
+        });
     {% endif %}
-
 
     /*
      * When the user starts a new research run,
@@ -2126,11 +2078,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 }
 
-
-                polling = setInterval(
-                    checkStatus,
-                    1000
-                );
 
             }
         );

@@ -162,6 +162,19 @@ class ContentBriefFormResearchScopeTests(TestCase):
         )
 
 
+    def test_prefilled_brand_keeps_other_owned_options_for_switching(self):
+        form = ContentBriefForm(initial={"brand": str(self.brand_one.pk)}, user=self.user)
+        self.assertCountEqual(
+            list(form.fields["research_finding"].queryset),
+            [self.finding_one, self.finding_two, self.independent_finding],
+        )
+
+    def test_invalid_brand_does_not_crash_form_construction(self):
+        form = ContentBriefForm(data={"brand": "not-an-id"}, user=self.user)
+        self.assertEqual(list(form.fields["research_finding"].queryset), [])
+        self.assertFalse(form.is_valid())
+        self.assertIn("brand", form.errors)
+
     def test_guided_fields_still_accept_custom_values(self):
         form = ContentBriefForm(user=self.user)
         self.assertEqual(form.fields["direction"].clean("Education"), "Education")
